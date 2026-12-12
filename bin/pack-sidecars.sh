@@ -147,15 +147,16 @@ if ! have "masterdns-linux-${ARCH}"; then
     rm -rf /tmp/masterdns
 fi
 
-# AIVPN server (infosave2007/aivpn, MIT, rust). PIN v1.3.1 — wire-compatible
-# with our v1.2.0 configs (1.3.x keeps the 1.3.0 wire format, connection keys
-# and server configuration); bump ships the RUSTSEC-2026-0592 URL-parser fix.
+# AIVPN server (infosave2007/aivpn, MIT, rust). PIN v1.3.3 — wire-compatible
+# with our v1.2.0/1.3.x configs (keeps the 1.3.x wire format, connection keys
+# and server configuration); includes v1.3.2 server-side fixes for DTLS
+# webrtc_* mask download stalls and bounded mask transition windows.
 # Ships prebuilt: aivpn-server-linux-x86_64 (any glibc x86_64) and
 # aivpn-server-linux-aarch64-musl (static).
 if ! have "aivpn-linux-${ARCH}"; then
     case "$ARCH" in
-        amd64) aivpn_url="https://github.com/infosave2007/aivpn/releases/download/v1.3.1/aivpn-server-linux-x86_64" ;;
-        arm64) aivpn_url="https://github.com/infosave2007/aivpn/releases/download/v1.3.1/aivpn-server-linux-aarch64-musl" ;;
+        amd64) aivpn_url="https://github.com/infosave2007/aivpn/releases/download/v1.3.3/aivpn-server-linux-x86_64" ;;
+        arm64) aivpn_url="https://github.com/infosave2007/aivpn/releases/download/v1.3.3/aivpn-server-linux-aarch64-musl" ;;
         *) echo "no aivpn for ${ARCH}" >&2; exit 1 ;;
     esac
     fetch -O "${DEST}/aivpn-linux-${ARCH}" "${aivpn_url}"
@@ -163,22 +164,22 @@ if ! have "aivpn-linux-${ARCH}"; then
 fi
 
 # AIVPN masks (MaskProfile JSONs) — the server exits without at least one.
-# Vendored from the pinned v1.2.0 release's masks.tar.gz (arch-independent):
-# refresh = fetch the pinned release's masks.tar.gz and overwrite
-# third_party/sidecars/masks/. They ship in every panel tarball.
+# Vendored from the pinned v1.3.3 release's masks.tar.gz (arch-independent,
+# byte-identical to v1.2.0): refresh = fetch the pinned release's masks.tar.gz
+# and overwrite third_party/sidecars/masks/. They ship in every panel tarball.
 mkdir -p "${DEST}/tunnel/aivpn-masks"
 cp -f "${ROOT}/third_party/sidecars/masks/"*.json "${DEST}/tunnel/aivpn-masks/"
 
-# OpenFlux exit (p1neappleXpress/OpenFlux). PIN v0.13.0 (4f9c786) — not
+# OpenFlux exit (p1neappleXpress/OpenFlux). PIN v0.17.1 (f492a1a3) — not
 # unpinned main (#148). The .conf contract (Role/Mode/Codec/EncryptionKeyFile/
 # CookieStore/URL + [Transport] Type/Priority/URL/Listen) and the openflux://v1
-# envelope (name/negotiate/codec/secret/context/transports) are unchanged
-# against the previous ba31d0fc pin; v0.13.0 adds shareable carriers
-# (vyandex, boards, telemost, avito) the panel form exposes.
+# envelope (name/negotiate/codec/secret/context/transports) remain backwards-
+# compatible; v0.17.1 brings Telemost 1920x1080 full-stream slots (~2.4x speed),
+# shareableCookies login-cookie filtering, stuck-link recovery, and carrier fixes.
 if ! have "openflux-linux-${ARCH}"; then
     git init -q /tmp/openflux
     git -C /tmp/openflux remote add origin https://github.com/p1neappleXpress/OpenFlux.git
-    git -C /tmp/openflux fetch -q --depth 1 origin 4f9c786cdd1d9fcd0c133e2e0fec0c5a12522610
+    git -C /tmp/openflux fetch -q --depth 1 origin f492a1a33b7581ad8f88118f97e0b866adda3cdc
     git -C /tmp/openflux checkout -q FETCH_HEAD
     (
         cd /tmp/openflux

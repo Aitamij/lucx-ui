@@ -67,7 +67,7 @@ The panel **supervises external processes** and ships optional geo datasets. Not
 | `bin/csqtt-linux-*` — [amurcanov/csqtt](https://github.com/amurcanov/csqtt) rust-server (GitHub tarball; pin `fd936ef0`, v2.5.0) | CSQTT (TURN/RTP) | **PolyForm Noncommercial 1.0.0** (amurcanov; LucX commercial grant does not cover it) |
 | `bin/mieru-linux-*` — [enfein/mieru](https://github.com/enfein/mieru) `mita` | mieru server | **GPL-3.0** |
 | `bin/masterdns-linux-*` — [masterking32/MasterDnsVPN](https://github.com/masterking32/MasterDnsVPN) server (pin `5f83ee9`) | MasterDNSVPN DNS-tunnel core | Upstream MIT-family (see repo) |
-| `bin/aivpn-linux-*` — [infosave2007/aivpn](https://github.com/infosave2007/aivpn) `aivpn-server` (pin `v1.2.0` / `80deb78`) | AIVPN anti-DPI UDP VPN gateway | **MIT** |
+| `bin/aivpn-linux-*` — [infosave2007/aivpn](https://github.com/infosave2007/aivpn) `aivpn-server` (pin `v1.3.3`) | AIVPN anti-DPI UDP VPN gateway | **MIT** |
 | `bin/trusttunnel-linux-*` — [TrustTunnel/TrustTunnel](https://github.com/TrustTunnel/TrustTunnel) `trusttunnel_endpoint` | TrustTunnel endpoint | **Apache-2.0** |
 | `bin/wgobfs-linux-*` — [Ground-Zerro/Phobos](https://github.com/Ground-Zerro/Phobos) `src/phobos-obfuscator` (pin `22aedefd`; derived from [ClusterM/wg-obfuscator](https://github.com/ClusterM/wg-obfuscator)) | WireGuard obfuscation presets + SOCKS5-exit (wgobfs) | **GPL-3.0** |
 | [amnezia-vpn](https://github.com/amnezia-vpn) kernel module & tools | AmneziaWG / AWG3 (installed by host scripts, not the panel binary) | **GPL-2.0** (kernel module) |
