@@ -20,6 +20,10 @@ import type { ClientRecord, InboundOption } from '@/hooks/useClients';
 import { WgoObfuscationSchema } from '@/schemas/protocols/inbound/wgo'; // LUCX-HOOK: wgobfs
 import { instanceSection, obfuscatedEndpoint, wgosocksPhobosLink } from '@/lib/wgo/link'; // LUCX-HOOK: wgobfs
 
+function formatEndpointHost(host: string): string {
+  return host.includes(':') && !host.startsWith('[') ? `[${host}]` : host;
+}
+
 function persistentKeepaliveLine(keepAlive: unknown): string | null {
   // LUCX-HOOK: an AWG3 range never belongs in a plain WireGuard profile.
   if (typeof keepAlive === 'string' && keepAlive.includes('-')) return null;
@@ -71,7 +75,7 @@ export function buildWireguardClientConfig(
     hostEndpoint?.dest ||
     resolveShareHost(inbound ?? {}, inbound?.nodeAddress ?? '', preferPublicHost(host, publicHost));
   const address = addressOverride || client.allowedIPs || '10.0.0.2/32';
-  const endpoint = `${endpointHost}:${hostEndpoint?.port || inbound?.port || ''}`;
+  const endpoint = `${formatEndpointHost(endpointHost)}:${hostEndpoint?.port || inbound?.port || ''}`;
   const inboundName = inbound ? formatInboundLabel(inbound.tag, inbound.remark) : '';
   const remark = [inboundName, hostEndpoint?.remark, client.email, client.comment]
     .filter(Boolean)
@@ -186,7 +190,7 @@ export function buildAwgClientConfig(
   const peerFromInbound =
     email && inbound?.awgPeerAddresses ? inbound.awgPeerAddresses[email] : undefined;
   const address = peerFromInbound || client.allowedIPs || '10.200.0.2/32';
-  const endpoint = `${endpointHost}:${hostEndpoint?.port || inbound?.port || ''}`;
+  const endpoint = `${formatEndpointHost(endpointHost)}:${hostEndpoint?.port || inbound?.port || ''}`;
   const inboundName = inbound ? formatInboundLabel(inbound.tag, inbound.remark) : '';
   const remark = [inboundName, hostEndpoint?.remark, client.email, client.comment]
     .filter(Boolean)
