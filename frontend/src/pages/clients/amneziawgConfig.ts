@@ -45,6 +45,10 @@ export function findAmneziaWGInbound(
   return findAmneziaWGInbounds(client, inboundsById)[0];
 }
 
+function formatEndpointHost(host: string): string {
+  return host.includes(':') && !host.startsWith('[') ? `[${host}]` : host;
+}
+
 // h4Line renders one H magic-header line, matching the Go backend's
 // hOrDefault fallback (blank -> the classic 1/2/3/4 WireGuard message type).
 function hLine(key: string, value: string | undefined, fallback: string): string {
@@ -68,7 +72,7 @@ export function buildAmneziaWGClientConfig(
     hostEndpoint?.dest ||
     resolveShareHost(inbound ?? {}, inbound?.nodeAddress ?? '', preferPublicHost(host, publicHost));
   const address = addressOverride || client.allowedIPs || '10.8.1.2/32';
-  const endpoint = `${endpointHost}:${hostEndpoint?.port || inbound?.port || ''}`;
+  const endpoint = `${formatEndpointHost(endpointHost)}:${hostEndpoint?.port || inbound?.port || ''}`;
   const inboundName = inbound ? formatInboundLabel(inbound.tag, inbound.remark) : '';
   const remark = [inboundName, hostEndpoint?.remark, client.email, client.comment]
     .filter(Boolean)
