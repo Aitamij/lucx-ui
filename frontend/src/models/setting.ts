@@ -92,6 +92,9 @@ export class AllSetting {
   restartXrayOnClientDisable = true;
   restartXrayOnClientDepleted = true;
   nodeTrafficFetchTimeout = 4;
+  postgresAutoMaintenanceEnabled = false;
+  postgresAutoMaintenanceTime = '03:00';
+  postgresAutoMaintenanceStatus = 'disabled';
   mcpEnable = false;
   subCertFile = '';
   subKeyFile = '';
