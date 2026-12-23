@@ -460,14 +460,15 @@ jobs:
       - name: PostgreSQL node snapshot regressions
         run: |
           set -o pipefail
-          go test -p=1 ./internal/database ./internal/web/service -run '^(TestSnapshotRevisionsDirectWritesAndRollback|TestSnapshotRevisionInboundsTriggerScopedColumns|TestClientInboundReverseIndexMigration|TestNodeTrafficSnapshotMatchesLegacyAttachedRoster|TestMasterSnapshotClientVersionsMatchesLegacyExists|TestNodeSnapshotUnchangedAvoidsSettingsAndDetectsDirectEdits|TestNodeSnapshotMergeSkipsUnchangedStructureAndPreservesDeltas|TestNodeSnapshotReadDoesNotHoldTrafficWriter|TestNodeSnapshotCanceledReadReleasesConnection|TestNodeSnapshotReopenInvalidatesCatalog|TestNodeSnapshotCachedAliasPreservesTraffic|TestNodeSnapshotAliasInvalidCacheFallsBack|TestNodeSnapshotAliasValidatesEntireMapping|TestNodeSnapshotAliasQuotaDisableAndRenewal|TestSnapshotRevisionPostgresTypeDDL|TestSnapshotRevisionMigrationRecreationAndReopen|TestMembershipRevisionReopenAfterLegacyWrites|TestNodeMembershipRevisionDirectWrites|TestNodeMembershipRevisionFallsBackAndTracksOutsideOwnership|TestNodeMembershipRevisionConcurrentEditRollsBackDelta|TestNodeMembershipRevisionConcurrentOutsideAttachmentInvalidatesCache)$' -count=1 -v | tee /tmp/postgres-node-snapshot.log
+          go test -p=1 ./internal/database ./internal/web/service -run '^(TestSnapshotRevisionsDirectWritesAndRollback|TestSnapshotRevisionInboundsTriggerScopedColumns|TestClientInboundReverseIndexMigration|TestMigrateInboundNodeDeliveredFpColumnAndReadOnly|TestNodeTrafficSnapshotMatchesLegacyAttachedRoster|TestMasterSnapshotClientVersionsMatchesLegacyExists|TestNodeSnapshotUnchangedAvoidsSettingsAndDetectsDirectEdits|TestNodeSnapshotMergeSkipsUnchangedStructureAndPreservesDeltas|TestNodeSnapshotReadDoesNotHoldTrafficWriter|TestNodeSnapshotCanceledReadReleasesConnection|TestNodeSnapshotReopenInvalidatesCatalog|TestNodeSnapshotCachedAliasPreservesTraffic|TestNodeSnapshotAliasInvalidCacheFallsBack|TestNodeSnapshotAliasValidatesEntireMapping|TestNodeSnapshotAliasQuotaDisableAndRenewal|TestSnapshotRevisionPostgresTypeDDL|TestSnapshotRevisionMigrationRecreationAndReopen|TestMembershipRevisionReopenAfterLegacyWrites|TestNodeMembershipRevisionDirectWrites|TestNodeMembershipRevisionFallsBackAndTracksOutsideOwnership|TestNodeMembershipRevisionConcurrentEditRollsBackDelta|TestNodeMembershipRevisionConcurrentOutsideAttachmentInvalidatesCache)$' -count=1 -v | tee /tmp/postgres-node-snapshot.log
           passed=$(grep -c -- '^--- PASS' /tmp/postgres-node-snapshot.log || true)
-          if [ "$passed" -ne 21 ]; then
-            echo "expected 21 passing node snapshot tests, got $passed" >&2
+          if [ "$passed" -ne 22 ]; then
+            echo "expected 22 passing node snapshot tests, got $passed" >&2
             exit 1
           fi
           grep -q -- '^    --- PASS: TestClientInboundReverseIndexMigration/postgres ' /tmp/postgres-node-snapshot.log
           grep -q -- '^    --- PASS: TestSnapshotRevisionInboundsTriggerScopedColumns/postgres ' /tmp/postgres-node-snapshot.log
+          grep -q -- '^    --- PASS: TestMigrateInboundNodeDeliveredFpColumnAndReadOnly/postgres ' /tmp/postgres-node-snapshot.log
 
       - name: PostgreSQL serving snapshot and independent presence regressions
         run: |
@@ -984,7 +985,7 @@ jobs:
 
           sqlite = {
               "traffic": ["TestNodeGlobalTrafficHeartbeatChain"],
-              "sync": ["TestNodeSync", "TestScopedDetachReconcilesOfflineNode", "TestSharedRoutingReachesANodeThatWasDownAndLeavesOnDeselect", "TestSharedRoutingIsRefusedByANodeSyncToken"],
+              "sync": ["TestNodeSync", "TestAliasedInboundKeepsMasterEditsAcrossRestart", "TestScopedDetachReconcilesOfflineNode", "TestSharedRoutingReachesANodeThatWasDownAndLeavesOnDeselect", "TestSharedRoutingIsRefusedByANodeSyncToken"],
               "compatibility": ["TestNodeSnapshotVersionCompatibility", "TestNodeProtobufWireNegotiationAndRestartE2E", "TestNodeProtobufMixedVersionBinariesE2E", "TestPersistedMasterDeleteQueueAcrossUpgrade", "TestNodeUpgradeBackfillsMembershipIncarnations", "TestNodeReplicaLifecycleRetiresDetachedManagedClients"],
               "crud-recovery": ["TestNodeMixedCreateConverges", "TestNodeMixedOrphanCleanupPreservesDeferredAttach", "TestNodeMixedBulkDeleteRecreationAccounting", "TestEnabledAliasDeleteRemovesLiveVLESSUser", "TestNodeMixedCRUDAndAccountingAfterRestart"],
               "move-lifecycle": [

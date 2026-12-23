@@ -3363,8 +3363,7 @@ func (s *ClientService) bulkSetEnableInboundClients(inboundSvc *InboundService, 
 					return false
 				}
 			}
-			advancePushedInbound(rt, prevSettings, string(newSettings), oldInbound)
-			return true
+			return advancePushedInbound(ctx, rt, prevSettings, string(newSettings), oldInbound, batch)
 		})
 	} else {
 		s.recordClientNodeDeferred(oldInbound.NodeID)
