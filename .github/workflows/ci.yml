@@ -841,6 +841,7 @@ jobs:
             TestRunnerSkipsContendedAndUnenrolledHosts
             TestRunnerRecoveryRequiredBlocksAutomaticRetryAndRecoversExplicitly
             TestRunnerSkipsInsufficientDiskHeadroom
+            TestRunnerRejectsRelocatedPostgresUntilReenrollment
             TestPostgresCoordinationLocksAndSessionLoss
             TestRunnerCompactsUnderConcurrentClientWrites
             TestRunnerCleanFailureLeavesVerifiedCleanup
