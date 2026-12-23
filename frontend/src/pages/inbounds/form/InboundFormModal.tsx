@@ -1141,7 +1141,7 @@ export default function InboundFormModal({
         />
       )}
 
-      {protocol === Protocols.TUIC && <TuicFields />}
+      {protocol === Protocols.TUIC && <TuicFields key={formSession} />}
 
       {protocol === Protocols.MASQUE && <MasqueSettingsFields />}
 
