@@ -407,6 +407,7 @@ export default function InboundFormModal({
   const autoTagRef = useRef(true);
   const lastWrittenTagRef = useRef('');
   const realityWatchDraft = useRef<RealityWatchEntry | null>(null);
+  const editedInboundId = useRef<number | null>(null);
   const currentTagInput = (): InboundTagInput => ({
     port: typeof wPort === 'number' ? wPort : 0,
     nodeId: typeof wNodeId === 'number' ? wNodeId : null,
@@ -548,7 +549,9 @@ export default function InboundFormModal({
     methods.reset(initial);
     setFormSession((n) => n + 1);
     realityWatchDraft.current = null;
+    editedInboundId.current = mode === 'edit' && dbInbound ? dbInbound.id : null;
     savedInboundId.current = null;
+    setScanning(false);
     setScanResult(null);
     setActiveTab('basic');
     const initialTag = (initial.tag ?? '') as string;
@@ -1414,6 +1417,9 @@ export default function InboundFormModal({
             realityWatchDraft.current = entry;
           }}
           onWatchSwitched={(target, serverNames) => {
+            // A switch takes long enough to open another inbound before its reply arrives. The same
+            // one opened again still needs the reply: its form holds the old target.
+            if (dbInbound?.id !== editedInboundId.current) return;
             methods.setValue('streamSettings.realitySettings.target', target);
             methods.setValue('streamSettings.realitySettings.serverNames', serverNames);
             setScanResult(null);
