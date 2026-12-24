@@ -484,6 +484,8 @@ jobs:
             TestPostgresClientsBloatMissingExtensionAndPermissionDenied
             TestPostgresClientsBloatThresholdsAndReadOnlyNoMutation
             TestPostgresClientsBloatMaintenanceAdmissionAndCancellation
+            TestPostgresClientsBloatFollowsThePanelSearchPath
+            TestPostgresClientsBloatFailureNamesItsCause
             TestPostgresClientsBloatSQLiteNoOp
           )
           pattern=$(IFS='|'; echo "${tests[*]}")
