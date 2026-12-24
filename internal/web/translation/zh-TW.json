@@ -2763,23 +2763,23 @@
       "inboundListOrderOptionProtocol": "協定",
       "inboundListOrderOptionSubSortIndex": "訂閱排序",
       "postgresMaintenance": {
-        "title": "PostgreSQL Maintenance",
-        "descriptionText": "The switch sets the desired state; the badge shows verified host readiness. Runs only when public.clients exceeds all bloat thresholds and host safety checks pass, using the server's local timezone.",
-        "setupHint": "To provision and enroll this host, run sudo x-ui -> PostgreSQL Management -> Setup & Enable Automatic Maintenance.",
-        "time": "Maintenance time",
-        "timeDesc": "Daily server-local HH:mm window with a 5 minute grace. Changes apply without restarting the panel.",
+        "title": "PostgreSQL 維護",
+        "descriptionText": "開關設定期望狀態，狀態徽章顯示已驗證的主機就緒狀態。僅當 public.clients 超過所有膨脹閾值且主機安全檢查通過時，才依伺服器本地時區執行。",
+        "setupHint": "要配置並登錄此主機，請執行 sudo x-ui -> PostgreSQL Management -> Setup & Enable Automatic Maintenance。",
+        "time": "維護時間",
+        "timeDesc": "依伺服器本地時間每日 HH:mm 執行，包含 5 分鐘寬限期。變更無需重新啟動面板即可生效。",
         "status": {
-          "disabled": "Disabled",
-          "ready": "Ready",
-          "not_configured": "Not configured",
-          "unsupported": "Unsupported",
-          "running": "Running",
-          "skipped": "Skipped",
-          "last_run_successful": "Last run successful",
-          "recovery_required": "Recovery required"
+          "disabled": "已停用",
+          "ready": "就緒",
+          "not_configured": "未設定",
+          "unsupported": "不支援",
+          "running": "執行中",
+          "skipped": "已略過",
+          "last_run_successful": "上次執行成功",
+          "recovery_required": "需要復原"
         }
       },
-      "postgresMaintenanceInvalidTime": "Enter the maintenance time as HH:mm in 24-hour format."
+      "postgresMaintenanceInvalidTime": "請輸入 24 小時制的 HH:mm 格式維護時間。"
     },
     "xray": {
       "save": "儲存",
