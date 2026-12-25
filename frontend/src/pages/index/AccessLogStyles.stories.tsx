@@ -40,10 +40,10 @@ function mockPanelApi() {
     if (path.startsWith('/panel/api/server/xraylogs/')) {
       obj = [
         {
-          DateTime: '2026-12-14T00:00:00Z',
-          FromAddress: ACCESS_ADDRESS,
-          ToAddress: 'example.test:443',
-          Event: 0,
+          dateTime: '2026-12-14T00:00:00Z',
+          fromAddress: ACCESS_ADDRESS,
+          toAddress: 'example.test:443',
+          event: 0,
         },
       ];
     } else if (path.startsWith('/panel/api/server/logs/')) {

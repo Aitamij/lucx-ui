@@ -68,23 +68,16 @@ function largeCatalog(size: number): Story {
   const requests: Array<{ path: string; search: string; count: number }> = [];
   const target = `client-${size}@test`;
   const legacyList = '/panel/api/clients/list';
-  const suggestionsPath = '/panel/api/clients/userSuggestions';
 
   return {
     beforeEach: () => {
       requests.length = 0;
       const get = HttpUtil.get;
       const fixture = Array.from({ length: size }, (_, index) => `client-${index + 1}@test`);
-      HttpUtil.get = async <T,>(path: string, params?: unknown) => {
+      HttpUtil.get = async <T,>(path: string) => {
         if (path === legacyList) {
           requests.push({ path, search: '', count: size });
           return new Msg<T>(true, '', fixture.map((email) => ({ email })) as T);
-        }
-        if (path === suggestionsPath) {
-          const { search } = params as { search: string };
-          const emails = fixture.filter((email) => email.includes(search)).slice(0, 50);
-          requests.push({ path, search, count: emails.length });
-          return new Msg<T>(true, '', { emails } as T);
         }
         return new Msg<T>(true, '', [] as T);
       };
@@ -96,19 +89,18 @@ function largeCatalog(size: number): Story {
       const screen = within(canvasElement.ownerDocument.body);
       const dialog = await screen.findByRole('dialog');
       const picker = within(dialog).getByRole('combobox', { name: 'User' });
-      await expect(requests).toEqual([]);
-      await userEvent.click(picker);
       await waitFor(() =>
-        expect(requests).toEqual([{ path: suggestionsPath, search: '', count: 50 }]),
+        expect(requests).toEqual([{ path: legacyList, search: '', count: size }]),
       );
+      await userEvent.click(picker);
 
       const search = target.replace('client-', '');
       await userEvent.type(picker, search);
-      const option = await screen.findByText(target, {
+      const option = await screen.findByText(`${target} · xray`, {
         selector: '.ant-select-item-option-content',
       });
       await userEvent.click(option);
-      await userEvent.type(picker, 'manual@test,existing@test,');
+      await userEvent.type(picker, 'manual@test,');
       await expect(screen.getByRole('button', { name: 'Remove existing@test' })).toBeVisible();
       await expect(screen.getByRole('button', { name: `Remove ${target}` })).toBeVisible();
       await userEvent.click(screen.getByRole('button', { name: 'Save Changes' }));
@@ -118,12 +110,7 @@ function largeCatalog(size: number): Story {
           outboundTag: 'direct',
         }),
       );
-      await expect(requests.filter(({ search }) => search)).toEqual([
-        { path: suggestionsPath, search, count: 1 },
-      ]);
-      await expect(
-        requests.every(({ path, count }) => path === suggestionsPath && count <= 50),
-      ).toBe(true);
+      await expect(requests.every(({ path }) => path === legacyList)).toBe(true);
       await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
     },
   };

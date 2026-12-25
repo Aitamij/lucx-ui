@@ -1423,7 +1423,7 @@ export default function ClientsPage() {
       {
         title: t('pages.clients.devices'),
         key: 'devices',
-        width: 130,
+        width: widthFor('devices'),
         align: 'center',
         render: (_v, record) => (
           <ClientDevicesCell

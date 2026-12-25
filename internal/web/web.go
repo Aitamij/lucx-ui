@@ -174,8 +174,10 @@ func NewServer(subLinkProvider service.SubLinkProvider) *Server {
 	}
 }
 
-const panelMaxRequestBodyBytes = 10 << 20 // 10 MiB
-const maxRequestBodyBytes = panelMaxRequestBodyBytes
+const (
+	panelMaxRequestBodyBytes = 10 << 20 // 10 MiB
+	maxRequestBodyBytes      = panelMaxRequestBodyBytes
+)
 
 // panelMaxBodyBytesMiddleware caps panel request bodies while exempting large
 // DB restore, plugin ZIP, tunnel/sidecar upload, and inbound-move staging endpoints.

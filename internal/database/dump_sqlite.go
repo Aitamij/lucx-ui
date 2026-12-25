@@ -272,15 +272,3 @@ func sqliteTableExists(ctx context.Context, q sqliteRowQuerier, name string) (bo
 	}
 	return err == nil, err
 }
-
-func sqliteTableExistsTx(ctx context.Context, tx *sql.Tx, name string) (bool, error) {
-	var found string
-	err := tx.QueryRowContext(ctx, `SELECT name FROM sqlite_master WHERE type='table' AND name=?`, name).Scan(&found)
-	if err == sql.ErrNoRows {
-		return false, nil
-	}
-	if err != nil {
-		return false, err
-	}
-	return true, nil
-}

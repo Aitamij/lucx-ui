@@ -32,6 +32,8 @@ import (
 	"github.com/mhsanaei/3x-ui/v3/internal/lucx/tunnel"
 	"github.com/mhsanaei/3x-ui/v3/internal/mtproto"
 	"github.com/mhsanaei/3x-ui/v3/internal/util/common"
+
+	"gorm.io/gorm"
 )
 
 // tunnelNaiveSettingKey / tunnelOlcrtcSettingKey are settings-table keys
@@ -79,9 +81,15 @@ type NaiveStatus struct {
 // LoadNaiveConfig reads the stored NaiveProxy config, falling back to
 // defaults when no row exists yet or the stored JSON is corrupt.
 func (s *TunnelService) LoadNaiveConfig() (tunnel.NaiveConfig, error) {
+	return s.loadNaiveConfig(database.GetDB())
+}
+
+// loadNaiveConfig reads Naive settings through db so Xray recovery can stay
+// on its pinned connection when the pool has only one slot.
+func (s *TunnelService) loadNaiveConfig(db *gorm.DB) (tunnel.NaiveConfig, error) {
 	cfg := tunnel.DefaultNaiveConfig()
 	setting := &model.Setting{}
-	err := database.GetDB().Model(model.Setting{}).
+	err := db.Model(model.Setting{}).
 		Where("key = ?", tunnelNaiveSettingKey).First(setting).Error
 	if database.IsNotFound(err) {
 		return cfg, nil

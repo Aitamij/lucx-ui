@@ -965,7 +965,7 @@ jobs:
             git fetch --no-tags --depth=1 origin "$baseline_ref"
             baseline_src=$(mktemp -d)
             mapfile -t go_files < <(git ls-tree --name-only "$baseline_ref" | grep '\.go$')
-            git archive "$baseline_ref" Makefile go.mod go.sum main.go internal scripts/install-amneziawg-kernel.sh | tar -x -C "$baseline_src"
+            git archive "$baseline_ref" Makefile go.mod go.sum "${go_files[@]}" internal scripts/install-amneziawg-kernel.sh | tar -x -C "$baseline_src"
             # Each baseline runs the core it shipped with, not the one pinned in this tree.
             (cd "$baseline_src" && make dist-stub && go build -o "$binary" . && go build -o "$binary-xray" github.com/xtls/xray-core/main)
           }

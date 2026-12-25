@@ -740,6 +740,13 @@ acme_listen_flag() {
     fi
 }
 
+# LUCX-HOOK: ACME helper must sit above the SSL-test source cutoff at "# check root".
+LUCX_ACME_ARGS=()
+lucx_acme_available() {
+    [[ -f "${xui_folder}/bin/lucx-acme.sh" ]] && source "${xui_folder}/bin/lucx-acme.sh"
+}
+# END LUCX-HOOK
+
 # check root
 [[ $EUID -ne 0 ]] && LOGE "ERROR: You must be root to run this script! \n" && exit 1
 
@@ -770,12 +777,6 @@ if [[ "${running_in_docker}" == "true" ]]; then
 else
     xui_folder="${XUI_MAIN_FOLDER:=/usr/local/x-ui}"
 fi
-# LUCX-HOOK: ACME HTTP-01 on a loopback port, :80 forwarded by LucX (bin/lucx-acme.sh)
-LUCX_ACME_ARGS=()
-lucx_acme_available() {
-    [[ -f "${xui_folder}/bin/lucx-acme.sh" ]] && source "${xui_folder}/bin/lucx-acme.sh"
-}
-# END LUCX-HOOK
 xui_service="${XUI_SERVICE:=/etc/systemd/system}"
 ufw_rules_folder="/etc/ufw"
 log_folder="${XUI_LOG_FOLDER:=/var/log/x-ui}"

@@ -63,9 +63,9 @@ func ServerStatusToProto(s *Status) *nodepb.ServerStatus {
 			RebuildRunning: s.Awg.RebuildRunning,
 			RebootNeeded:   s.Awg.RebootNeeded,
 		},
-		AppStatsThreads:     s.AppStats.Threads,
-		AppStatsMem:         s.AppStats.Mem,
-		AppStatsUptime:      s.AppStats.Uptime,
+		AppStatsThreads: s.AppStats.Threads,
+		AppStatsMem:     s.AppStats.Mem,
+		AppStatsUptime:  s.AppStats.Uptime,
 	}
 	if s.NetworkInterface != nil {
 		pb.NetworkInterface = &nodepb.NetworkTrafficSelection{

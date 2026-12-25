@@ -505,6 +505,7 @@ func TestNodeSyncInboundPushHonorsCancellationAndSkipsCommittedReplay(t *testing
 		if _, _, err := (&service.InboundService{FromNodeSync: true}).AddInbound(slowSeed); err != nil {
 			t.Fatalf("seed inbound: %v", err)
 		}
+		database.DrainBackgroundDB()
 		_ = xraySvc.IsNeedRestartAndSetFalse()
 		rtProbe.applies.Store(0)
 
@@ -529,7 +530,10 @@ func TestNodeSyncInboundPushHonorsCancellationAndSkipsCommittedReplay(t *testing
 		}); err != nil {
 			t.Fatalf("register callback: %v", err)
 		}
-		defer func() { _ = db.Callback().Update().Remove(inFlightHook) }()
+		defer func() {
+			database.DrainBackgroundDB()
+			_ = db.Callback().Update().Remove(inFlightHook)
+		}()
 
 		if err := db.Callback().Query().After("gorm:query").Register(queryHook, func(tx *gorm.DB) {
 			if tx.Statement != nil && tx.Statement.Table == "inbounds" {
@@ -542,7 +546,10 @@ func TestNodeSyncInboundPushHonorsCancellationAndSkipsCommittedReplay(t *testing
 		}); err != nil {
 			t.Fatalf("register query callback: %v", err)
 		}
-		defer func() { _ = db.Callback().Query().Remove(queryHook) }()
+		defer func() {
+			database.DrainBackgroundDB()
+			_ = db.Callback().Query().Remove(queryHook)
+		}()
 
 		runtimeEntered := make(chan struct{})
 		releaseRuntime := make(chan struct{})

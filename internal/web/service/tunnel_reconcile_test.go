@@ -13,6 +13,9 @@ import (
 	"testing"
 
 	"github.com/op/go-logging"
+	"gorm.io/driver/sqlite"
+	"gorm.io/gorm"
+	"gorm.io/gorm/logger"
 
 	"github.com/mhsanaei/3x-ui/v3/internal/database"
 	"github.com/mhsanaei/3x-ui/v3/internal/database/model"
@@ -137,6 +140,36 @@ func TestLegacyLifecycleBlockedWhileInboundExists(t *testing.T) {
 
 	if err := s.StartOlcrtc(); err == nil || !strings.Contains(err.Error(), "managed by inbound") {
 		t.Errorf("StartOlcrtc while an olcrtc inbound exists must be refused, got: %v", err)
+	}
+}
+
+func TestLoadNaiveConfigReadsTheSuppliedDB(t *testing.T) {
+	setupTunnelReconcileDB(t)
+	seedTunnelBlob(t, tunnelNaiveSettingKey, `{"port":1111}`)
+
+	otherPath := filepath.Join(t.TempDir(), "other.db")
+	other, err := gorm.Open(sqlite.Open(otherPath), &gorm.Config{Logger: logger.Discard})
+	if err != nil {
+		t.Fatalf("open other db: %v", err)
+	}
+	sqlDB, err := other.DB()
+	if err != nil {
+		t.Fatalf("other db handle: %v", err)
+	}
+	t.Cleanup(func() { _ = sqlDB.Close() })
+	if err := other.AutoMigrate(&model.Setting{}); err != nil {
+		t.Fatalf("migrate other db: %v", err)
+	}
+	if err := other.Create(&model.Setting{Key: tunnelNaiveSettingKey, Value: `{"port":2222}`}).Error; err != nil {
+		t.Fatalf("seed other db: %v", err)
+	}
+
+	cfg, err := (&TunnelService{}).loadNaiveConfig(other)
+	if err != nil {
+		t.Fatalf("loadNaiveConfig: %v", err)
+	}
+	if cfg.Port != 2222 {
+		t.Fatalf("loadNaiveConfig port = %d, want 2222 from the supplied handle", cfg.Port)
 	}
 }
 

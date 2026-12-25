@@ -767,6 +767,7 @@ export const DesktopRowClickOpensTheClickedClient: Story = {
 
     // The enable switch reads the full record too, then saves it without the info.
     await userEvent.click(within(rowOf(ACTIVE)).getByRole('switch'));
+    await userEvent.click(await within(document.body).findByRole('button', { name: 'Disable' }));
     await waitFor(() => expect(detailEmails()).toEqual([ACTIVE, EXPIRING, ACTIVE]));
     releaseDetail(ACTIVE);
     await settle();

@@ -13,6 +13,7 @@ export const CLIENT_COLUMN_SIZING = {
   expiryTime: { defaultWidth: 116, minWidth: 84 },
   statusSpeed: { defaultWidth: 210, minWidth: 148 },
   traffic: { defaultWidth: 244, minWidth: 244 },
+  devices: { defaultWidth: 96, minWidth: 72 },
   remaining: { defaultWidth: 90, minWidth: 68 },
 } as const;
 

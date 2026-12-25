@@ -169,4 +169,3 @@ func TestRestoreSQLiteWritesNoFileOutsideDestination(t *testing.T) {
 		})
 	}
 }
-

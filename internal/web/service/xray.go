@@ -1149,7 +1149,7 @@ func (s *XrayService) buildXrayConfig(db *gorm.DB, requireComplete, redactOpenVP
 		injectAnytlsEgress(xrayConfig, inbound)
 	}
 	if !naiveInboundSeen {
-		if naiveCfg, err := (&TunnelService{}).LoadNaiveConfig(); err == nil {
+		if naiveCfg, err := (&TunnelService{}).loadNaiveConfig(db); err == nil {
 			injectTunnelEgress(xrayConfig, naiveCfg)
 		} else {
 			logger.Warning("tunnel egress: load naive config failed:", err)
