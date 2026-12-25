@@ -127,7 +127,7 @@ func (s *MasterRoutingService) AcceptContext(ctx context.Context, masterGuid str
 			delete(masterRoutingGen, guid)
 			return true, nil
 		}
-		if len(missingGeofiles(routerCfg)) > 0 {
+		if len(missingGeofiles(routerCfg, xray.GetBinaryPath())) > 0 {
 			masterRoutingSeq++
 			gen = masterRoutingSeq
 			masterRoutingGen[guid] = gen
@@ -149,7 +149,7 @@ func (s *MasterRoutingService) AcceptContext(ctx context.Context, masterGuid str
 		}
 		masterRoutingMu.Unlock()
 	}()
-	if err := downloadMissingGeofilesContext(ctx, routerCfg); err != nil {
+	if err := downloadMissingGeofilesContext(ctx, routerCfg, xray.GetBinaryPath()); err != nil {
 		return "", err
 	}
 
