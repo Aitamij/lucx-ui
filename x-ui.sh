@@ -2670,9 +2670,9 @@ ssl_cert_issue_for_ip() {
             ;;
     esac
 
-    # Create certificate directory
-    certPath="/root/cert/ip"
+    # LUCX-HOOK: keep the caller destination; acme.sh --installcert needs the directory.
     mkdir -p "$certPath"
+    # END LUCX-HOOK
 
     # Build domain arguments
     local domain_args="-d ${server_ip}"

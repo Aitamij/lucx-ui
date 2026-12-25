@@ -526,6 +526,8 @@ export default function RuleFormModal({
         cancelText={t('close')}
         mask={{ closable: false }}
         width={640}
+        // LUCX-HOOK: closed modal must drop the client-pick listbox before axe runs.
+        destroyOnHidden
         onOk={submit}
         onCancel={onClose}
       >
@@ -659,6 +661,8 @@ export default function RuleFormModal({
             >
               <Select
                 id="clientPick"
+                // LUCX-HOOK: Tooltip label leaves the open listbox unnamed for axe.
+                aria-label={t('pages.xray.ruleForm.user')}
                 mode="tags"
                 tagRender={selectTagRender}
                 showSearch
