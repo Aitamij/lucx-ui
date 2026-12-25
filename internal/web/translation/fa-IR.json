@@ -1559,7 +1559,7 @@
       "resetAllTrafficsContent": "شمارنده ارسال/دریافت همه کلاینت‌ها به صفر می‌رسد. سهمیه و تاریخ انقضا تغییری نمی‌کند. این عمل غیرقابل بازگشت است.",
       "deleteConfirmTitle": "حذف کلاینت {email}؟",
       "deleteConfirmContent": "این کلاینت از تمام اینباندهای متصل حذف و سابقه ترافیک آن پاک می‌شود. این عمل غیرقابل بازگشت است.",
-      "disableConfirmTitle": "Disable {{email}}?",
+      "disableConfirmTitle": "Disable {email}?",
       "disableConfirmContent": "The client will lose access on all inbounds until you enable them again.",
       "adjustSelected": "تنظیم ({count})",
       "subLinksSelected": "لینک‌های اشتراک ({count})",

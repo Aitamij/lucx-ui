@@ -53,6 +53,7 @@ func trackInboundSettingsReads(t testing.TB) *inboundSettingsReads {
 		t.Fatal(err)
 	}
 	t.Cleanup(func() {
+		database.DrainBackgroundDB()
 		if err := query.Remove(name); err != nil {
 			t.Error(err)
 		}

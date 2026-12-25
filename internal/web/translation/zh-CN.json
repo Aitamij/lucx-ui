@@ -1559,7 +1559,7 @@
       "resetAllTrafficsContent": "所有客户端的上下行计数器将归零。配额与过期时间不受影响。该操作不可撤销。",
       "deleteConfirmTitle": "删除客户端 {email}？",
       "deleteConfirmContent": "将从所有关联入站中移除该客户端并删除其流量记录。该操作不可撤销。",
-      "disableConfirmTitle": "Disable {{email}}?",
+      "disableConfirmTitle": "Disable {email}?",
       "disableConfirmContent": "The client will lose access on all inbounds until you enable them again.",
       "adjustSelected": "调整 ({count})",
       "subLinksSelected": "订阅链接 ({count})",

@@ -1559,7 +1559,7 @@
       "resetAllTrafficsContent": "Счётчики отправки/приёма всех клиентов сбрасываются в ноль. Квоты и срок действия не затрагиваются. Это действие нельзя отменить.",
       "deleteConfirmTitle": "Удалить клиента {email}?",
       "deleteConfirmContent": "Клиент будет удалён из всех привязанных входящих, а его запись трафика будет уничтожена. Это действие нельзя отменить.",
-      "disableConfirmTitle": "Отключить {{email}}?",
+      "disableConfirmTitle": "Отключить {email}?",
       "disableConfirmContent": "Клиент потеряет доступ ко всем подключениям, пока вы снова его не включите.",
       "adjustSelected": "Изменить ({count})",
       "subLinksSelected": "Sub-ссылки ({count})",

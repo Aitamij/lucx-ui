@@ -52,7 +52,10 @@ func TestGroupedCreateRechecksOwnershipAndMoveFenceAfterPreparation(t *testing.T
 			}); err != nil {
 				t.Fatal(err)
 			}
-			t.Cleanup(func() { _ = query.Remove(hook) })
+			t.Cleanup(func() {
+				database.DrainBackgroundDB()
+				_ = query.Remove(hook)
+			})
 			client := groupedRecoveryClient("move-during-create@x")
 			restart, err := (&ClientService{}).CreateWithContext(t.Context(), &InboundService{}, &ClientCreatePayload{
 				Client: client, InboundIds: []int{target.Id, sibling.Id},
@@ -104,7 +107,10 @@ func TestMixedCreateUsesIdentityCommittedDuringPreparation(t *testing.T) {
 	}); err != nil {
 		t.Fatal(err)
 	}
-	t.Cleanup(func() { _ = query.Remove(hook) })
+	t.Cleanup(func() {
+		database.DrainBackgroundDB()
+		_ = query.Remove(hook)
+	})
 
 	if _, err := svc.CreateWithContext(t.Context(), inbounds, &ClientCreatePayload{
 		Client: request, InboundIds: []int{local.Id, remote.Id},
@@ -167,7 +173,10 @@ func TestSlimCreateUsesLockedFlowForGroupedDelivery(t *testing.T) {
 	}); err != nil {
 		t.Fatal(err)
 	}
-	t.Cleanup(func() { _ = query.Remove(hook) })
+	t.Cleanup(func() {
+		database.DrainBackgroundDB()
+		_ = query.Remove(hook)
+	})
 
 	const flow = "xtls-rprx-vision"
 	client := groupedRecoveryClient("locked-flow@x")
@@ -362,7 +371,10 @@ func TestSlimAttachUsesLockedFlowAndPreservesRawAdd(t *testing.T) {
 	}); err != nil {
 		t.Fatal(err)
 	}
-	t.Cleanup(func() { _ = query.Remove(hook) })
+	t.Cleanup(func() {
+		database.DrainBackgroundDB()
+		_ = query.Remove(hook)
+	})
 	if _, err := svc.AttachByEmail(inboundSvc, client.Email, []int{target.Id}); err != nil {
 		t.Fatal(err)
 	}

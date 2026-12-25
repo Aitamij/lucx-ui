@@ -101,8 +101,8 @@ function largeCatalog(size: number): Story {
       });
       await userEvent.click(option);
       await userEvent.type(picker, 'manual@test,');
-      await expect(screen.getByRole('button', { name: 'Remove existing@test' })).toBeVisible();
-      await expect(screen.getByRole('button', { name: `Remove ${target}` })).toBeVisible();
+      await expect(screen.getByRole('button', { name: 'Remove user:existing@test' })).toBeVisible();
+      await expect(screen.getByRole('button', { name: `Remove ${target} · xray` })).toBeVisible();
       await userEvent.click(screen.getByRole('button', { name: 'Save Changes' }));
       await expect(args.onConfirm).toHaveBeenCalledWith(
         expect.objectContaining({

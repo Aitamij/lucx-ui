@@ -1558,7 +1558,7 @@
       "resetAllTrafficsContent": "Počítadlá odoslaných a prijatých dát všetkých klientov sa nastavia na nulu. Dátové limity ani platnosť sa nezmenia. Túto akciu nemožno vrátiť späť.",
       "deleteConfirmTitle": "Odstrániť klienta {email}?",
       "deleteConfirmContent": "Klient sa odstráni zo všetkých priradených vstupov aj so záznamom o spotrebe. Túto akciu nemožno vrátiť späť.",
-      "disableConfirmTitle": "Disable {{email}}?",
+      "disableConfirmTitle": "Disable {email}?",
       "disableConfirmContent": "The client will lose access on all inbounds until you enable them again.",
       "adjustSelected": "Upraviť ({count})",
       "subLinksSelected": "Odkazy na odber ({count})",

@@ -479,6 +479,8 @@ fixture new
 source_function "$ROOT/x-ui.sh" is_port_in_use
 declare -F is_port_in_use > /dev/null || fail 'x-ui is_port_in_use was not extracted'
 source_function "$ROOT/x-ui.sh" confirm
+source_function "$ROOT/x-ui.sh" lucx_acme_available
+declare -F lucx_acme_available > /dev/null || fail 'x-ui lucx_acme_available was not extracted'
 source_function "$ROOT/x-ui.sh" ssl_cert_issue_for_ip
 if ! ssl_cert_issue_for_ip "$TEMP/menu-cert" <<< "$(printf 'y\ny\n%s\ny\n' "$port")" > "$TEMP/menu-output" 2>&1; then
     cat "$TEMP/menu-output"; fail 'management menu issuance failed'
@@ -593,6 +595,8 @@ unset -f is_port_in_use
 source_function "$ROOT/install.sh" is_port_in_use
 declare -F is_port_in_use > /dev/null || fail 'install.sh is_port_in_use was not extracted'
 source_function "$ROOT/install.sh" prompt_or_default
+source_function "$ROOT/install.sh" lucx_acme_available
+declare -F lucx_acme_available > /dev/null || fail 'install.sh lucx_acme_available was not extracted'
 source_function "$ROOT/install.sh" setup_ip_certificate
 export NONINTERACTIVE=1 XUI_ACME_HTTP_PORT="$port" XUI_ACME_EMAIL=ssl-test@example.invalid
 if ! setup_ip_certificate 198.51.100.8 '2001:4860::1' "$TEMP/installer-cert" </dev/null > "$TEMP/install-output" 2>&1; then

@@ -770,8 +770,7 @@ export const DesktopRowClickOpensTheClickedClient: Story = {
     await userEvent.click(await within(document.body).findByRole('button', { name: 'Disable' }));
     await waitFor(() => expect(detailEmails()).toEqual([ACTIVE, EXPIRING, ACTIVE]));
     releaseDetail(ACTIVE);
-    await settle();
-    await expect(dialogTitles()).toEqual([]);
+    await waitFor(() => expect(dialogTitles()).toEqual([]));
   },
 };
 
