@@ -22,6 +22,8 @@ import (
 	"github.com/mhsanaei/3x-ui/v3/internal/database/model"
 	"github.com/mhsanaei/3x-ui/v3/internal/util/common"
 	wgutil "github.com/mhsanaei/3x-ui/v3/internal/util/wireguard"
+
+	"gorm.io/gorm"
 )
 
 // ErrDuplicateOutboundTag is returned when an AWG outbound's Tag collides
@@ -290,8 +292,14 @@ func (s *AwgOutboundService) SetOutboundEnable(id int, enable bool) error {
 }
 
 func (s *AwgOutboundService) GetOutbounds() ([]*model.AwgOutbound, error) {
-	db := database.GetDB()
+	return s.GetOutboundsDB(database.GetDB())
+}
+
+func (s *AwgOutboundService) GetOutboundsDB(db *gorm.DB) ([]*model.AwgOutbound, error) {
 	var out []*model.AwgOutbound
+	if db == nil {
+		return out, nil
+	}
 	err := db.Order("id ASC").Find(&out).Error
 	return out, err
 }

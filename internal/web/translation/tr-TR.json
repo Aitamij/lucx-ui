@@ -177,7 +177,6 @@
       "cancel": "İptal"
     },
     "login": {
-      "hello": "Merhaba",
       "title": "Hoş Geldiniz",
       "loginAgain": "Oturum süreniz doldu, lütfen tekrar giriş yapın.",
       "toasts": {
@@ -356,7 +355,12 @@
       "awgRestart": "Restart AWG",
       "awgRestartPopover": "AWG interfaces restarted",
       "logLines": "Satır sayısı",
-      "timeRange": "Zaman aralığı"
+      "timeRange": "Zaman aralığı",
+      "devChannel": "Geliştirme kanalı",
+      "devChannelWarning": "Geliştirme yapıları main üzerindeki her commit'i izler ve kararlı sürüm değildir — otomatik geri alma yoktur.",
+      "currentCommit": "Geçerli commit",
+      "latestCommit": "Son commit",
+      "speedUnit": "Hız birimi"
     },
     "inbounds": {
       "totalDownUp": "Toplam Gönderilen/Alınan",
@@ -400,7 +404,7 @@
       "bulkDeleteConfirmTitle": "{count} gelen bağlantı silinsin mi?",
       "bulkDeleteConfirmContent": "Bu işlem seçili gelen bağlantılarnı ve tüm kullanıcılarını siler. Geri alınamaz.",
       "cloneConfirmTitle": "\"{remark}\" gelen bağlantı klonlansın mı?",
-      "cloneConfirmContent": "Yeni bir port ve boş kullanıcı listesiyle bir kopya oluşturur.",
+      "cloneConfirmContent": "Yeni bir port ve boş kullanıcı listesiyle devre dışı bir kopya oluşturur. Geçerli protokol kimlik bilgileri ve Reality kısa kimlikleri yeniden oluşturulur; paylaşılan aktarım ayarları korunabilir.",
       "delAllClients": "Tüm Kullanıcıları Sil",
       "delAllClientsConfirmTitle": "\"{remark}\" içindeki {count} kullanıcının tamamı silinsin mi?",
       "delAllClientsConfirmContent": "Bu gelen bağlantıya ait tüm kullanıcıları ve trafik kayıtlarını siler. Gelen bağlantı silinmez. Bu işlem geri alınamaz.",
@@ -527,7 +531,6 @@
         "inboundClientAddSuccess": "Gelen bağlantı kullanıcı(lar)ı eklendi.",
         "inboundClientDeleteSuccess": "Gelen bağlantı kullanıcısı silindi.",
         "inboundClientUpdateSuccess": "Gelen bağlantı kullanıcısı güncellendi.",
-        "savedNodeOfflineWillSync": "Yerel olarak kaydedildi. Destekleyen bir düğüm çevrimdışı veya devre dışı — değişiklik yeniden bağlandığında senkronize edilecek.",
         "resetAllClientTrafficSuccess": "Tüm kullanıcıların trafiği sıfırlandı.",
         "resetAllTrafficSuccess": "Tüm trafik sıfırlandı.",
         "resetInboundClientTrafficSuccess": "Trafik sıfırlandı.",
@@ -543,7 +546,8 @@
         "invalidClientField": "Kullanıcı {client}: {field} — {reason}",
         "invalidField": "{field} — {reason}",
         "invalidCertificate": "TLS sertifikası {index}: {reason}",
-        "moreIssues": "{message}  (+{count} tane daha)"
+        "moreIssues": "{message}  (+{count} tane daha)",
+        "savedNodeApplyPending": "Yerel olarak kaydedildi. Değişikliğin bir veya daha fazla düğüme uygulanması bekleniyor."
       },
       "form": {
         "moveUp": "Yukarı Taşı",
@@ -1275,7 +1279,16 @@
           }
         },
         "pluginsTitle": "Sidecar plugins",
-        "pluginsDesc": "Install user-supplied sidecar plugins. Plugins run as separate processes with private data and log directories; panel API and bot integrations are not available in this MVP."
+        "pluginsDesc": "Install user-supplied sidecar plugins. Plugins run as separate processes with private data and log directories; panel API and bot integrations are not available in this MVP.",
+        "h2MaxFrameSize": "HTTP/2 Maks. Çerçeve Boyutu",
+        "h2MaxFrameSizeHelp": "Sunucunun kabul ettiği en büyük HTTP/2 çerçevesi, bayt cinsinden (16384–16777215). Birçok istemci buna göre her yükleme akışı için 512 KiB'a kadar arabellek ayırır; bu yüzden 16384, özellikle iOS'ta istemcilerin bellek kullanımını düşürür. Küçük çerçeveler yüklemelerde bir miktar ek yük getirir. Xray 26.10.31 veya üstü gerekir. HTTP/3 üzerinde veya bir ters proxy ya da CDN arkasında etkisi yoktur.",
+        "h2MaxFrameSizeInvalid": "16384 ile 16777215 arasında bir tam sayı girin veya alanı boş bırakın.",
+        "realityMlkemNote": "Xray-core v26.9.8+, X25519MLKEM768 key share göndermeyen istemcilerin REALITY el sıkışmasını reddeder ve günlükte \"REALITY: processed invalid connection\" görünür. Bu istemcileri güncelleyin veya elle yazılmış bir Mihomo/Clash yapılandırmasında reality-opts altında support-x25519mlkem768: true ayarlayın.",
+        "pathRegenerateHint": "Mevcut bir yolu yeniden üretmek, dağıtılmış istemci bağlantılarını ve ters proxy kurallarını bozar.",
+        "shadowsocksRealityTcpOnly": "Shadowsocks REALITY, Shadowsocks ağının yalnızca TCP olmasını gerektirir. Yerel UDP REALITY tarafından korunmaz.",
+        "shadowsocksRealityJsonOnly": "Shadowsocks REALITY yalnızca Xray JSON aboneliğiyle dağıtılır. ss://, QR, Clash/Mihomo ve diğer URI dışa aktarımları bu inbound'u düşürmeden atlar.",
+        "tunGuid": "Bağdaştırıcı GUID'si",
+        "tunGuidTooltip": "Yalnızca Windows: yeni bir Wintun bağdaştırıcısının oluşturulduğu GUID. Bu ada sahip mevcut bir bağdaştırıcı kendi GUID'siyle yeniden kullanılır. Boş bırakılırsa GUID addan türetilir."
       },
       "info": {
         "mode": "Mod",
@@ -1292,7 +1305,14 @@
         "noKernelTun": "Çekirdeksiz TUN",
         "keepAlive": "Canlı tut",
         "peerNumber": "Eş {n}",
-        "peerNumberConfig": "Peer {n} Yapılandırması"
+        "peerNumberConfig": "Peer {n} Yapılandırması",
+        "clientAllowedIPs": "İstemci AllowedIPs",
+        "clientAllowedIPsHint": "İstemcinin tünel üzerinden gönderdiği rotalar; indirilen yapılandırmaların ve QR kodlarının AllowedIPs satırına yazılır. Virgülle ayrılmış IP veya CIDR; boş = tüm trafik (0.0.0.0/0, ::/0).",
+        "exportAllPeers": "Tüm eşleri dışa aktar",
+        "proxyEndpoint": "Proxy adresi ve portu",
+        "showCredentials": "Kimlik bilgilerini göster",
+        "hideCredentials": "Kimlik bilgilerini gizle",
+        "remoteDnsHint": "Uyumlu istemcilerde alan adına göre yönlendirme için socks5h:// kullanarak alan adlarını proxy sunucusunun çözmesini sağlayın."
       },
       "sniffingDestOverride": "Hedef geçersiz kılma",
       "advancedTitle": "Gelişmiş Ayarlar",
@@ -1348,7 +1368,48 @@
           "switchFailed": "Geçilemedi: hedef denetimi veya gerçek REALITY testini geçemedi",
           "switched": "{target} hedefine geçildi"
         }
-      }
+      },
+      "move": {
+        "reservationExpired": "Taşıma rezerve edildikten sonra panel yeniden başlatıldı. Başlamadan önce rezervasyonu iptal edip yeni bir önizleme oluşturun.",
+        "safeAbort": "Taşımayı güvenle iptal et",
+        "aborting": "İptal bekliyor. Rezervasyonları serbest bırakmak için güvenli iptali yeniden deneyin; geçici kopyayı elle silmeyin.",
+        "title": "Başka bir düğüme taşı",
+        "destination": "Hedef",
+        "master": "Ana panel",
+        "source": "Kaynak",
+        "endpoint": "Bağlantı adresi değişikliği",
+        "policy": "Giriş kaynakta devre dışı bırakılır ve hedefte kapalı kalır. Elle açmadan önce ayarları kontrol edin. Taşıma sırasındaki kullanım kaydedilmeyebilir.",
+        "preview": "Taşımayı önizle",
+        "reserve": "Taşımayı ayır",
+        "start": "Taşımayı başlat",
+        "recover": "Kurtarmayı denetle",
+        "progress": "Taşıma ilerlemesi",
+        "cleanup": "Kaynak temizleniyor.",
+        "recovery": "Taşıma, düğümlerin doğrulanmasını bekliyor.",
+        "completed": "{name} düğümüne taşındı. Açmadan önce portları, tünelleri ve yönlendirmeyi kontrol edin.",
+        "cancelled": "Taşıma iptal edildi.",
+        "enroll": "{name} üzerinde taşımaya izin ver",
+        "new": "Yeni taşıma",
+        "unavailable": "Taşıma yapılamadı. Düğüm bağlantılarını ve izinleri kontrol edin.",
+        "invalid": "Geçersiz istek veya desteklenmeyen giriş.",
+        "conflict": "Giriş veya bağımlılıkları hedefle çakışıyor.",
+        "changed": "Giriş değişti ya da taşınıyor."
+      },
+      "detachSelectAll": "Bağlı tüm istemcileri seç",
+      "detachNodePending": "Düğüm bu değişiklikleri eşitleyecek.",
+      "resetSortOrder": "Sıralamayı panel varsayılanına sıfırla",
+      "changeIdLabel": "Gelen Kimliği (tag)",
+      "changeIdDesc": "Yalnızca bilgi amaçlıdır: yalnızca mevcut kimlik için yerel panel şablonu başvurularını kontrol eder (uzak düğüm etiketleri kontrol edilmez). Kaydetme işlemi normal düzenleyiciyi kullanır ve bu önizlemeye takılmaz.",
+      "changeIdRenameWarning": "Gelen kimliğini değiştirmek atomik değildir: aktif trafik kesilebilir, gelen trafik muhasebesi etkilenebilir, dolu bir kimlik kaydedilirken otomatik üretilen bir kimlikle değiştirilebilir ve yönlendirme/loopback başvuru güncellemeleri başarısız olabilir. Uzak düğüm etiketleri kontrol edilmez; aktif trafik sırasında yeniden adlandırmaktan kaçının.",
+      "changeIdValid": "Yeni kimlik bu panelde kullanılabilir görünüyor.",
+      "changeIdUnchanged": "Kimlik değişmedi.",
+      "changeIdAuto": "Kaydederken otomatik kimlik oluşturmak için boş bırakın.",
+      "changeIdInvalid": "Yeni kimlik kullanılamayabilir: {reason}.",
+      "changeIdRoutingRefs": "{count} yerel yönlendirme kuralı şu anda bu kimliğe başvuruyor.",
+      "changeIdLoopbackRefs": "{count} yerel loopback çıkışı şu anda bu kimliğe başvuruyor.",
+      "changeIdReasonTooLong": "{max} UTF-8 baytını aşıyor",
+      "changeIdReasonInUse": "başka bir gelen kuralı veya Xray şablonu tarafından zaten kullanılıyor",
+      "changeIdCheckFailed": "Yeni kimlik kontrol edilemedi: {reason}"
     },
     "clients": {
       "tabBasics": "Temel",
@@ -1458,7 +1519,6 @@
       "groupPlaceholder": "örn. customer-a",
       "comment": "Yorum",
       "traffic": "Trafik",
-      "speed": "Hız",
       "devices": "Devices",
       "connectedNow": "Connected now",
       "offline": "Çevrimdışı",
@@ -1469,7 +1529,6 @@
       "client": "Kullanıcı",
       "enabled": "Etkin",
       "remaining": "Kalan",
-      "duration": "Süre",
       "attachedInbounds": "Bağlı Gelen Bağlantılar",
       "selectInbound": "Bir veya Daha Fazla Gelen Bağlantı Seçin",
       "selectAllInbounds": "Tümünü Seç",
@@ -1681,7 +1740,15 @@
       "fieldLimitHwid": "HWID limiti",
       "fieldAdTag": "Reklam etiketi",
       "fieldGroup": "Grup",
-      "changes": "Değişiklikler"
+      "changes": "Değişiklikler",
+      "actionsAndEnabled": "İşlemler ve Etkin",
+      "resetColumnWidths": "Sütun genişliklerini sıfırla",
+      "resizeColumn": "{column} sütununu yeniden boyutlandır",
+      "statusAndSpeed": "Durum ve Hız",
+      "expires": "Bitiş",
+      "subLinksUnavailable": "Seçili istemcilerden {count} tanesi doğrulanamadı. Bağlantıları dahil edilmedi.",
+      "infoLimits": "Sınırlar",
+      "infoIdentifiers": "Tanımlayıcılar"
     },
     "groups": {
       "name": "İsim",
@@ -1726,7 +1793,9 @@
       "hostRules": "Host rules",
       "hostRulesHint": "Select the host rules every client in this group should receive. These replace the inbound's default host pool for members; other clients are unaffected.",
       "hostRulesPlaceholder": "Select host rules",
-      "hostRulesSaved": "Host rules updated for {name}."
+      "hostRulesSaved": "Host rules updated for {name}.",
+      "selectAllMatching": "Eşleşen tüm istemcileri seç",
+      "selectionLimit": "Seçimleri veya hariç tutulanları {count} ile sınırlandırın."
     },
     "nodes": {
       "restartXray": "Xray yeniden başlat",
@@ -1752,7 +1821,7 @@
       "apiToken": "API Jetonu",
       "apiTokenPlaceholder": "Uzak panelin Ayarlar sayfasındaki token",
       "apiTokenHint": "Uzak panel API token'ını Kimlik Doğrulama → API Token altında gösterir.",
-      "apiTokenKeepHint": "Mevcut token'ı korumak için boş bırakın",
+      "apiTokenKeepHint": "Yeni bir token girmezseniz mevcut token korunur.",
       "allowPrivateAddress": "Özel Adrese İzin Ver",
       "allowPrivateAddressHint": "Yalnızca özel ağ veya VPN üzerindeki düğümler için etkinleştirin.",
       "outboundTag": "Bağlantı gideni",
@@ -1848,7 +1917,53 @@
       "pinnedCertPlaceholder": "base64 veya hex SHA-256",
       "fetchPin": "Getir",
       "pinFetched": "Düğümün geçerli sertifikası alındı",
-      "pinFetchFailed": "Sertifika alınamadı"
+      "pinFetchFailed": "Sertifika alınamadı",
+      "configSyncPending": "Yapılandırma eşitlemesi bekliyor",
+      "configSyncPaused": "Yapılandırma eşitlemesi duraklatıldı",
+      "configState": {
+        "title": "Yapılandırma",
+        "masterSyncClear": "Ana panel eşitleme kuyruğu boş",
+        "xrayReport": "Xray bildirimi",
+        "masterSyncClearTip": "Ana panel eşitlemesini bekleyen yapılandırma yok.",
+        "pendingTip": "Yapılandırma eşitleme bekliyor.",
+        "disabledTip": "Düğüm devre dışı.",
+        "offlineTip": "Düğüm çevrimdışı.",
+        "subNodeTip": "Salt okunur alt düğüm.",
+        "noStateTip": "Xray durumu bildirilmedi.",
+        "noSyncStateTip": "Eşitleme durumu bildirilmedi."
+      },
+      "apiTokenReplace": "API token’ını değiştir",
+      "onlineStale": "Son bilinen çevrimiçi sayısı",
+      "onlineUnavailable": "Çevrimiçi sayısı kullanılamıyor",
+      "onlineIncomplete": "Tüm düğümlerin çevrimiçi sayısı eksik",
+      "fleet": {
+        "allStatuses": "Tüm durumlar",
+        "open": "Aç",
+        "logicalCores": "{cores} vCPU",
+        "load": "Yük",
+        "loadWindow": "1, 5 ve 15 dakikalık sistem yükü",
+        "history": "Geçmiş",
+        "node": "Düğüm",
+        "searchNodes": "Düğüm ara…",
+        "connectionDetails": "Bağlantı ayrıntıları"
+      },
+      "routing": {
+        "title": "Paylaşılan yönlendirme",
+        "intro": "Bu kurallar seçilen her düğümde, istatistik kuralından hemen sonra ve düğümün kendi kurallarından önce çalışır. Bir kural gelen bağlantı etiketi kullanamaz ve giden bağlantısı her düğümde bulunmalıdır.",
+        "nodes": "Bu kuralları çalıştıran düğümler",
+        "noRules": "Kural yok. Seçilen düğümler yalnızca kendi kurallarını çalıştırır.",
+        "tooMany": "En fazla 200 kural.",
+        "saved": "Paylaşılan yönlendirme kaydedildi",
+        "unsupported": "Bu düğümün paneli çok eski. Güncelleyin.",
+        "forbidden": "Düğümün API belirteci yönlendirmeyi yönetemez. Yönetici veya Düğüm yöneticisi belirteci kullanın.",
+        "refused": "Yönlendirme reddedildi",
+        "state": {
+          "synced": "Eşitlendi",
+          "pending": "Bekliyor",
+          "removing": "Kaldırılıyor",
+          "failed": "Reddedildi"
+        }
+      }
     },
     "settings": {
       "defaultTag": "Varsayılan",
@@ -1908,13 +2023,13 @@
       "telegramBotEnable": "Telegram Botunu Etkinleştir",
       "telegramBotEnableDesc": "Telegram botunu etkinleştirir.",
       "telegramToken": "Telegram Token",
-      "telegramTokenDesc": "'{'@'}BotFather'dan alınan Telegram bot token.",
+      "telegramTokenDesc": "'@BotFather'dan alınan Telegram bot token.",
       "telegramProxy": "SOCKS Proxy",
       "telegramProxyDesc": "Telegram'a bağlanmak için SOCKS5 proxy'sini etkinleştirir. (ayarları kılavuzda belirtilen şekilde ayarlayın)",
       "telegramAPIServer": "Telegram API Sunucusu",
       "telegramAPIServerDesc": "Kullanılacak Telegram API sunucusu. Varsayılan sunucuyu kullanmak için boş bırakın.",
       "telegramChatId": "Yönetici Sohbet Kimliği",
-      "telegramChatIdDesc": "Telegram Yönetici Sohbet Kimliği (Chat ID). Birden fazla ise virgülle ayırın. ({'@'}userinfobot'tan alabilirsiniz veya botta '/id' komutunu kullanabilirsiniz.) Bir forum konusuna göndermek için ':topicId' ekleyin, ör. -1001234567890:42",
+      "telegramChatIdDesc": "Telegram Yönetici Sohbet Kimliği (Chat ID). Birden fazla ise virgülle ayırın. (@userinfobot'tan alabilirsiniz veya botta '/id' komutunu kullanabilirsiniz.) Bir forum konusuna göndermek için ':topicId' ekleyin, ör. -1001234567890:42",
       "telegramNotifyTime": "Bildirim Zamanı",
       "telegramNotifyTimeDesc": "Telegram botunun periyodik raporları gönderme sıklığı. Hazır bir aralık seçin veya bir crontab ifadesi girmek için Özel'i seçin.",
       "notifyTime": {
@@ -2102,7 +2217,7 @@
         "applyTo": "Şuna Uygula",
         "addNoise": "+ Gürültü",
         "concurrency": "Eşzamanlılık",
-        "concurrencyHint": "Bağlantı başına akış sayısı. xray-core 26.11.9 ve sonrası 0 ile 128 arasındaki her değeri 128'e yükseltir; daha eski çekirdekler sayıyı yazıldığı gibi kullanır (0, 8 demektir). -1 TCP mux'u kapatır.",
+        "concurrencyHint": "Bağlantı başına akış sayısı; 0, 8 demektir ve -1 TCP mux'u kapatır. xray-core 26.11.9 kullanan istemciler 0 ile 128 arasındaki her değeri 128'e yükseltir; 26.12.22'den itibaren mux'u yalnızca VLESS ve VMess çıkışları kullanır.",
         "xudpConcurrency": "xudp eşzamanlılık",
         "xudpUdp443": "UDP 443"
       },
@@ -2155,11 +2270,14 @@
         "apiTokenScopeNodeSync": "Düğüm senkronizasyonu",
         "apiTokenScopeNodeSyncDesc": "Düğüm yapılandırmasını, gelen bağlantıları, istemcileri, trafiği ve Xray durumunu senkronize eder. Panel yazılımını güncelleyemez.",
         "apiTokenScopeNodeAdmin": "Düğüm yöneticisi",
-        "apiTokenScopeNodeAdminDesc": "Düğüm senkronizasyonu izinlerini içerir ve panel yazılımı güncellemelerini de başlatabilir.",
+        "apiTokenScopeNodeAdminDesc": "Düğüm senkronizasyonu izinlerini içerir ve panel yazılımı güncellemelerini de başlatabilir. Bir ana panel bununla bu panele yönlendirme kuralları da gönderebilir.",
         "apiTokenEmpty": "Henüz token yok — botları veya uzak panelleri doğrulamak için bir tane oluşturun.",
         "apiTokenDeleteWarning": "Bu token'ı kullanan tüm bağlantılar anında kimlik doğrulamasını kaybeder.",
         "apiTokenCreatedTitle": "Token Oluşturuldu",
-        "apiTokenCreatedNotice": "Bu token'ı şimdi kopyalayın. Güvenlik nedeniyle okunabilir biçimde saklanmaz ve tekrar gösterilmez."
+        "apiTokenCreatedNotice": "Bu token'ı şimdi kopyalayın. Güvenlik nedeniyle okunabilir biçimde saklanmaz ve tekrar gösterilmez.",
+        "mcpEndpoint": "MCP adresi",
+        "mcpEndpointDesc": "Bu adresi MCP istemcinize ekleyin ve aşağıdaki başlıkta bir Yönetici token'ı gönderin. Kısıtlı token'lar reddedilir.",
+        "apiTokenHint": "API token'ları betiklerin, uzak panellerin ve MCP ajanlarının bu panelin API'sine erişmesini sağlar. Token yalnızca oluşturulurken bir kez gösterilir."
       },
       "toasts": {
         "modifySettings": "Parametreler değiştirildi.",
@@ -2169,7 +2287,8 @@
         "originalUserPassIncorrect": "Mevcut kullanıcı adı veya şifre hatalı.",
         "userPassMustBeNotEmpty": "Yeni kullanıcı adı ve şifre boş olamaz.",
         "getOutboundTrafficError": "Giden trafik alınırken hata oluştu.",
-        "resetOutboundTrafficError": "Giden trafik sıfırlanırken hata oluştu."
+        "resetOutboundTrafficError": "Giden trafik sıfırlanırken hata oluştu.",
+        "geofileDownloading": "Parametreler değiştirildi. Xray, kullandıkları geo veritabanı indirildikten sonra bunları uygular."
       },
       "smtpSettings": "SMTP Ayarları",
       "smtpEnable": "E-posta Bildirimlerini Etkinleştir",
@@ -2277,7 +2396,11 @@
           "json_incapable_protocol": "Protokolün JSON outbound’u yok, bu yüzden üye olamaz",
           "no_members": "Kullanılabilir üye yok: dengeleyici JSON aboneliğinden çıkarıldı",
           "inbound_without_clients": "Inbound’un istemcisi yok, bu yüzden hiçbir aboneliğe ulaşmıyor",
-          "hosts_excluded_from_json": "Bu inbound’un tüm etkin host’ları JSON biçiminden hariç tutuldu"
+          "hosts_excluded_from_json": "Bu inbound’un tüm etkin host’ları JSON biçiminden hariç tutuldu",
+          "invalid_observatory_destination": "Kayıtlı prob URL'si geçersiz; yok sayılır ve panel değeri kullanılır",
+          "invalid_observatory_interval": "Kayıtlı prob aralığı geçersiz; yok sayılır ve panel değeri kullanılır",
+          "invalid_observatory_sampling": "Kayıtlı örnekleme değeri geçersiz; yok sayılır ve panel değeri kullanılır",
+          "invalid_observatory_timing": "Kayıtlı prob aralığı ve örnekleme birlikte istemci zamanlayıcı aralığını aştığından zamanlama geçersiz kılmaları yok sayılır ve panel veya yerleşik değerler kullanılır"
         },
         "weights": "Üye ağırlıkları",
         "weightsHelp": "Yalnızca LeastLoad için: daha düşük ağırlık daha sık seçilir; değeri olmayan üyelerin ağırlığı 1’dir.",
@@ -2313,7 +2436,12 @@
           "httpMethod": "HTTP yöntemi",
           "httpMethodDesc": "Probe isteklerinde kullanılan HTTP yöntemi.",
           "note": "leastPing/leastLoad dengeleyicileri her zaman bir burstObservatory taşır. Bu anahtar probe parametrelerini özelleştirir — yerleşik varsayılanları kullanmak için kapatın. Değişiklikler panel yeniden başlatıldıktan sonra uygulanır."
-        }
+        },
+        "observatoryOverride": "Probe ayarlarını geçersiz kıl",
+        "observatoryOverrideHelp": "Yalnızca En düşük ping / En düşük yük içindir: bu yük dengeleyici için panel genelindeki probe parametrelerini (Gözlemci sekmesi) değiştirir. Panel değerini korumak için alanı boş bırakın. Yer tutucu, kullanılan değeri gösterir.",
+        "errObservatoryDestination": "Probe URL'si mutlak bir http(s) URL'si olmalıdır",
+        "errObservatoryInterval": "Probe aralığı en az 60s olmalıdır, örn. 1m",
+        "errObservatorySampling": "Örnekleme 1 ile 1000 arasında bir tam sayı olmalıdır"
       },
       "subCalendarExpireInclusive": "Month-end subscription expiry display",
       "subCalendarExpireInclusiveDesc": "Default off. For clients renewing on day 1 with a midnight cutoff in the panel timezone, report the previous month's last second in subscription expiry headers. Actual cutoff and renewals are unchanged. Clients use their own timezone and may consider the subscription expired one second early.",
@@ -2612,7 +2740,21 @@
       "wechatReportTime": "Rapor zamanlaması",
       "wechatReportTimeDesc": "Cron ifadesi veya @daily gibi bir ön ayar kullanın.",
       "wechatEvents": "Olay uyarıları",
-      "wechatEventsDesc": "Bildirim gönderecek olayları seçin ve uyarı eşiklerini ayarlayın."
+      "wechatEventsDesc": "Bildirim gönderecek olayları seçin ve uyarı eşiklerini ayarlayın.",
+      "restartPanelAccepted": "Paneli yeniden başlatma isteği kabul edildi.",
+      "eventGroupClient": "Kullanıcılar",
+      "eventClientTrafficHigh": "Yüksek trafik",
+      "eventClientTrafficRule": "<minutes/> dakika içinde <mb/> MB'tan fazla",
+      "subHwidManualImportOnPage": "HWID sınırında elle içe aktarılan yapılandırmaları göster",
+      "subHwidManualImportOnPageDesc": "HWID sınırı olan bir abonelikte abonelik sayfası, Telegram, AmneziaVPN ve yönlendiricilerin elle içe aktardığı MTProto, WireGuard ve AmneziaWG yapılandırmalarını göstermeye devam eder. Abonelik bağlantısını açan herkes bunları kopyalayabilir: bu yapılandırmalar bir cihaza bağlı değildir. Telegram botu da istemciye aynı yapılandırmaları gönderir.",
+      "subHappPresetRussia": "Rusya'yı Atla",
+      "inboundListOrder": "Gelen bağlantı listesi sırası",
+      "inboundListOrderDesc": "Paneldeki gelen bağlantı listesinin varsayılan sırası. Yerel gelen bağlantılara ve tüm düğümlerden alınan gelen bağlantılara uygulanır.",
+      "inboundListOrderOptionId": "ID",
+      "inboundListOrderOptionRemark": "Açıklama",
+      "inboundListOrderOptionPort": "Port",
+      "inboundListOrderOptionProtocol": "Protokol",
+      "inboundListOrderOptionSubSortIndex": "Abonelik sırası"
     },
     "xray": {
       "save": "Kaydet",
@@ -2819,7 +2961,16 @@
         "tcpKeepAliveIdleS": "TCP keep-alive bekleme süresi (saniye)",
         "masqueWarpDesc": "Kayıtlı bir ECDSA P-256 anahtarıyla MASQUE üzerinden Cloudflare WARP'a bağlanır; host ve path varsayılan olarak Cloudflare uç noktasıdır.",
         "masqueWarpPublicKey": "Uç nokta açık anahtarı",
-        "masqueWarpAddress": "Tünel adresleri"
+        "masqueWarpAddress": "Tünel adresleri",
+        "linkImported": "Bağlantı başarıyla içe aktarıldı",
+        "linkInvalid": "Geçersiz paylaşım bağlantısı",
+        "multiplex": "Multiplex",
+        "multiplexHint": "Birden çok bağlantıyı tek bir tünel bağlantısı içinde taşır. xray-core 26.12.22 ve sonrası okur; daha eski çekirdekler yok sayar.",
+        "maxInnerConns": "Maks. iç bağlantı",
+        "maxInnerConnsHint": "Bir tünelin aynı anda taşıdığı bağlantı sayısı. 0, TCP için kapatır. XUDP sınırı 0 iken UDP de bu havuzu kullanır.",
+        "xudpMaxInnerConns": "XUDP maks. iç bağlantı",
+        "xudpMaxReuseTimes": "XUDP maks. yeniden kullanım",
+        "pinnedSha256Invalid": "Her pin 64 karakterlik onaltılık bir SHA-256 olmalı (iki nokta üst üste kullanılabilir) ve virgülle ayrılmalıdır."
       },
       "outbound": {
         "tag": "Etiket",
@@ -2839,7 +2990,10 @@
         "server": "Sunucu",
         "city": "Şehir",
         "allCities": "Tüm Şehirler",
-        "moveToTop": "En üste taşı"
+        "moveToTop": "En üste taşı",
+        "bulkDelete": "Seçilenleri sil",
+        "bulkDeleteTitle": "{count} giden bağlantı silinsin mi?",
+        "bulkDeleteStale": "Giden bağlantı listesi değişti. Seçimi gözden geçirip yeniden onaylayın."
       },
       "outboundSub": {
         "manage": "Abonelikler",
@@ -2899,7 +3053,15 @@
         "outboundUpdated": "PIA çıkışı güncellendi",
         "addedServers": "Eklenen sunucular",
         "alreadyAdded": "Bu sunucu zaten çıkış listesinde. Anahtarı yenilemek için {reset} kullanın.",
-        "provisionFailed": "PIA çıkışı oluşturulamadı. Yeniden deneyin."
+        "provisionFailed": "PIA çıkışı oluşturulamadı. Yeniden deneyin.",
+        "renewalNotice": "PIA yönetim belirteçleri 24 saat sonra sona erer. Varsayılan olarak oturum açma yalnızca belirteci saklar; şifreli parolayı saklamak için aşağıda otomatik yenilemeyi etkinleştirin (NODE_TOKEN_ENCRYPTION gerekir), oturumu kapatmadan istediğiniz zaman silebilirsiniz.",
+        "enableAutoRenew": "Otomatik belirteç yenilemesi için parolayı (şifreli) hatırla",
+        "automaticRenewal": "Otomatik yenileme",
+        "renewalEnabled": "Etkin (şifreli kimlik bilgileri)",
+        "renewalDisabled": "Devre dışı (etkinleştirmek için otomatik yenileme seçili olarak tekrar giriş yapın)",
+        "renewalUnavailable": "Kullanılamıyor (sunucuda NODE_TOKEN_ENCRYPTION özelliğini etkinleştirin)",
+        "disableRenewal": "Otomatik yenilemeyi devre dışı bırak",
+        "clearSavedCredentials": "Kayıtlı PIA kimlik bilgilerini temizle"
       },
       "tabBalancerSettings": "Dengeleyici Ayarları",
       "tabObservatory": "Gözlemci",
@@ -3043,7 +3205,11 @@
           "routeThroughXray": "routeThroughXray'in çekirdek modunda bir uygulaması yok; tüneli çıkış yolu olmadan bırakır"
         },
         "kernelMode": "Çekirdek modu",
-        "kernelModeHint": "Bu inbound'u yerleşik kullanıcı alanı yığını yerine AmneziaWG çekirdek modülünde çalıştırır. Özellikle yüksek gecikmeli bağlantılarda genellikle daha hızlıdır, ancak Xray yönlendirmesi, sniffing, IPv6 ve port yönlendirme eşlerine uygulanmaz. Sunucuda AmneziaWG çekirdek modülü ve amneziawg-tools gerekir."
+        "kernelModeHint": "Bu inbound'u yerleşik kullanıcı alanı yığını yerine AmneziaWG çekirdek modülünde çalıştırır. Özellikle yüksek gecikmeli bağlantılarda genellikle daha hızlıdır, ancak Xray yönlendirmesi, sniffing, IPv6 ve port yönlendirme eşlerine uygulanmaz. Sunucuda AmneziaWG çekirdek modülü ve amneziawg-tools gerekir.",
+        "clientVersion": "İstemcilerin AmneziaWG sürümü",
+        "clientVersionHint": "Tüm istemcilerin desteklediği en yeni sürümü seçin. Sürüm seçildiğinde yeni parametreler oluşturulur.",
+        "regenerateConfirmTitle": "Yeni gizleme parametreleri oluşturulsun mu?",
+        "regenerateConfirmContent": "Kaydettikten sonra mevcut her istemcinin bağlanmak için yapılandırmasını yeniden içe aktarması gerekir."
       },
       "tuic": {
         "congestionControl": "Tıkanıklık Kontrolü",
@@ -3218,7 +3384,48 @@
       },
       "routingScript": "Yönlendirme Betiği",
       "routingScriptDesc": "HandleRoute tanımlayan bir .lua dosyasının yolu; mutlak ya da Xray bin klasörüne göre göreli. Betik bundan sonra her rotayı seçer ve Xray, panelin api kuralı dahil tüm yönlendirme kurallarını yok sayar: api gelen bağlantısını api giden bağlantısına yönlendirin, yoksa trafik istatistikleri ve canlı istemci değişiklikleri durur. Dosya yoksa veya geçersizse Xray başlamaz.",
-      "routingScriptActive": "{section} bölümünde bir yönlendirme betiği ayarlı, bu yüzden Xray bu kuralları yok sayar."
+      "routingScriptActive": "{section} bölümünde bir yönlendirme betiği ayarlı, bu yüzden Xray bu kuralları yok sayar.",
+      "openvpnImport": {
+        "wireguardProfileDetected": "Bu, bir WireGuard yapılandırmasına benziyor. Giden bağlantı protokolü olarak WireGuard'ı seçin.",
+        "menu": "OpenVPN",
+        "check": "Profili denetle",
+        "valid": "Profil doğrulandı",
+        "invalid": "Profil doğrulanamadı",
+        "inspected": "Okunabilen yönergeler incelendi.",
+        "incomplete": "Yönerge incelemesi tamamlanamadı.",
+        "truncated": "Raporda en fazla 256 yönerge gösterilir.",
+        "requestFailed": "Profil denetimi tamamlanamadı.",
+        "line": "Satır {count}",
+        "review": "Sağlayıcınızın dışa aktarımındaki bu yönergeyi veya gereken satır içi verileri inceleyin.",
+        "ignored": "İpucu atlandı. Tünel bu seçeneği uygulamaz.",
+        "credentials": "Ayrı OpenVPN kullanıcı adını ve parolasını girin.",
+        "replace": "Bu OpenVPN profili ve kimlik bilgileri değiştirilsin mi?",
+        "rejected": "Reddedildi",
+        "policyDisabled": "İlke nedeniyle engellendi",
+        "serverName": "Sunucu sertifika adı (isteğe bağlı)",
+        "serverNameHint": "Yalnızca profil verify-x509-name veya IP SAN olmadan ham IP kullandığında gereklidir.",
+        "invalidServerName": "Boşluk veya kontrol karakteri içermeyen geçerli bir sunucu sertifika adı girin."
+      },
+      "openvpnInput": "Profil girişi",
+      "openvpnPaste": "Profili yapıştır",
+      "openvpnUpload": ".ovpn dosyasını içe aktar",
+      "openvpnChooseFile": "Bir .ovpn dosyası seçin veya sürükleyin",
+      "openvpnProfile": "OpenVPN profili",
+      "openvpnInvalidProfile": "Geçersiz profil. 128 KiB boyutuna kadar boş olmayan bir UTF-8 .ovpn dosyası kullanın.",
+      "openvpnInvalidCredentials": "İki geçerli kimlik bilgisi girin veya iki alanı da temizleyin.",
+      "openvpnDisabled": "Devre dışı",
+      "openvpnNotApplied": "Uygulanmadı",
+      "openvpnConnecting": "Bağlanıyor",
+      "openvpnConnected": "Bağlandı",
+      "openvpnReconnecting": "Yeniden bağlanıyor",
+      "openvpnError": "Tünel hatası",
+      "openvpnReconnect": "OpenVPN'e yeniden bağlan",
+      "masterRouting": {
+        "title": "Ana panelden gelen kurallar",
+        "desc": "Bir ana panel bu kuralları gönderdi. İstatistik kuralından sonra ve aşağıdaki diğer kurallardan önce çalışırlar.",
+        "removeConfirm": "Bu kurallar kaldırılsın mı? Bu paneli hâlâ seçen ana panel birkaç dakika içinde yeniden gönderir.",
+        "removed": "Ana panel kuralları kaldırıldı"
+      }
     },
     "hosts": {
       "addHost": "Host Ekle",
@@ -3287,7 +3494,8 @@
         "allowInsecure": "TLS sertifika doğrulamasını atla (allowInsecure / skip-cert-verify).",
         "vlessRoute": "UUID'ye gömülen tek bir VLESS rota değeri (0-65535), örn. 443. Hiçbiri için boş bırakın.",
         "mihomoX25519": "Yalnızca Mihomo: ML-KEM olmadan düz X25519 ile REALITY el sıkışması kullanır (support-x25519mlkem768: false). ML-KEM gerektirmeyen, 26.9.8'den eski Xray-core sunucuları için.",
-        "remark": "Bu ana bilgisayar için düz bir etiket. Yapılandırma adlarına eklemek için Açıklama Şablonuna {{HOST}} ekleyin."
+        "remark": "Bu ana bilgisayar için düz bir etiket. Yapılandırma adlarına eklemek için Açıklama Şablonuna {{HOST}} ekleyin.",
+        "pinFetchUnavailable": "Otomatik alma tek ve belirsiz olmayan bir TCP/TLS hedefi gerektirir ve tüm istemci/CDN yollarında kimlik doğrulaması yapmadan sunulan yaprak sertifikayı gözlemler. Manuel giriş etkin kalır."
       },
       "remarkVars": {
         "title": "Şablon Değişkenleri",
@@ -3339,16 +3547,24 @@
         "badTag": "Geçersiz etiket",
         "badVlessRoute": "0 ile 65535 arasında tek bir sayı girin"
       },
-      "dragToReorder": "{name} öğesini yeniden sıralamak için sürükleyin"
+      "dragToReorder": "{name} öğesini yeniden sıralamak için sürükleyin",
+      "addressActions": {
+        "edit": "{address} adresini düzenle",
+        "copy": "{address} adresini kopyala",
+        "single": "Tek bir adres girin.",
+        "duplicate": "Bu adres zaten listede."
+      },
+      "dialerProxyPlaceholder": "İstemci tarafındaki outbound etiketini girin",
+      "dialerProxyHint": "İstemcinin son yapılandırmasındaki outbound etiketini aynen girin. Panel bu outbound'u oluşturmaz veya doğrulamaz. Değeri kaldırmak için boş bırakın. Desteklenmeyen abonelik biçimleri veya protokoller bu seçeneği içermeyebilir."
     },
     "sponsors": {
       "title": "Sponsorlar",
-      "intro": "People and projects that support LucX-UI development. Links open in a new tab.",
+      "intro": "3X-UI geliştirmesini destekleyen şirketler. Sponsor bağlantıları yeni sekmede açılır.",
       "become": "Sponsor ol",
       "tag": "Sponsor",
       "visit": "Ziyaret et",
       "yourBrand": "Markanız burada",
-      "yourBrandText": "Put your name in front of thousands of server admins who open LucX-UI every day."
+      "yourBrandText": "Şirketinizi her gün 3X-UI açan binlerce sunucu yöneticisinin önüne çıkarın."
     },
     "masking": {
       "title": "443 SNI masking",
@@ -3795,7 +4011,7 @@
           "sha256Invalid": "SHA-256 sağlama toplamı 64 onaltılık karakterden oluşur."
         }
       },
-"mrtt": {
+      "mrtt": {
         "toasts": {
           "uploaded": "MRTT binary uploaded",
           "downloaded": "MRTT binary downloaded",
@@ -3957,7 +4173,9 @@
       "guideAndroid": "🤖 <b>Android</b>\n1. Google Play'den <b>v2rayNG</b> veya <b>Hiddify</b> kurun.\n2. Bu botta Abonelik bağlantıları sayfasını açıp abonelik adresinizi kopyalayın.\n3. Uygulamada <b>+</b> → <b>Import from clipboard</b> dokunun.\n4. Aboneliği yenileyin, bir sunucu seçip bağlanın.",
       "guideWindows": "🪟 <b>Windows</b>\n1. <b>Hiddify</b> veya <b>v2rayN</b> kurun.\n2. Bu botta Abonelik bağlantıları sayfasını açıp abonelik adresinizi kopyalayın.\n3. Uygulamada bir abonelik ekleyip adresi yapıştırın.\n4. Aboneliği güncelleyin, bir sunucu seçip bağlanın.",
       "guideMacos": "💻 <b>macOS</b>\n1. <b>Hiddify</b> veya <b>V2Box</b> kurun.\n2. Bu botta Abonelik bağlantıları sayfasını açıp abonelik adresinizi kopyalayın.\n3. Uygulamada bir abonelik ekleyip adresi yapıştırın.\n4. Aboneliği güncelleyin, bir sunucu seçip bağlanın.",
-      "guideLinux": "🐧 <b>Linux</b>\n1. <b>Hiddify</b> (AppImage) veya <b>Nekoray</b> kurun.\n2. Bu botta Abonelik bağlantıları sayfasını açıp abonelik adresinizi kopyalayın.\n3. Uygulamada bir abonelik ekleyip adresi yapıştırın.\n4. Aboneliği güncelleyin, bir sunucu seçip bağlanın."
+      "guideLinux": "🐧 <b>Linux</b>\n1. <b>Hiddify</b> (AppImage) veya <b>Nekoray</b> kurun.\n2. Bu botta Abonelik bağlantıları sayfasını açıp abonelik adresinizi kopyalayın.\n3. Uygulamada bir abonelik ekleyip adresi yapıştırın.\n4. Aboneliği güncelleyin, bir sunucu seçip bağlanın.",
+      "clientTrafficHigh": "Kullanıcı trafiği {{ .Minutes }} dakika içinde {{ .Limit }} MB sınırını aştı",
+      "clientTrafficMore": "…ve {{ .Count }} kullanıcı daha"
     },
     "buttons": {
       "closeKeyboard": "❌ Klavyeyi Kapat",
@@ -4191,7 +4409,6 @@
     "settings": "Ayarlar"
   },
   "disable": "Devre dışı bırak",
-  "qrTooLarge": "QR görüntülemek için çok büyük — indirmeyi veya kopyalamayı kullanın",
   "wechat": {
     "test": {
       "title": "3x-ui WeChat Bildirim Testi",
@@ -4205,5 +4422,12 @@
       "trafficQuotaUnset": "Kota yapılandırılmamış"
     }
   },
-  "port": "Port"
+  "port": "Port",
+  "qrTooLong": "QR kodu olarak gösterilemeyecek kadar uzun. Kopyalayın veya dosyayı indirin.",
+  "panelNoResponse": "Panel yanıt vermedi. Bağlantıyı kontrol edip tekrar deneyin.",
+  "unsavedChanges": {
+    "title": "Kaydedilmemiş değişiklikler",
+    "discardMessage": "Kaydedilmemiş değişiklikleriniz var. Bu sayfadan ayrılıp değişiklikleri silmek istiyor musunuz?",
+    "leave": "Ayrıl"
+  }
 }

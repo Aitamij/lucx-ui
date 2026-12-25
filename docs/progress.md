@@ -1444,7 +1444,6 @@ Released as `v3.12.0-lucx.385` (release.yml green after two network-flaked retri
 Tests: `go test ./internal/lucx/tunnel/ ./internal/web/service/`.
 
 
-<<<<<<< HEAD
 # lucx.385 — Upstream sync v3.11.0 → v3.12.0 (merge)
 
 **Upstream:** MHSanaei/3x-ui v3.12.0 — 296 commits, ~950 files. Security hardening (nodes, subs, sessions), Xray-core v26.11.9, built-in MCP server (off by default), multi-device WireGuard (#7143), TUIC limits, client-group host rules (#7064), HWID device bans (#7133), XHTTP download endpoint (#7187), WeCom/webhook (#7086), bounded orphan cleanup (#7228), subscription single-query (#7203).
@@ -1486,7 +1485,6 @@ Tests: `go test ./internal/lucx/tunnel/ ./internal/web/service/`.
 - Issue #145 any-scheme links → upstream ParseLink validation (security).
 - useTheme first-visit light → upstream legacy dark-mode contract.
 
-=======
 ## unreleased — several routed Naive inbounds behind one Cover (#237)
 
 Not a lucxVersion bump. The eight files from the #237 patch are unchanged
@@ -1499,7 +1497,6 @@ SOCKS port, a missing bridge, and mixed probe-resistance. One Naive still
 renders a single `forward_proxy` block. A rejected group keeps the Cover
 site and publishes no proxy handlers.
 Tests: `go test ./internal/lucx/tunnel/ ./internal/web/service/`.
->>>>>>> pr-240
 
 ## lucx.384 - fix: дизейбл/экспирация anytls-клиента срезает сессию — юзер-сет в fingerprint (стенд-тест Андрей/28.11)
 

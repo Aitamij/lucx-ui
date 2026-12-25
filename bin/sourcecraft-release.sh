@@ -73,7 +73,7 @@ elif [[ -n "$SHA" ]]; then
 fi
 
 echo "Building panel"
-go build -ldflags "$LDFLAGS" -o xui-release -v main.go
+go build -ldflags "$LDFLAGS" -o xui-release -v .
 
 rm -rf x-ui
 mkdir -p x-ui/bin

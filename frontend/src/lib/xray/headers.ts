@@ -32,12 +32,6 @@ export function toHeaders(v2Headers: unknown): HeaderEntry[] {
   return out;
 }
 
-// Case-insensitive lookup against a wire-shape header map. The legacy
-// `Inbound.getHeader(obj, name)` iterated `obj.headers` as a HeaderEntry[];
-// this version reads the Record map our Zod schemas store. For repeated
-// header names (string[] in TCP/WS-style maps) the first value wins —
-// matches the legacy iteration order. Returns '' when missing, mirroring
-// the legacy fallback so link-generator call sites stay simple.
 export function getHeaderValue(
   headers: Readonly<Record<string, string | string[]>> | undefined | null,
   name: string,

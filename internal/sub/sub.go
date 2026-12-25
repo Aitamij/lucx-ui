@@ -5,6 +5,7 @@ package sub
 import (
 	"context"
 	"crypto/tls"
+	"errors"
 	"io"
 	"io/fs"
 	"net"
@@ -57,6 +58,7 @@ func (s *Server) initRouter() (*gin.Engine, error) {
 	gin.SetMode(gin.ReleaseMode)
 
 	engine := gin.Default()
+	engine.Use(middleware.DatabaseWork(service.BeginDatabaseWork))
 
 	subDomain, err := s.settingService.GetSubDomain()
 	if err != nil {
@@ -67,10 +69,14 @@ func (s *Server) initRouter() (*gin.Engine, error) {
 	// site instead of a 403, a visit by bare IP gets an empty page.
 	site := subSiteProxy(s.settingService)
 	if subDomain != "" {
+		trustedProxyCIDRs := service.DefaultTrustedProxyCIDRs
+		if value, err := s.settingService.GetTrustedProxyCIDRs(); err == nil && strings.TrimSpace(value) != "" {
+			trustedProxyCIDRs = value
+		}
 		if site != nil {
 			engine.Use(subDomainOrSite(subDomain, site))
 		} else {
-			engine.Use(middleware.DomainValidatorMiddleware(subDomain))
+			engine.Use(middleware.DomainValidatorMiddleware(subDomain, trustedProxyCIDRs))
 		}
 	}
 	if site != nil {
@@ -536,6 +542,13 @@ func (s *Server) Start() (err error) {
 
 // Stop gracefully shuts down the subscription server and closes the listener.
 func (s *Server) Stop() error {
+	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+	defer cancel()
+	return s.StopWithContext(ctx)
+}
+
+// StopWithContext drains subscription HTTP connections within the caller's deadline.
+func (s *Server) StopWithContext(ctx context.Context) error {
 	s.cancel()
 	if s.sub != nil {
 		s.sub.Close()
@@ -544,12 +557,13 @@ func (s *Server) Stop() error {
 	var err1 error
 	var err2 error
 	if s.httpServer != nil {
-		shutdownCtx, shutdownCancel := context.WithTimeout(context.Background(), 10*time.Second)
-		defer shutdownCancel()
-		err1 = s.httpServer.Shutdown(shutdownCtx)
+		err1 = s.httpServer.Shutdown(ctx)
 	}
 	if s.listener != nil {
 		err2 = s.listener.Close()
+		if errors.Is(err2, net.ErrClosed) {
+			err2 = nil
+		}
 	}
 	return common.Combine(err1, err2)
 }

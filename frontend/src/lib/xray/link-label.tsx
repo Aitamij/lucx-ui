@@ -33,6 +33,7 @@ const PROTOCOL_LABELS: Record<string, string> = {
   amneziawg: 'AmneziaWG',
   awg: 'AmneziaWG (LucX)',
   tuic: 'TUIC',
+  masque: 'MASQUE',
   // LUCX-HOOK: tunnel / AWG share schemes
   naive: 'Naive',
   olcrtc: 'olcRTC',
@@ -62,6 +63,7 @@ const PROTOCOL_COLORS: Record<string, string> = {
   AmneziaWG: 'yellow',
   'AmneziaWG (LucX)': 'yellow',
   TUIC: 'orange',
+  MASQUE: 'red',
   Naive: 'orange',
   olcRTC: 'cyan',
   qWDTT: 'gold',
@@ -237,6 +239,8 @@ export function parseLinkParts(link: string): LinkParts | null {
     try {
       const url = new URL(trimmed);
       network = url.searchParams.get('type') ?? '';
+      // type=masque would only repeat the protocol tag; the HTTP version is what varies.
+      if (scheme === 'masque') network = url.searchParams.get('alpn') === 'h2' ? 'h2' : 'h3';
       security = url.searchParams.get('security') ?? '';
       /* tg://proxy links (mtproto) carry the port in a `port` query param, not
          the URL authority, so fall back to it when there is no authority port. */

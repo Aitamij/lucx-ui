@@ -87,6 +87,28 @@ describe('link-label parseLinkParts', () => {
     );
   });
 
+  // A masque link names its transport as type=masque, which would repeat the protocol
+  // tag; the one thing that varies is the HTTP version the client dials.
+  it('labels a masque link with the HTTP version it dials instead of a second MASQUE tag', () => {
+    const parts = parseLinkParts(
+      'masque://host.example.com:8443?type=masque&security=tls&alpn=h2#masque-inbound',
+    );
+    expect(parts).toEqual({
+      protocol: 'MASQUE',
+      network: 'H2',
+      security: 'TLS',
+      remark: 'masque-inbound',
+      port: '8443',
+    });
+  });
+
+  // AmneziaWG's vpn:// links are base64url of a plain .conf text, not a
+  // structured URL (see inbound-link.ts's genAmneziaWGLink) -- there's no
+  // query string or #hash available, so the remark/port have to be read back
+  // out of the decoded .conf body instead. Regression test for a real report:
+  // these links were showing a generic "Vpn" tag and falling back to "Link N"
+  // instead of "AmneziaWG" + the actual remark:port, unlike every other
+  // protocol's link row.
   it('labels an AmneziaWG vpn:// link with its decoded remark and endpoint port', () => {
     const settings = {
       server: {

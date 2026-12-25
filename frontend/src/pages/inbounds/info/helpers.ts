@@ -14,11 +14,13 @@ const LINK_PROTOCOLS: ReadonlySet<string> = new Set([
   Protocols.HYSTERIA,
   Protocols.MTPROTO,
   Protocols.TUIC,
+  Protocols.MASQUE,
   Protocols.QWDTT, // LUCX-HOOK: single-credential qwdtt://
   Protocols.CSQTT, // LUCX-HOOK: single-credential csqtt://
   Protocols.MASTERDNS, // LUCX-HOOK: single masterdns:// (client-config wrapper)
   Protocols.OPENFLUX, // LUCX-HOOK: single openflux://
   Protocols.OLCRTC, // LUCX-HOOK: single-credential olcrtc://
+  Protocols.MRTT, // LUCX-HOOK: single-credential mrtt://
 ]);
 
 export function hasShareLink(protocol: string): boolean {
@@ -32,7 +34,8 @@ export function isSingleCredTunnel(protocol: string): boolean {
     protocol === Protocols.CSQTT ||
     protocol === Protocols.MASTERDNS ||
     protocol === Protocols.OPENFLUX ||
-    protocol === Protocols.OLCRTC
+    protocol === Protocols.OLCRTC ||
+    protocol === Protocols.MRTT
   );
 }
 

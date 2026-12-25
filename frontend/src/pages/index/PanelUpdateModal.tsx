@@ -1,11 +1,12 @@
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Alert, Button, Modal, Spin, Tag, Typography } from 'antd';
+import { Alert, Button, Modal, Spin, Switch, Tag, Typography } from 'antd';
 import { CloudDownloadOutlined } from '@ant-design/icons';
 
 import { HttpUtil, PromiseUtil } from '@/utils';
 import { formatPanelVersion } from '@/lib/panel-version';
 import type { PanelReleaseNote, PanelReleaseNotes, PanelUpdateStatus } from '@/generated/types';
+import './VersionModal.css';
 import './PanelUpdateModal.css';
 
 type UpdateOutcome = 'success' | 'failed' | 'timeout';
@@ -28,8 +29,6 @@ interface BusyEvent {
 interface PanelUpdateModalProps {
   open: boolean;
   info: PanelUpdateInfo;
-  // Upstream dev-channel toggle. This modal keeps the release-notes feed and
-  // does not render the switch; the prop stays so the v3.10.0 caller typechecks.
   devChannelEnable?: boolean;
   onChannelChange?: (dev: boolean) => void | Promise<void>;
   onClose: () => void;
@@ -40,9 +39,17 @@ const POLL_INITIAL_MS = 5_000;
 const POLL_DEADLINE_MS = 15 * 60_000;
 const POLL_INTERVAL_MS = 3_000;
 
-export default function PanelUpdateModal({ open, info, onClose, onBusy }: PanelUpdateModalProps) {
+export default function PanelUpdateModal({
+  open,
+  info,
+  devChannelEnable,
+  onChannelChange,
+  onClose,
+  onBusy,
+}: PanelUpdateModalProps) {
   const { t } = useTranslation();
   const [modal, contextHolder] = Modal.useModal();
+  const [channelBusy, setChannelBusy] = useState(false);
   const [notesExpanded, setNotesExpanded] = useState(false);
   const [feed, setFeed] = useState<PanelReleaseNote[]>([]);
   const [hasMore, setHasMore] = useState(false);
@@ -53,6 +60,17 @@ export default function PanelUpdateModal({ open, info, onClose, onBusy }: PanelU
   const [moreLoading, setMoreLoading] = useState(false);
 
   const notes = (info.releaseNotes || '').trim();
+  const isDev = info.channel === 'dev';
+
+  async function handleChannel(checked: boolean) {
+    if (!onChannelChange) return;
+    setChannelBusy(true);
+    try {
+      await onChannelChange(checked);
+    } finally {
+      setChannelBusy(false);
+    }
+  }
 
   useEffect(() => {
     if (!open || !info.updateAvailable) return;
@@ -212,15 +230,44 @@ export default function PanelUpdateModal({ open, info, onClose, onBusy }: PanelU
 
         <div className="version-list">
           <div className="version-list-item">
-            <span>{t('pages.index.currentPanelVersion')}</span>
-            <Tag color="green">
-              {formatPanelVersion(window.X_UI_CUR_VER || info.currentVersion) || '?'}
-            </Tag>
+            <span>{t('pages.index.devChannel')}</span>
+            <Switch
+              aria-label={t('pages.index.devChannel')}
+              checked={!!devChannelEnable}
+              loading={channelBusy}
+              onChange={handleChannel}
+            />
+          </div>
+        </div>
+
+        {devChannelEnable && (
+          <Alert
+            type="info"
+            className="mb-12"
+            title={t('pages.index.devChannelWarning')}
+            showIcon
+          />
+        )}
+
+        <div className="version-list">
+          <div className="version-list-item">
+            <span>
+              {isDev ? t('pages.index.currentCommit') : t('pages.index.currentPanelVersion')}
+            </span>
+            {isDev ? (
+              <Tag color="green">{info.currentCommit || '?'}</Tag>
+            ) : (
+              <Tag color="green">
+                {formatPanelVersion(window.X_UI_CUR_VER || info.currentVersion) || '?'}
+              </Tag>
+            )}
           </div>
           {info.updateAvailable ? (
             <div className="version-list-item">
-              <span>{t('pages.index.latestPanelVersion')}</span>
-              <Tag color="purple">{info.latestVersion || '-'}</Tag>
+              <span>
+                {isDev ? t('pages.index.latestCommit') : t('pages.index.latestPanelVersion')}
+              </span>
+              <Tag color="purple">{(isDev ? info.latestCommit : info.latestVersion) || '-'}</Tag>
             </div>
           ) : (
             <div className="version-list-item">

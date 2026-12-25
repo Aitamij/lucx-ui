@@ -1,7 +1,19 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useQuery } from '@tanstack/react-query';
-import { Alert, Button, Form, Input, Modal, Select, Space, Switch, Tooltip, message } from 'antd';
+import {
+  Alert,
+  AutoComplete,
+  Button,
+  Form,
+  Input,
+  Modal,
+  Select,
+  Space,
+  Switch,
+  Tooltip,
+  message,
+} from 'antd';
 import { PlusOutlined, MinusOutlined, QuestionCircleOutlined } from '@ant-design/icons';
 import { FormProvider, useForm, useWatch } from 'react-hook-form';
 import { selectTagRender } from '@/components/form';
@@ -12,19 +24,31 @@ import { useInboundOptions } from '@/api/queries/useInboundOptions';
 import { HttpUtil } from '@/utils';
 import { RuleFormSchema, type RuleFormValues } from '@/schemas/xray';
 import type { ClientRecord, InboundOption } from '@/schemas/client';
-import { buildRemarkByTag, formatInboundTag, isApiRule } from './helpers';
+import {
+  arrJoin,
+  buildRemarkByTag,
+  csv,
+  formatInboundTag,
+  isApiRule,
+  resolveEffectiveRuleDomain,
+  resolveEffectiveRuleSource,
+  splitMatcherCsv,
+  toMatcherEntries,
+} from './helpers';
 
 export interface RoutingRule {
   enabled?: boolean;
   comment?: string;
   type?: string;
-  domain?: string | string[];
-  ip?: string | string[];
+  domain?: string | string[] | null;
+  domains?: string | string[] | null;
+  ip?: string | string[] | null;
   port?: string | number;
   sourcePort?: string | number;
   vlessRoute?: string | number;
   network?: string;
-  sourceIP?: string | string[];
+  sourceIP?: string | string[] | null;
+  source?: string | string[] | null;
   user?: string | string[];
   inboundTag?: string[];
   protocol?: string[];
@@ -40,6 +64,8 @@ interface RuleFormModalProps {
   inboundTags: string[];
   outboundTags: string[];
   balancerTags: string[];
+  // A rule shared with nodes: no inbound tags, and targets are typed because they live on the nodes.
+  shared?: boolean;
   onClose: () => void;
   onConfirm: (rule: Record<string, unknown>) => void;
 }
@@ -65,12 +91,26 @@ const initialForm = (): RuleFormValues => ({
 const NETWORKS = ['', 'tcp', 'udp', 'tcp,udp'];
 const PROTOCOLS = ['http', 'tls', 'bittorrent', 'quic'];
 
-function csv(value: string): string[] {
-  if (!value) return [];
-  return value
-    .split(',')
-    .map((s) => s.trim())
-    .filter(Boolean);
+type MatcherArrayField = 'domain' | 'ip' | 'sourceIP' | 'user';
+type MatcherSnapshot = Record<
+  MatcherArrayField,
+  { raw: unknown; display: string; entries: string[]; lossy: boolean }
+>;
+
+const COMPLEX_MATCHER_EDIT_ERROR =
+  'This matcher contains commas or spacing that cannot be safely edited here; clear it or use Advanced JSON.';
+const EMPTY_MATCHER_EDIT_ERROR =
+  'This matcher contains an empty entry that cannot be safely edited here; use Advanced JSON.';
+
+function arraysEqual(a: string[], b: string[]): boolean {
+  return a.length === b.length && a.every((v, i) => v === b[i]);
+}
+
+function snapshotMatcher(raw: unknown, splitFn: (value?: string) => string[]) {
+  const display = arrJoin(raw) ?? '';
+  const entries = toMatcherEntries(raw);
+  const lossy = raw != null && !arraysEqual(splitFn(display), entries);
+  return { raw, display, entries, lossy };
 }
 
 /** Single-host tunnel IPs from AWG/WG allowedIPs CSV (skip 0.0.0.0/0 etc.). */
@@ -147,7 +187,6 @@ function buildClientOptions(clients: ClientRecord[], inbounds: InboundOption[]):
         });
       }
     }
-    // Xray-auth protocols keep email → routing.user
     if (!isAwg || protos.size > 1) {
       const hasXrayUser = [...protos].some(
         (p) =>
@@ -193,12 +232,30 @@ function buildClientOptions(clients: ClientRecord[], inbounds: InboundOption[]):
   return opts;
 }
 
+function seedClientPick(user: string, sourceIP: string): string[] {
+  const pick: string[] = [];
+  for (const u of csv(user)) pick.push(`user:${u}`);
+  for (const ip of csv(sourceIP)) {
+    if (ip.includes('/')) {
+      pick.push(`src:${ip}`);
+    } else if (/^[0-9a-fA-F:]+$/.test(ip) && ip.includes(':')) {
+      pick.push(`src:${ip}/128`);
+    } else if (ip.includes(':')) {
+      pick.push(`src:${ip}`);
+    } else {
+      pick.push(`src:${ip}/32`);
+    }
+  }
+  return pick;
+}
+
 export default function RuleFormModal({
   open,
   rule,
   inboundTags,
   outboundTags,
   balancerTags,
+  shared,
   onClose,
   onConfirm,
 }: RuleFormModalProps) {
@@ -206,6 +263,7 @@ export default function RuleFormModal({
   const [messageApi, messageContextHolder] = message.useMessage();
   const methods = useForm<RuleFormValues>({ defaultValues: initialForm() });
   const isEdit = rule != null;
+  const initialMatchersRef = useRef<MatcherSnapshot | null>(null);
   const [clientPick, setClientPick] = useState<string[]>([]);
 
   const { data: inboundOptions } = useInboundOptions();
@@ -238,54 +296,48 @@ export default function RuleFormModal({
   useEffect(() => {
     if (!open) return;
     if (rule) {
-      const sourceIP = Array.isArray(rule.sourceIP) ? rule.sourceIP.join(',') : rule.sourceIP || '';
-      const user = Array.isArray(rule.user) ? rule.user.join(',') : rule.user || '';
+      const domainRaw = resolveEffectiveRuleDomain(rule);
+      const sourceRaw = resolveEffectiveRuleSource(rule);
+      const domainDisplay = arrJoin(domainRaw) ?? '';
+      const ipDisplay = arrJoin(rule.ip) ?? '';
+      const sourceIPDisplay = arrJoin(sourceRaw) ?? '';
+      const userDisplay = arrJoin(rule.user) ?? '';
+      initialMatchersRef.current = {
+        domain: snapshotMatcher(domainRaw, splitMatcherCsv),
+        ip: snapshotMatcher(rule.ip, splitMatcherCsv),
+        sourceIP: snapshotMatcher(sourceRaw, splitMatcherCsv),
+        user: snapshotMatcher(rule.user, csv),
+      };
+      methods.clearErrors();
       methods.reset({
         enabled: rule.enabled !== false,
         comment: rule.comment || '',
-        domain: Array.isArray(rule.domain) ? rule.domain.join(',') : rule.domain || '',
-        ip: Array.isArray(rule.ip) ? rule.ip.join(',') : rule.ip || '',
+        domain: domainDisplay,
+        ip: ipDisplay,
         port: rule.port != null && rule.port !== '' ? String(rule.port) : '',
         sourcePort:
           rule.sourcePort != null && rule.sourcePort !== '' ? String(rule.sourcePort) : '',
         vlessRoute:
           rule.vlessRoute != null && rule.vlessRoute !== '' ? String(rule.vlessRoute) : '',
         network: rule.network || '',
-        sourceIP,
-        user,
+        sourceIP: sourceIPDisplay,
+        user: userDisplay,
         inboundTag: rule.inboundTag || [],
         protocol: rule.protocol || [],
         attrs: rule.attrs ? Object.entries(rule.attrs) : [],
         outboundTag: rule.outboundTag || '',
         balancerTag: rule.balancerTag || '',
       });
-      const pick: string[] = [];
-      for (const u of csv(user)) pick.push(`user:${u}`);
-      for (const ip of csv(sourceIP)) {
-        if (ip.includes('/')) {
-          pick.push(`src:${ip}`);
-        } else if (/^[0-9a-fA-F:]+$/.test(ip) && ip.includes(':')) {
-          pick.push(`src:${ip}/128`);
-        } else if (ip.includes(':')) {
-          pick.push(`src:${ip}`);
-        } else {
-          pick.push(`src:${ip}/32`);
-        }
-      }
       // inboundTag is NOT seeded here: tags live only in the inboundTag
       // Select below, so erasing picker chips can never rewrite them.
-      // Naive-client picks still merge into inboundTag via applyClientPick.
-      setClientPick(pick);
+      setClientPick(seedClientPick(userDisplay, sourceIPDisplay));
     } else {
+      initialMatchersRef.current = null;
+      methods.clearErrors();
       methods.reset(initialForm());
       setClientPick([]);
     }
-    // `methods` is deliberately not a dependency: react-hook-form hands back a
-    // fresh object every render, so listing it re-runs this reset on every
-    // render and hangs the modal. The effect only ever wants to fire when the
-    // modal opens or the rule being edited changes.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [open, rule]);
+  }, [open, rule, methods]);
 
   const attrs = useWatch({ control: methods.control, name: 'attrs' }) ?? [];
 
@@ -302,7 +354,6 @@ export default function RuleFormModal({
         else sources.push(opt.token);
         continue;
       }
-      // free-typed tag: email → user, in:tag → inbound, otherwise sourceIP
       if (v.startsWith('in:')) {
         inboundFromPick.push(v.slice(3));
       } else if (v.includes('@') || v.startsWith('user:')) {
@@ -313,12 +364,48 @@ export default function RuleFormModal({
     }
     methods.setValue('user', users.join(','), { shouldDirty: true });
     methods.setValue('sourceIP', sources.join(','), { shouldDirty: true });
-    // Picker inbound tags merge additively: the inboundTag Select stays the
-    // single writer for removals, so a picker edit can never wipe operator
-    // tags (the old kept-filter dropped Naive-tagged ones on any edit).
-    const existing = (methods.getValues('inboundTag') as string[] | undefined) || [];
-    const merged = [...new Set([...existing, ...inboundFromPick.filter(Boolean)])];
-    methods.setValue('inboundTag', merged, { shouldDirty: true });
+    if (!shared) {
+      const existing = (methods.getValues('inboundTag') as string[] | undefined) || [];
+      const merged = [...new Set([...existing, ...inboundFromPick.filter(Boolean)])];
+      methods.setValue('inboundTag', merged, { shouldDirty: true });
+    }
+  }
+
+  function resolveSubmittedMatcher(
+    field: MatcherArrayField,
+    current: string,
+  ): { ok: true; value: unknown; preserveRaw?: boolean } | { ok: false } {
+    const snap = initialMatchersRef.current?.[field];
+    if (snap && current === snap.display) {
+      methods.clearErrors(field);
+      if (snap.raw == null) {
+        return { ok: true, value: undefined };
+      }
+      if (typeof snap.raw === 'string') {
+        return { ok: true, value: snap.raw, preserveRaw: true };
+      }
+      if (Array.isArray(snap.raw) && snap.raw.length === 0) {
+        return { ok: true, value: [] };
+      }
+      return { ok: true, value: [...snap.entries], preserveRaw: true };
+    }
+    if (snap?.lossy) {
+      if (snap.display !== '' && current.trim() === '') {
+        methods.clearErrors(field);
+        return { ok: true, value: [] };
+      }
+      methods.setError(field, {
+        type: 'manual',
+        message: snap.display === '' ? EMPTY_MATCHER_EDIT_ERROR : COMPLEX_MATCHER_EDIT_ERROR,
+      });
+      return { ok: false };
+    }
+    if (current.trim() === '') {
+      methods.clearErrors(field);
+      return { ok: true, value: [] };
+    }
+    methods.clearErrors(field);
+    return { ok: true, value: field === 'user' ? csv(current) : splitMatcherCsv(current) };
   }
 
   function submit() {
@@ -329,25 +416,37 @@ export default function RuleFormModal({
       return;
     }
     const v = validated.data;
+    const domainRes = resolveSubmittedMatcher('domain', v.domain);
+    const ipRes = resolveSubmittedMatcher('ip', v.ip);
+    const sourceIPRes = resolveSubmittedMatcher('sourceIP', v.sourceIP);
+    const userRes = resolveSubmittedMatcher('user', v.user);
+    if (!domainRes.ok || !ipRes.ok || !sourceIPRes.ok || !userRes.ok) return;
     const built: Record<string, unknown> = {
       type: 'field',
       enabled: v.enabled,
       comment: v.comment,
-      domain: csv(v.domain),
-      ip: csv(v.ip),
+      domain: domainRes.value,
+      ip: ipRes.value,
       port: v.port,
       sourcePort: v.sourcePort,
       vlessRoute: v.vlessRoute,
       network: v.network,
-      sourceIP: csv(v.sourceIP),
-      user: csv(v.user),
+      sourceIP: sourceIPRes.value,
+      user: userRes.value,
       inboundTag: v.inboundTag,
       protocol: v.protocol,
       attrs: Object.fromEntries(v.attrs.filter(([k]) => k)),
       outboundTag: v.outboundTag === '' ? undefined : v.outboundTag,
       balancerTag: v.balancerTag === '' ? undefined : v.balancerTag,
     };
-    const managedKeys = new Set(Object.keys(built));
+    const preservedEmptyStringMatchers = new Set<string>();
+    if (domainRes.preserveRaw && domainRes.value === '') preservedEmptyStringMatchers.add('domain');
+    if (ipRes.preserveRaw && ipRes.value === '') preservedEmptyStringMatchers.add('ip');
+    if (sourceIPRes.preserveRaw && sourceIPRes.value === '') {
+      preservedEmptyStringMatchers.add('sourceIP');
+    }
+    if (userRes.preserveRaw && userRes.value === '') preservedEmptyStringMatchers.add('user');
+    const managedKeys = new Set([...Object.keys(built), 'source', 'domains']);
     const out: Record<string, unknown> = {};
     if (rule) {
       for (const [key, value] of Object.entries(rule)) {
@@ -358,16 +457,9 @@ export default function RuleFormModal({
       if (v == null) continue;
       if (Array.isArray(v) && v.length === 0) continue;
       if (typeof v === 'object' && !Array.isArray(v) && Object.keys(v).length === 0) continue;
-      if (v === '') continue;
+      if (v === '' && !preservedEmptyStringMatchers.has(k)) continue;
       out[k] = v;
     }
-    // Xray rejects a field rule with no effective matchers ("this rule has no
-    // effective fields") and fails to start, taking the whole panel down.
-    // A rule MUST carry at least one of: domain, ip, port, sourcePort, network,
-    // sourceIP, user, inboundTag, protocol, attrs — otherwise the outboundTag/
-    // balancerTag targets nothing. Guard here so the user never saves an
-    // invalid rule (matches AGENTS.md Debug Pattern 5).
-    // "vlessRoute" alone is also a matcher (Xray accepts it), so include it.
     const matchers = [
       'domain',
       'ip',
@@ -388,39 +480,32 @@ export default function RuleFormModal({
       if (typeof val === 'object') return Object.keys(val).length > 0;
       return true;
     });
-    // Block only when creating: a brand-new empty rule is always the footgun
-    // above. On edit, the rule already lives in the config (it may predate this
-    // guard, come from a template, or be edited for an unrelated field such as
-    // ruleTag), so blocking would trap the user in a modal they cannot save.
-    // Warn instead — same information, no dead end.
-    if (!hasMatcher) {
+    if (!hasMatcher && !shared) {
       if (!isEdit) {
         messageApi.error(t('pages.xray.ruleForm.noMatcherError'));
         return;
       }
       messageApi.warning(t('pages.xray.ruleForm.noMatcherError'));
     }
-    // outboundTag OR balancerTag is also required — a rule with matchers but
-    // no target is silently a no-op in Xray. Warn (don't block) so advanced
-    // users can still save a half-built rule, but surface the issue clearly.
     if (!out.outboundTag && !out.balancerTag) {
       messageApi.warning(t('pages.xray.ruleForm.noTargetWarning'));
     }
     // LUCX-HOOK: sourceIP and user are AND-ed by the core — one connection
     // carries only one of them (a tunnel leg has no user, a proxied leg does
     // not dial from the tunnel IP), so this shape can never match traffic.
-    if (csv(v.sourceIP).length > 0 && csv(v.user).length > 0) {
+    const submittedSource = Array.isArray(out.sourceIP)
+      ? (out.sourceIP as string[])
+      : csv(typeof out.sourceIP === 'string' ? out.sourceIP : '');
+    const submittedUser = Array.isArray(out.user)
+      ? (out.user as string[])
+      : csv(typeof out.user === 'string' ? out.user : '');
+    if (submittedSource.length > 0 && submittedUser.length > 0) {
       messageApi.warning(t('pages.xray.ruleForm.sourceAndUserWarning'));
     }
     // END LUCX-HOOK
     onConfirm(out);
   }
 
-  // applyMatchAllPreset fills the rule as a catch-all: matches every domain
-  // via "domain:" (Xray's "any domain" wildcard). The user still has to pick
-  // an outboundTag/balancerTag before saving — submit() will warn if not.
-  // Useful for "send all traffic through VPN" rules without hand-typing
-  // regex/wildcard syntax (the most common footgun that produced empty rules).
   function applyMatchAllPreset() {
     methods.setValue('domain', 'domain:');
     messageApi.info(t('pages.xray.ruleForm.matchAllApplied'));
@@ -453,13 +538,7 @@ export default function RuleFormModal({
             <FormField name="comment" label={t('comment')}>
               <Input maxLength={200} showCount placeholder={t('comment')} />
             </FormField>
-            {/* LUCX-HOOK: AWG outbound — routing-rule validation UX.
-              Xray rejects a field rule with no effective matchers and fails to
-              start (AGENTS.md Pattern 5). A common footgun was creating a rule
-              with only outboundTag set ("send all traffic through VPN") and no
-              domain/ip/inboundTag. Offer a one-click "Match all traffic" preset
-              so the user doesn't have to know Xray's "domain:" wildcard syntax,
-              and guard submit() against saving an invalid rule. */}
+            {/* LUCX-HOOK: AWG outbound — routing-rule validation UX. */}
             <Form.Item label=" " colon={false}>
               <Space direction="vertical" style={{ width: '100%' }}>
                 <Button
@@ -484,24 +563,16 @@ export default function RuleFormModal({
 
             <FormField
               name="sourcePort"
-              label={
-                <Tooltip title={t('pages.xray.rules.useComma')}>
-                  {t('pages.xray.ruleForm.sourcePort')}{' '}
-                  <QuestionCircleOutlined aria-hidden="true" />
-                </Tooltip>
-              }
+              label={t('pages.xray.ruleForm.sourcePort')}
+              tooltip={t('pages.xray.rules.useComma')}
             >
               <Input placeholder="53,443,1000-2000" />
             </FormField>
 
             <FormField
               name="vlessRoute"
-              label={
-                <Tooltip title={t('pages.xray.rules.useComma')}>
-                  {t('pages.xray.ruleForm.vlessRoute')}{' '}
-                  <QuestionCircleOutlined aria-hidden="true" />
-                </Tooltip>
-              }
+              label={t('pages.xray.ruleForm.vlessRoute')}
+              tooltip={t('pages.xray.rules.useComma')}
             >
               <Input placeholder="53,443,1000-2000" />
             </FormField>
@@ -572,11 +643,8 @@ export default function RuleFormModal({
 
             <FormField
               name="domain"
-              label={
-                <Tooltip title={t('pages.xray.rules.useComma')}>
-                  {t('domainName')} <QuestionCircleOutlined aria-hidden="true" />
-                </Tooltip>
-              }
+              label={t('domainName')}
+              tooltip={t('pages.xray.rules.useComma')}
             >
               <GeoTokenInput kind="domain" placeholder="google.com, geosite:cn" />
             </FormField>
@@ -595,7 +663,6 @@ export default function RuleFormModal({
                 tagRender={selectTagRender}
                 showSearch
                 allowClear
-                // rc-virtual-list reuses rows by value; scrolling paints one client over the rest.
                 virtual={false}
                 value={clientPick}
                 onChange={applyClientPick}
@@ -615,51 +682,53 @@ export default function RuleFormModal({
               style={{ marginBottom: 16 }}
               title={t('pages.xray.ruleForm.clientPickAwgNote')}
             />
-            {/* Keep RHF fields in sync for submit (picker writes user + sourceIP). */}
             <FormField name="user" noStyle>
               <Input type="hidden" aria-label="user" />
             </FormField>
 
             <FormField
               name="port"
-              label={
-                <Tooltip title={t('pages.xray.rules.useComma')}>
-                  {t('pages.inbounds.port')} <QuestionCircleOutlined aria-hidden="true" />
-                </Tooltip>
-              }
+              label={t('pages.inbounds.port')}
+              tooltip={t('pages.xray.rules.useComma')}
             >
               <Input placeholder="53,443,1000-2000" />
             </FormField>
 
-            <FormField name="inboundTag" label={t('pages.xray.ruleForm.inboundTags')}>
-              <Select
-                mode="multiple"
-                tagRender={selectTagRender}
-                options={inboundTags.map((tag) => ({
-                  value: tag,
-                  label: formatInboundTag(tag, remarkByTag),
-                }))}
-              />
-            </FormField>
+            {!shared && (
+              <FormField name="inboundTag" label={t('pages.xray.ruleForm.inboundTags')}>
+                <Select
+                  mode="multiple"
+                  tagRender={selectTagRender}
+                  options={inboundTags.map((tag) => ({
+                    value: tag,
+                    label: formatInboundTag(tag, remarkByTag),
+                  }))}
+                />
+              </FormField>
+            )}
 
             <FormField name="outboundTag" label={t('pages.xray.ruleForm.outboundTag')}>
-              <Select
-                options={outboundTags.map((tag) => ({ value: tag, label: tag || '(none)' }))}
-              />
+              {shared ? (
+                <AutoComplete options={outboundTags.map((tag) => ({ value: tag }))} />
+              ) : (
+                <Select
+                  options={outboundTags.map((tag) => ({ value: tag, label: tag || '(none)' }))}
+                />
+              )}
             </FormField>
 
             <FormField
               name="balancerTag"
-              label={
-                <Tooltip title={t('pages.xray.ruleForm.balancerTagTooltip')}>
-                  {t('pages.xray.ruleForm.balancerTag')}{' '}
-                  <QuestionCircleOutlined aria-hidden="true" />
-                </Tooltip>
-              }
+              label={t('pages.xray.ruleForm.balancerTag')}
+              tooltip={t('pages.xray.ruleForm.balancerTagTooltip')}
             >
-              <Select
-                options={balancerTags.map((tag) => ({ value: tag, label: tag || '(none)' }))}
-              />
+              {shared ? (
+                <AutoComplete options={balancerTags.map((tag) => ({ value: tag }))} />
+              ) : (
+                <Select
+                  options={balancerTags.map((tag) => ({ value: tag, label: tag || '(none)' }))}
+                />
+              )}
             </FormField>
           </Form>
         </FormProvider>

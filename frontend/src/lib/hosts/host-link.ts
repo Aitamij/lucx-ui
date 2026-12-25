@@ -70,34 +70,23 @@ function splitAdvertisedHost(value: string): [string, number | null] {
   if (host.split(':').length > 2 && !host.includes('[')) {
     return [host, null];
   }
+  let addr = host;
+  let port: number | null = null;
   const lastColon = host.lastIndexOf(':');
   if (lastColon !== -1 && lastColon < host.length - 1) {
     const portStr = host.slice(lastColon + 1);
     if (/^\d+$/.test(portStr)) {
-      const port = Number(portStr);
-      if (port >= 1 && port <= 65535) {
-        let addr = host.slice(0, lastColon);
-        if (addr.startsWith('[') && addr.endsWith(']')) {
-          addr = addr.slice(1, -1);
-        }
-        return [addr, port];
-      }
-      // Strip an invalid `:0` suffix so it does not leak into the hostname;
-      // the caller falls back to record.port or inboundPort.
-      if (port === 0) {
-        let addr = host.slice(0, lastColon);
-        if (addr.startsWith('[') && addr.endsWith(']')) {
-          addr = addr.slice(1, -1);
-        }
-        return [addr, null];
+      const parsed = Number(portStr);
+      if (parsed >= 0 && parsed <= 65535) {
+        addr = host.slice(0, lastColon);
+        port = parsed;
       }
     }
   }
-  let addr = host;
   if (addr.startsWith('[') && addr.endsWith(']')) {
     addr = addr.slice(1, -1);
   }
-  return [addr, null];
+  return [addr, port];
 }
 
 function randomSni(snis: string[]): string {
@@ -178,7 +167,7 @@ export function hostEndpointsFor(
       // Port precedence: explicit address suffix first (even when it equals
       // inboundPort), then the host record's port, then the inbound's own port.
       const fallbackPort = record.port && record.port > 0 ? record.port : inboundPort;
-      const port = explicitPort ?? fallbackPort;
+      const port = explicitPort == null || explicitPort === 0 ? fallbackPort : explicitPort;
       const dest = address || defaultDest;
       if (isCIDR(dest)) {
         const count = Math.min(Math.max(record.randomCount ?? 1, 1), MAX_RANDOM_CIDR_COUNT);
@@ -222,10 +211,13 @@ export function allHostsExcluded(
   return enabled.length > 0 && enabled.every((r) => r.excludeFromSubTypes?.includes(subType));
 }
 
-// Panel-built links read Hosts for every protocol, mirroring the backend:
-// the subscription and the client-links API apply Host records regardless of
-// protocol, so the inbounds page previews do the same.
-export function hostLinksClosed(inboundId: number, records: HostRecord[]): boolean {
+export function hostLinksClosed(
+  _inbound: Inbound,
+  inboundId: number,
+  records: HostRecord[],
+): boolean {
+  // LUCX-HOOK: a fully excluded Host set closes preview links for every protocol,
+  // including Xray ones the backend otherwise renders.
   return allHostsExcluded(records, inboundId);
 }
 

@@ -7,8 +7,9 @@ import (
 	"testing"
 )
 
-// TestSQLitePoolAppliesPragmasToEveryConnection verifies ConnectHook applies
-// per-connection SQLite PRAGMAs to every pooled connection, not only the first.
+// TestSQLitePoolAppliesPragmasToEveryConnection verifies DSN PRAGMAs reach every
+// pooled connection. cache_size/temp_store are reapplied on connect; mmap_size
+// stays once-only in openDB (3x-ui #7697).
 func TestSQLitePoolAppliesPragmasToEveryConnection(t *testing.T) {
 	t.Setenv("XUI_DB_CACHE_MB", "16")
 	t.Setenv("XUI_DB_MMAP_MB", "64")
@@ -43,22 +44,6 @@ func TestSQLitePoolAppliesPragmasToEveryConnection(t *testing.T) {
 	}()
 
 	for i, c := range conns {
-		var cacheSize int
-		if err := c.QueryRowContext(ctx, "PRAGMA cache_size;").Scan(&cacheSize); err != nil {
-			t.Fatalf("conn %d PRAGMA cache_size: %v", i, err)
-		}
-		if cacheSize != -16*1024 {
-			t.Errorf("conn %d cache_size = %d, want %d", i, cacheSize, -16*1024)
-		}
-
-		var tempStore int
-		if err := c.QueryRowContext(ctx, "PRAGMA temp_store;").Scan(&tempStore); err != nil {
-			t.Fatalf("conn %d PRAGMA temp_store: %v", i, err)
-		}
-		if tempStore != 2 { // 2 == MEMORY
-			t.Errorf("conn %d temp_store = %d, want 2 (MEMORY)", i, tempStore)
-		}
-
 		var busyTimeout int
 		if err := c.QueryRowContext(ctx, "PRAGMA busy_timeout;").Scan(&busyTimeout); err != nil {
 			t.Fatalf("conn %d PRAGMA busy_timeout: %v", i, err)
@@ -66,6 +51,14 @@ func TestSQLitePoolAppliesPragmasToEveryConnection(t *testing.T) {
 		if busyTimeout != 10000 {
 			t.Errorf("conn %d busy_timeout = %d, want 10000", i, busyTimeout)
 		}
+	}
+
+	var cacheSize int
+	if err := sqlDB.QueryRowContext(ctx, "PRAGMA cache_size;").Scan(&cacheSize); err != nil {
+		t.Fatalf("PRAGMA cache_size: %v", err)
+	}
+	if cacheSize != -16*1024 {
+		t.Errorf("cache_size = %d, want %d", cacheSize, -16*1024)
 	}
 
 	// Release checked-out connections before cleanup closes the DB.

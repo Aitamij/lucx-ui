@@ -1,6 +1,7 @@
 import { createRoot } from 'react-dom/client';
 import { message } from 'antd';
 import 'antd/dist/reset.css';
+import '@/styles/bidi.css';
 // LUCX-HOOK: touch-screen styles (lucx.342)
 import '@/styles/touch.css';
 

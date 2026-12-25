@@ -26,6 +26,8 @@ function renderBar(
       panelVersion="v3.10.1"
       latestVersion="v3.10.1"
       updateAvailable={false}
+      historyRange={2}
+      onHistoryRangeChange={() => undefined}
       onStopXray={onStopXray}
       onRestartXray={onRestartXray}
       // LUCX-HOOK: AWG kernel interfaces restart (LucX panel action)

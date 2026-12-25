@@ -43,6 +43,13 @@ func SyncMrttDesired(ctx context.Context) error {
 	if err != nil || len(secret) == 0 {
 		return err
 	}
+	var n int64
+	if err := database.GetDB().WithContext(ctx).Model(&model.Inbound{}).Where("protocol = ?", model.Mrtt).Count(&n).Error; err != nil {
+		return err
+	}
+	if n == 0 {
+		return nil
+	}
 	var inbounds []*model.Inbound
 	if err := database.GetDB().WithContext(ctx).Where("protocol = ?", model.Mrtt).Find(&inbounds).Error; err != nil {
 		return err

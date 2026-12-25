@@ -39,7 +39,7 @@ func (s *ClientService) GetExternalLinksForRecord(id int) ([]model.ClientExterna
 // operator gets immediate feedback instead of a silently missing config.
 func normalizeExternalLinks(inputs []ExternalLinkInput) ([]model.ClientExternalLink, error) {
 	out := make([]model.ClientExternalLink, 0, len(inputs))
-	for _, in := range inputs {
+	for i, in := range inputs {
 		value := strings.TrimSpace(in.Value)
 		if value == "" {
 			continue
@@ -57,8 +57,9 @@ func normalizeExternalLinks(inputs []ExternalLinkInput) ([]model.ClientExternalL
 			// wreck the config; supersedes the old any-scheme rule (#145). All
 			// LucX sidecar schemes (openflux, snolc via opaqueShareLink, …)
 			// stay in util/link ParseLink and keep working.
-			if _, err := outlink.ParseLink(value); err != nil && !isClientDirectiveLink(value) {
-				return nil, common.NewError("unsupported or invalid share link: " + value)
+			// Named by position: the link itself carries credentials, and the error reaches the panel log.
+			if _, err := outlink.ParseExternalLink(value); err != nil && !isClientDirectiveLink(value) {
+				return nil, common.NewErrorf("unsupported or invalid share link #%d: %v", i+1, err)
 			}
 		default:
 			return nil, common.NewError("unknown external link kind: " + kind)

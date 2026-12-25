@@ -12,6 +12,7 @@ import (
 	"github.com/mhsanaei/3x-ui/v3/internal/database/model"
 	"github.com/mhsanaei/3x-ui/v3/internal/util/json_util"
 	"github.com/mhsanaei/3x-ui/v3/internal/util/link"
+	"github.com/mhsanaei/3x-ui/v3/internal/web/service"
 )
 
 // externalLinkEntry is one client × external-link row resolved for a request.
@@ -70,6 +71,9 @@ func (s *SubService) getClientExternalLinksBySubId(subId string) ([]externalLink
 	out := make([]externalLinkEntry, 0, len(rows))
 	for _, r := range rows {
 		rec := byId[r.ClientId]
+		s.fetchObservation.add(service.SubscriptionFetchIdentity{
+			ClientID: rec.Id, Email: rec.Email, SubID: rec.SubID, Revision: rec.SnapshotRevision,
+		})
 		out = append(out, externalLinkEntry{
 			Kind:       r.Kind,
 			Value:      r.Value,
@@ -275,7 +279,7 @@ func parsedExternalOutbound(rawLink string) json_util.RawMessage {
 // parseExternalLink parses a share link into the Xray outbound wire shape
 // (map), or nil if unsupported/invalid.
 func parseExternalLink(rawLink string) map[string]any {
-	res, err := link.ParseLink(strings.TrimSpace(rawLink))
+	res, err := link.ParseExternalLink(strings.TrimSpace(rawLink))
 	if err != nil || res == nil || res.Outbound == nil {
 		return nil
 	}

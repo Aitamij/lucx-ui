@@ -93,6 +93,13 @@ func (s *CsqttMemberService) SyncAll(ctx context.Context) error {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 
+	var n int64
+	if err := database.GetDB().Model(&model.Inbound{}).Where("protocol = ?", model.Csqtt).Count(&n).Error; err != nil {
+		return err
+	}
+	if n == 0 {
+		return nil
+	}
 	var inbounds []*model.Inbound
 	if err := database.GetDB().Where("protocol = ?", model.Csqtt).Find(&inbounds).Error; err != nil {
 		return err
