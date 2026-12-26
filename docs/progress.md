@@ -9928,3 +9928,14 @@ TestSubscriptionHtmlPageHidesAwgUrlWhenHwidProtected, lucx-preexisting-audit.tes
 
 lucxVersion: lucx.433
 
+## Fix: MEDIA wgobfs client configs pin obfuscate-bytes (#322)
+
+HydraRoute Neo imports a missing `obfuscate-bytes` as 0, while the Phobos
+server keeps the MEDIA engine default of 16. Client `[instance]` exports and
+`phobos://` links now write `obfuscate-bytes = 16` for MEDIA presets. STUN
+and other modes stay unchanged. Stored inbound settings are not rewritten.
+
+Tests: TestInstanceSectionMediaWritesObfuscateBytes, wgo-link.test.ts.
+
+lucxVersion: lucx.433
+
