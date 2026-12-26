@@ -10,6 +10,7 @@ import (
 	"encoding/json"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 )
 
@@ -23,8 +24,8 @@ type GeodataAsset struct {
 var GeodataAssets = []GeodataAsset{
 	{"https://github.com/Loyalsoldier/v2ray-rules-dat/releases/latest/download/geoip.dat", "geoip.dat"},
 	{"https://github.com/Loyalsoldier/v2ray-rules-dat/releases/latest/download/geosite.dat", "geosite.dat"},
-	{"https://github.com/chocolate4u/Iran-v2ray-rules/releases/latest/download/geoip.dat", "geoip_IR.dat"},
-	{"https://github.com/chocolate4u/Iran-v2ray-rules/releases/latest/download/geosite.dat", "geosite_IR.dat"},
+	{"https://github.com/FDeghy/Iran-v2ray-rules/releases/latest/download/geoip.dat", "geoip_IR.dat"},
+	{"https://github.com/FDeghy/Iran-v2ray-rules/releases/latest/download/geosite.dat", "geosite_IR.dat"},
 	{"https://github.com/runetfreedom/russia-v2ray-rules-dat/releases/latest/download/geoip.dat", "geoip_RU.dat"},
 	{"https://github.com/runetfreedom/russia-v2ray-rules-dat/releases/latest/download/geosite.dat", "geosite_RU.dat"},
 	// RoscomVPN custom geo (RKN geoblock lists)
@@ -123,8 +124,8 @@ func ApplyGeodata(raw string) (string, bool, error) {
 	return string(out) + "\n", true, err
 }
 
-// SanitizeGeodataAssets filters the geodata block's assets down to files present
-// in binFolder. The Xray core validates asset presence while building the config
+// SanitizeGeodataAssets omits absent stock assets from the generated config.
+// Explicit custom assets remain visible to the upstream on-demand downloader. The Xray core validates asset presence while building the config
 // and exits on the first missing one, so a stock entry whose fetch failed
 // (blocked host, slow link — lucx.305 GA report) must not keep the core down;
 // the saved template keeps the entry and the next build restores it once the
@@ -149,7 +150,11 @@ func SanitizeGeodataAssets(raw []byte, binFolder string) []byte {
 			continue
 		}
 		file, _ := obj["file"].(string)
-		if file == "" || exists(filepath.Join(binFolder, file)) {
+		url, _ := obj["url"].(string)
+		// Older LucX templates use chocolate4u for the same stock IR files.
+		stockURL := strings.Replace(url, "https://github.com/chocolate4u/Iran-v2ray-rules/", "https://github.com/FDeghy/Iran-v2ray-rules/", 1)
+		stock := slices.Contains(GeodataAssets, GeodataAsset{URL: stockURL, File: file})
+		if !stock || exists(filepath.Join(binFolder, file)) {
 			kept = append(kept, item)
 		}
 	}
