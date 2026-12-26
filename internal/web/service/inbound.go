@@ -2746,10 +2746,12 @@ func (s *InboundService) UpdateInboundContext(ctx context.Context, inbound *mode
 	if err := s.migrateAwgSettingsOnUpdate(inbound, oldInbound); err != nil {
 		return inbound, false, err
 	}
-	if newClients, cErr := s.GetClients(inbound); cErr == nil {
-		existingClients, _ := s.GetClients(oldInbound)
-		if err := defaultAwgInlineClients(inbound, existingClients, newClients); err != nil {
-			return inbound, false, err
+	if inbound.Protocol == model.AWG {
+		if newClients, cErr := s.GetClients(inbound); cErr == nil {
+			existingClients, _ := s.GetClients(oldInbound)
+			if err := defaultAwgInlineClients(inbound, existingClients, newClients); err != nil {
+				return inbound, false, err
+			}
 		}
 	}
 	// END LUCX-HOOK
@@ -3193,14 +3195,11 @@ func (s *InboundService) UpdateInboundContext(ctx context.Context, inbound *mode
 		}
 		// LUCX-HOOK: share-only sidecars keep membership in client_inbounds
 		// only and their settings never carry a clients array, so an empty
-		// GetClients here means "no membership data in this save", not
-		// "detach everybody" (#196).
-		lucxClients, gcErr := s.GetClients(oldInbound)
-		if gcErr != nil {
-			return gcErr
-		}
-		if !shareOnlySidecar(oldProtocol) || len(lucxClients) > 0 {
-			if err := s.clientSyncService().SyncInbound(tx, oldInbound.Id, lucxClients); err != nil {
+		// client slice here means "no membership data in this save", not
+		// "detach everybody" (#196). newClients already reflects the stored
+		// settings, including the period, timestamp and flow updates above.
+		if !shareOnlySidecar(oldProtocol) || len(newClients) > 0 {
+			if err := s.clientSyncService().SyncInbound(tx, oldInbound.Id, newClients); err != nil {
 				return err
 			}
 		}
