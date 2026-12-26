@@ -222,4 +222,3 @@ func TestPostgresPanelStartupWaitsForCompactionLease(t *testing.T) {
 		t.Fatalf("runtime lease after startup wait: %v", err)
 	}
 }
-

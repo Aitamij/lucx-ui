@@ -11,10 +11,10 @@ func TestFilterPgRestoreListRemovesHostExtensions(t *testing.T) {
 ;
 ; Selected TOC Entries:
 ;
-2; 3079 505291 EXTENSION - pg_repack 
-3542; 0 0 COMMENT - EXTENSION pg_repack 
-3; 3079 505329 EXTENSION - pgstattuple 
-3543; 0 0 COMMENT - EXTENSION pgstattuple 
+2; 3079 505291 EXTENSION - pg_repack
+3542; 0 0 COMMENT - EXTENSION pg_repack
+3; 3079 505329 EXTENSION - pgstattuple
+3543; 0 0 COMMENT - EXTENSION pgstattuple
 4; 3079 505330 EXTENSION - hstore
 3544; 0 0 COMMENT - EXTENSION hstore
 225; 1259 505340 TABLE public clients xui
