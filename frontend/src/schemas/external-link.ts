@@ -14,6 +14,8 @@ export const SHARE_LINK_SCHEMES = [
   'wireguard',
   'wg',
   'masque',
+  'awg',
+  'amneziawg',
   'vpn',
 ] as const;
 
@@ -42,7 +44,7 @@ export const ExternalShareLinkValueSchema = z
   .refine(
     (value) =>
       value === '' ||
-      SHARE_LINK_SCHEMES.some((scheme) => value.startsWith(`${scheme}://`)) ||
+      SHARE_LINK_SCHEMES.some((scheme) => hasShareScheme(value, scheme)) ||
       OPAQUE_LINK_SCHEMES.some((scheme) => hasShareScheme(value, scheme)) ||
       CLIENT_DIRECTIVE_OR_SOCKS_SCHEMES.some((scheme) => hasShareScheme(value, scheme)) ||
       (value.startsWith('throne://add/') && value.slice('throne://add/'.length).trim() !== ''),

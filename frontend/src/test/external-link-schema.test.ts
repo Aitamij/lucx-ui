@@ -30,13 +30,18 @@ describe('ExternalShareLinkValueSchema', () => {
     'wg://key@example.com:51820',
     'masque://example.com:443',
     'vpn://AAAA',
+    'awg://key@example.com:51820?address=10.0.0.2/32&publickey=peer',
+    'amneziawg://opaque-key',
+    'HAPP://routing/add/config',
+    'SOCKS5://example.com:1080',
+    'VLESS://id@example.com:443',
     '  vless://id@example.com:443  ',
     '',
   ])('accepts %j as the server would try it', (value) => {
     expect(ExternalShareLinkValueSchema.safeParse(value).success).toBe(true);
   });
 
-  it.each(['invalid-link', 'https://example.com/sub', 'VLESS://id@example.com:443', 'vless:id'])(
+  it.each(['invalid-link', 'https://example.com/sub', 'awg://', 'vless:id'])(
     'refuses %j',
     (value) => {
       expect(ExternalShareLinkValueSchema.safeParse(value).error?.issues[0].message).toBe(
