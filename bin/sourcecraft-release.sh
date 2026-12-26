@@ -80,6 +80,9 @@ mkdir -p x-ui/bin
 cp xui-release x-ui/x-ui
 chmod +x x-ui/x-ui
 cp x-ui.service.debian x-ui.service.arch x-ui.service.rhel x-ui.sh x-ui/
+mkdir -p x-ui/deploy/postgres-maintenance x-ui/scripts
+cp deploy/postgres-maintenance/3x-ui-pg-maintenance.{service,timer} x-ui/deploy/postgres-maintenance/
+cp scripts/install-postgres-maintenance.sh x-ui/scripts/
 cp bin/install-awg-module.sh x-ui/bin/
 cp bin/lucx-acme.sh x-ui/bin/
 cp bin/lucx-host-tune.sh x-ui/bin/
