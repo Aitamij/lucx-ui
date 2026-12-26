@@ -23,6 +23,8 @@ import (
 	"github.com/mhsanaei/3x-ui/v3/internal/lucx/tunnel"
 	"github.com/mhsanaei/3x-ui/v3/internal/mtproto"
 	"github.com/mhsanaei/3x-ui/v3/internal/util/common"
+
+	"gorm.io/gorm"
 )
 
 type SidecarOutboundService struct{}
@@ -102,8 +104,15 @@ func (s *SidecarOutboundService) SetOutboundEnable(id int, enable bool) error {
 }
 
 func (s *SidecarOutboundService) GetOutbounds() ([]*model.SidecarOutbound, error) {
+	return s.GetOutboundsDB(database.GetDB())
+}
+
+func (s *SidecarOutboundService) GetOutboundsDB(db *gorm.DB) ([]*model.SidecarOutbound, error) {
 	var out []*model.SidecarOutbound
-	err := database.GetDB().Order("id ASC").Find(&out).Error
+	if db == nil {
+		return out, nil
+	}
+	err := db.Order("id ASC").Find(&out).Error
 	return out, err
 }
 

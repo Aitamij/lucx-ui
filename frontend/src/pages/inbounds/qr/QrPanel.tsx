@@ -1,11 +1,12 @@
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Button, QRCode, Spin, Tag, Tooltip, message } from 'antd';
+import { Alert, Button, QRCode, Spin, Tag, Tooltip, message } from 'antd';
 import { CopyOutlined, DownloadOutlined, PictureOutlined } from '@ant-design/icons';
 
 import { ClipboardManager, FileManager } from '@/utils';
 import { activateOnKey } from '@/utils/a11y';
 import { fetchSubscriptionBody, isAmneziaVpnUrl } from '@/lib/sub/fetchBody';
+import { fitsInQrCode } from './capacity';
 import './QrPanel.css';
 
 interface QrPanelProps {
@@ -93,6 +94,8 @@ export default function QrPanel({
     };
   }, [value]);
 
+  const qrFits = fitsInQrCode(resolved);
+
   async function copy() {
     try {
       const text =
@@ -144,7 +147,7 @@ export default function QrPanel({
             onClick={copy}
           />
         </Tooltip>
-        {showQr && (
+        {showQr && qrFits && (
           <Tooltip title={t('downloadImage')}>
             <Button
               size="small"
@@ -170,7 +173,8 @@ export default function QrPanel({
           <Spin />
         </div>
       )}
-      {showQr && !resolving && resolved.length <= 2953 && (
+      {showQr && !resolving && !qrFits && <Alert type="info" showIcon title={t('qrTooLong')} />}
+      {showQr && !resolving && qrFits && (
         <div
           ref={qrRef}
           className="qr-panel-canvas"
@@ -193,14 +197,6 @@ export default function QrPanel({
               bgColor="#ffffff"
             />
           </Tooltip>
-        </div>
-      )}
-      {showQr && !resolving && resolved.length > 2953 && (
-        <div
-          className="qr-panel-canvas"
-          style={{ padding: 16, textAlign: 'center', color: 'var(--ant-color-text-tertiary)' }}
-        >
-          {t('qrTooLarge')}
         </div>
       )}
     </div>

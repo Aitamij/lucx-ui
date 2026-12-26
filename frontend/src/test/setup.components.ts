@@ -113,6 +113,8 @@ vi.spyOn(HttpUtil, 'get').mockImplementation(async (url: string) => {
   const isList =
     url.includes('/panel/api/inbounds/options') ||
     url.includes('/panel/api/hosts/') ||
-    url.endsWith('/fallbacks');
+    url.endsWith('/fallbacks') ||
+    url.includes('/panel/api/awg-outbounds/list') ||
+    url.includes('/panel/api/sidecar-outbounds/list');
   return new Msg(true, '', isList ? [] : {});
 });

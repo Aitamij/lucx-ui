@@ -177,7 +177,6 @@
       "cancel": "Zrušiť"
     },
     "login": {
-      "hello": "Dobrý deň",
       "title": "Vitajte",
       "loginAgain": "Platnosť prihlásenia vypršala. Prihláste sa znova.",
       "toasts": {
@@ -356,7 +355,11 @@
       "awgInterfaces": "{n} interface(s) UP",
       "awgStoppedNoInboundsHint": "Module loaded, no active interfaces. Add an enabled AmneziaWG inbound to bring one up.",
       "awgRestart": "Restart AWG",
-      "awgRestartPopover": "AWG interfaces restarted"
+      "awgRestartPopover": "AWG interfaces restarted",
+      "devChannelWarning": "Vývojové zostavy sledujú každú zmenu vo vetve main a nie sú stabilnými vydaniami. Automatický návrat na staršiu verziu nie je dostupný.",
+      "currentCommit": "Aktuálny commit",
+      "latestCommit": "Najnovší commit",
+      "speedUnit": "Jednotka rýchlosti"
     },
     "inbounds": {
       "totalDownUp": "Celkom odoslané/prijaté",
@@ -400,7 +403,7 @@
       "bulkDeleteConfirmTitle": "Odstrániť vybrané vstupy ({count})?",
       "bulkDeleteConfirmContent": "Odstránia sa vybrané vstupy aj všetci ich klienti. Túto akciu nemožno vrátiť späť.",
       "cloneConfirmTitle": "Vytvoriť kópiu vstupu „{remark}“?",
-      "cloneConfirmContent": "Vytvorí sa kópia s novým portom a prázdnym zoznamom klientov.",
+      "cloneConfirmContent": "Vytvorí sa vypnutá kópia s novým portom a prázdnym zoznamom klientov. Príslušné prihlasovacie údaje protokolu a krátke ID pre Reality sa vygenerujú znova; spoločné nastavenia transportu môžu zostať zachované.",
       "delAllClients": "Odstrániť všetkých klientov",
       "delAllClientsConfirmTitle": "Odstrániť všetkých klientov ({count}) zo vstupu „{remark}“?",
       "delAllClientsConfirmContent": "Zo vstupu sa odstránia všetci klienti aj ich záznamy o spotrebe. Samotný vstup zostane zachovaný. Túto akciu nemožno vrátiť späť.",
@@ -528,7 +531,6 @@
         "inboundClientAddSuccess": "Klienti boli pridaní k vstupu.",
         "inboundClientDeleteSuccess": "Klient bol odstránený zo vstupu.",
         "inboundClientUpdateSuccess": "Klient na vstupe bol aktualizovaný.",
-        "savedNodeOfflineWillSync": "Uložené miestne. Príslušný server je offline alebo vypnutý. Zmena sa zosynchronizuje po jeho opätovnom pripojení.",
         "resetAllClientTrafficSuccess": "Spotreba všetkých klientov bola vynulovaná.",
         "resetAllTrafficSuccess": "Všetka spotreba bola vynulovaná.",
         "resetInboundClientTrafficSuccess": "Spotreba bola vynulovaná.",
@@ -544,7 +546,8 @@
         "invalidClientField": "Klient {client}: {field} — {reason}",
         "invalidField": "{field} — {reason}",
         "invalidCertificate": "Certifikát TLS {index}: {reason}",
-        "moreIssues": "{message}  (ďalšie: +{count})"
+        "moreIssues": "{message}  (ďalšie: +{count})",
+        "savedNodeApplyPending": "Uložené lokálne. Zmena ešte čaká na uplatnenie na jednom alebo viacerých uzloch."
       },
       "form": {
         "autoFill": "Vyplniť automaticky",
@@ -957,7 +960,7 @@
         "awgAddress": "Server tunnel address",
         "awgAddressHint": "Server tunnel IP/CIDR, e.g. 10.8.0.1/24. Clients get addresses from this subnet.",
         "awgSubnetConflict": "This subnet overlaps another AWG inbound — clients of this inbound will get no traffic (kernel route conflict).",
-        "awgSubnetConflictHint": "Subnet {{subnet}} is already in use. Change Address to a non-overlapping /24 (e.g. 10.8.1.1/24).",
+        "awgSubnetConflictHint": "Subnet {subnet} is already in use. Change Address to a non-overlapping /24 (e.g. 10.8.1.1/24).",
         "awgRouteThroughXrayNoReexport": "Server-only: clients keep the same .conf (keys/IP). No re-download needed — just Save.",
         "awgP2P": "Client-to-client (P2P)",
         "awgP2PHint": "Clients of this inbound can reach each other by tunnel IP. Does not change issued .conf.",
@@ -1282,7 +1285,16 @@
           }
         },
         "pluginsTitle": "Sidecar plugins",
-        "pluginsDesc": "Install user-supplied sidecar plugins. Plugins run as separate processes with private data and log directories; panel API and bot integrations are not available in this MVP."
+        "pluginsDesc": "Install user-supplied sidecar plugins. Plugins run as separate processes with private data and log directories; panel API and bot integrations are not available in this MVP.",
+        "h2MaxFrameSize": "Max. veľkosť rámca HTTP/2",
+        "h2MaxFrameSizeHelp": "Najväčší rámec HTTP/2, ktorý server prijme, v bajtoch (16384–16777215). Mnohí klienti si podľa neho vyhradia až 512 KiB na každý odosielací prúd, takže 16384 znižuje ich spotrebu pamäte, najmä na iOS. Menšie rámce mierne zvyšujú réžiu pri odosielaní. Vyžaduje Xray 26.10.31 alebo novší. Nemá účinok pri HTTP/3 ani za reverzným proxy alebo CDN.",
+        "h2MaxFrameSizeInvalid": "Zadajte celé číslo od 16384 do 16777215 alebo nechajte pole prázdne.",
+        "realityMlkemNote": "Xray-core v26.9.8+ odmieta REALITY handshaky klientov, ktorí neposielajú key share X25519MLKEM768, so záznamom \"REALITY: processed invalid connection\" v logu. Aktualizujte týchto klientov alebo v ručne napísanej konfigurácii Mihomo/Clash nastavte support-x25519mlkem768: true v reality-opts.",
+        "pathRegenerateHint": "Nová cesta namiesto existujúcej znefunkční už rozdané odkazy klientov a pravidlá reverzného proxy.",
+        "shadowsocksRealityTcpOnly": "Shadowsocks REALITY vyžaduje, aby sieť Shadowsocks bola iba TCP. Natívne UDP nie je chránené REALITY.",
+        "shadowsocksRealityJsonOnly": "Shadowsocks REALITY sa distribuuje iba cez JSON odber Xray. Exporty ss://, QR, Clash/Mihomo a iné URI tento inbound vynechajú namiesto zníženia ochrany.",
+        "tunGuid": "GUID adaptéra",
+        "tunGuidTooltip": "Iba pre Windows: GUID, s ktorým sa vytvorí nový adaptér Wintun. Existujúci adaptér s týmto názvom sa použije znova so svojím GUID. Prázdne pole znamená GUID odvodený z názvu."
       },
       "info": {
         "mode": "Režim",
@@ -1299,7 +1311,14 @@
         "noKernelTun": "TUN v používateľskom priestore",
         "keepAlive": "Udržiavanie spojenia",
         "peerNumber": "Peer {n}",
-        "peerNumberConfig": "Konfigurácia peeru {n}"
+        "peerNumberConfig": "Konfigurácia peeru {n}",
+        "clientAllowedIPs": "AllowedIPs klienta",
+        "clientAllowedIPsHint": "Trasy, ktoré klient posiela cez tunel; zapisujú sa do AllowedIPs v stiahnutých konfiguráciách a QR kódoch. IP alebo CIDR oddelené čiarkami; prázdne = všetka prevádzka (0.0.0.0/0, ::/0).",
+        "exportAllPeers": "Exportovať všetky uzly",
+        "proxyEndpoint": "Adresa a port proxy",
+        "showCredentials": "Zobraziť prihlasovacie údaje",
+        "hideCredentials": "Skryť prihlasovacie údaje",
+        "remoteDnsHint": "V kompatibilných klientoch použite socks5h://, aby proxy server prekladal názvy domén a uplatňoval pravidlá smerovania podľa domény."
       },
       "sniffingDestOverride": "Prepísať cieľ",
       "awgImport": {
@@ -1354,7 +1373,48 @@
           "switchFailed": "Prepnutie zlyhalo: cieľ neprešiel kontrolou alebo skutočným testom REALITY",
           "switched": "Prepnuté na {target}"
         }
-      }
+      },
+      "move": {
+        "reservationExpired": "Panel sa reštartoval po rezervácii presunu. Pred spustením zrušte rezerváciu a vytvorte nový náhľad.",
+        "safeAbort": "Bezpečne zrušiť presun",
+        "aborting": "Zrušenie čaká na dokončenie. Zopakujte bezpečné zrušenie na uvoľnenie rezervácií; dočasnú kópiu neodstraňujte ručne.",
+        "title": "Presunúť na iný uzol",
+        "destination": "Cieľ",
+        "master": "Hlavný panel",
+        "source": "Zdroj",
+        "endpoint": "Zmena adresy pripojenia",
+        "policy": "Vstup sa na zdroji vypne a v cieli zostane vypnutý. Pred ručným zapnutím skontrolujte nastavenia. Prenos počas presunu sa nemusí započítať.",
+        "preview": "Náhľad presunu",
+        "reserve": "Rezervovať presun",
+        "start": "Spustiť presun",
+        "recover": "Skontrolovať obnovu",
+        "progress": "Priebeh presunu",
+        "cleanup": "Čistenie zdroja.",
+        "recovery": "Presun čaká na overenie uzlov.",
+        "completed": "Presunuté na {name}. Pred zapnutím skontrolujte porty, tunely a smerovanie.",
+        "cancelled": "Presun zrušený.",
+        "enroll": "Povoliť presuny na {name}",
+        "new": "Nový presun",
+        "unavailable": "Presun zlyhal. Skontrolujte pripojenie a oprávnenia uzlov.",
+        "invalid": "Neplatná požiadavka alebo nepodporovaný vstup.",
+        "conflict": "Vstup alebo jeho závislosti sú v konflikte s cieľom.",
+        "changed": "Vstup sa zmenil alebo sa už presúva."
+      },
+      "detachSelectAll": "Vybrať všetkých pripojených klientov",
+      "detachNodePending": "Uzol tieto zmeny zosynchronizuje.",
+      "resetSortOrder": "Obnoviť radenie na predvolené poradie panela",
+      "changeIdLabel": "ID inboundu (tag)",
+      "changeIdDesc": "Len informatívne: kontroluje iba lokálne odkazy šablóny panela na aktuálne ID (tagy vzdialených uzlov sa nekontrolujú). Uloženie používa bežný editor a tento náhľad ho neblokuje.",
+      "changeIdRenameWarning": "Zmena ID inboundu nie je atomická: aktívna prevádzka sa môže prerušiť, účtovanie prenosu inboundu môže byť ovplyvnené, obsadené ID môže byť pri uložení nahradené automaticky vygenerovaným ID a prepis odkazov smerovania/loopback môže zlyhať. Tagy vzdialených uzlov sa nekontrolujú; nepremenúvajte počas aktívnej prevádzky.",
+      "changeIdValid": "Nové ID sa na tomto paneli zdá byť voľné.",
+      "changeIdUnchanged": "ID sa nezmenilo.",
+      "changeIdAuto": "Ponechajte prázdne pre automatické vygenerovanie ID pri uložení.",
+      "changeIdInvalid": "Nové ID nemusí byť použiteľné: {reason}.",
+      "changeIdRoutingRefs": "{count} lokálnych pravidiel smerovania momentálne odkazuje na toto ID.",
+      "changeIdLoopbackRefs": "{count} lokálnych loopback outboundov momentálne odkazuje na toto ID.",
+      "changeIdReasonTooLong": "prekračuje {max} bajtov UTF-8",
+      "changeIdReasonInUse": "už je použité iným inboundom alebo šablónou Xray",
+      "changeIdCheckFailed": "Nepodarilo sa skontrolovať nové ID: {reason}"
     },
     "clients": {
       "tabBasics": "Základné údaje",
@@ -1463,7 +1523,6 @@
       "groupPlaceholder": "napr. zakaznik-a",
       "comment": "Poznámka",
       "traffic": "Spotreba",
-      "speed": "Rýchlosť",
       "devices": "Devices",
       "connectedNow": "Connected now",
       "offline": "Offline",
@@ -1474,7 +1533,6 @@
       "client": "Klient",
       "enabled": "Zapnutý",
       "remaining": "Zostáva",
-      "duration": "Platnosť",
       "attachedInbounds": "Priradené vstupy",
       "selectInbound": "Vyberte jeden alebo viac vstupov",
       "selectAllInbounds": "Vybrať všetko",
@@ -1499,8 +1557,8 @@
       "resetAllTrafficsContent": "Počítadlá odoslaných a prijatých dát všetkých klientov sa nastavia na nulu. Dátové limity ani platnosť sa nezmenia. Túto akciu nemožno vrátiť späť.",
       "deleteConfirmTitle": "Odstrániť klienta {email}?",
       "deleteConfirmContent": "Klient sa odstráni zo všetkých priradených vstupov aj so záznamom o spotrebe. Túto akciu nemožno vrátiť späť.",
-      "disableConfirmTitle": "Disable {{email}}?",
-      "disableConfirmContent": "The client will lose access on all inbounds until you enable them again.",
+      "disableConfirmTitle": "Deaktivovať {email}?",
+      "disableConfirmContent": "Klient stratí prístup ku všetkým prichádzajúcim pripojeniam, kým ho znova neaktivujete.",
       "adjustSelected": "Upraviť ({count})",
       "subLinksSelected": "Odkazy na odber ({count})",
       "addToGroupTitle": "Pridať klientov ({count}) do skupiny",
@@ -1687,7 +1745,15 @@
       "fieldLimitHwid": "Limit HWID",
       "fieldAdTag": "Reklamný štítok",
       "fieldGroup": "Skupina",
-      "changes": "Zmeny"
+      "changes": "Zmeny",
+      "actionsAndEnabled": "Akcie a stav",
+      "resetColumnWidths": "Obnoviť šírku stĺpcov",
+      "resizeColumn": "Zmeniť šírku stĺpca {column}",
+      "statusAndSpeed": "Stav a rýchlosť",
+      "expires": "Platnosť",
+      "subLinksUnavailable": "Nepodarilo sa overiť {count} vybraných klientov. Ich odkazy boli vynechané.",
+      "infoLimits": "Limity",
+      "infoIdentifiers": "Identifikátory"
     },
     "groups": {
       "name": "Názov",
@@ -1732,7 +1798,9 @@
       "hostRules": "Host rules",
       "hostRulesHint": "Select the host rules every client in this group should receive. These replace the inbound's default host pool for members; other clients are unaffected.",
       "hostRulesPlaceholder": "Select host rules",
-      "hostRulesSaved": "Host rules updated for {name}."
+      "hostRulesSaved": "Host rules updated for {name}.",
+      "selectAllMatching": "Vybrať všetkých zodpovedajúcich klientov",
+      "selectionLimit": "Obmedzte počet vybraných alebo vylúčených klientov na {count}."
     },
     "hosts": {
       "addHost": "Pridať adresu servera",
@@ -1801,7 +1869,8 @@
         "allowInsecure": "Vynechať overenie certifikátu TLS (allowInsecure / skip-cert-verify).",
         "vlessRoute": "Jedna hodnota trasy VLESS (0-65535) vložená do UUID, napr. 443. Prázdne pole znamená žiadnu trasu.",
         "mihomoX25519": "Len pre Mihomo: použiť obyčajný REALITY hello s X25519 bez ML-KEM (support-x25519mlkem768: false). Pre servery s Xray-core starším ako 26.9.8, ktoré ML-KEM nevyžadujú.",
-        "remark": "Bežný názov tejto adresy servera. Vložte {{HOST}} do šablóny poznámky, aby sa zahrnul do názvov konfigurácií."
+        "remark": "Bežný názov tejto adresy servera. Vložte {{HOST}} do šablóny poznámky, aby sa zahrnul do názvov konfigurácií.",
+        "pinFetchUnavailable": "Automatické načítanie vyžaduje jeden jednoznačný cieľ TCP/TLS a číta predložený listový certifikát bez overenia identity vo všetkých cestách klienta/CDN. Manuálne zadanie zostáva povolené."
       },
       "remarkVars": {
         "title": "Premenné šablóny",
@@ -1853,7 +1922,15 @@
         "badTag": "Neplatná značka",
         "badVlessRoute": "Zadajte jedno číslo od 0 do 65535"
       },
-      "dragToReorder": "Presunutím zmeníte poradie {name}"
+      "dragToReorder": "Presunutím zmeníte poradie {name}",
+      "addressActions": {
+        "edit": "Upraviť {address}",
+        "copy": "Kopírovať {address}",
+        "single": "Zadajte jednu adresu.",
+        "duplicate": "Táto adresa už je v zozname."
+      },
+      "dialerProxyPlaceholder": "Zadajte značku outboundu na strane klienta",
+      "dialerProxyHint": "Zadajte presnú značku outboundu z konečnej konfigurácie klienta. Panel tento outbound nevytvára ani neoveruje. Ak chcete hodnotu odstrániť, nechajte pole prázdne. Nepodporované formáty odberu alebo protokoly nemusia túto možnosť prenášať."
     },
     "nodes": {
       "restartXray": "Reštartovať Xray",
@@ -1879,7 +1956,7 @@
       "apiToken": "Token API",
       "apiTokenPlaceholder": "Token zo stránky Nastavenia vzdialeného panelu",
       "apiTokenHint": "Token API nájdete vo vzdialenom paneli v časti Overovanie → Token API.",
-      "apiTokenKeepHint": "Prázdne pole ponechá aktuálny token",
+      "apiTokenKeepHint": "Aktuálny token sa zachová, ak nezadáte nový.",
       "allowPrivateAddress": "Povoliť súkromnú adresu",
       "allowPrivateAddressHint": "Zapnite iba pri serveroch v súkromnej sieti alebo VPN.",
       "outboundTag": "Výstup na pripojenie",
@@ -1893,7 +1970,7 @@
       "inboundTagsHint": "Výber sa páruje podľa značky vstupu. Prázdny výber neimportuje nič.",
       "inboundTagsPlaceholder": "Načítajte a vyberte vstupy",
       "loadInbounds": "Načítať vstupy zo servera",
-      "inboundsLoaded": "Načítané vstupy: {{count}}",
+      "inboundsLoaded": "Načítané vstupy: {count}",
       "inboundsLoadFailed": "Nepodarilo sa načítať vstupy",
       "enable": "Zapnutý",
       "status": "Stav",
@@ -1975,7 +2052,53 @@
       "pinnedCertPlaceholder": "SHA-256 vo formáte base64 alebo hex",
       "fetchPin": "Získať",
       "pinFetched": "Aktuálny certifikát servera bol načítaný",
-      "pinFetchFailed": "Nepodarilo sa získať certifikát"
+      "pinFetchFailed": "Nepodarilo sa získať certifikát",
+      "configSyncPending": "Čaká sa na synchronizáciu konfigurácie",
+      "configSyncPaused": "Synchronizácia konfigurácie je pozastavená",
+      "configState": {
+        "title": "Konfigurácia",
+        "masterSyncClear": "Synchronizácia z hlavného panelu je čistá",
+        "xrayReport": "Hlásenie Xray",
+        "masterSyncClearTip": "Žiadna konfigurácia nečaká na synchronizáciu z hlavného panelu.",
+        "pendingTip": "Konfigurácia čaká na synchronizáciu.",
+        "disabledTip": "Uzol je vypnutý.",
+        "offlineTip": "Uzol je offline.",
+        "subNodeTip": "Poduzol iba na čítanie.",
+        "noStateTip": "Stav Xray nebol nahlásený.",
+        "noSyncStateTip": "Stav synchronizácie nebol nahlásený."
+      },
+      "apiTokenReplace": "Nahradiť token API",
+      "onlineStale": "Posledný známy počet online",
+      "onlineUnavailable": "Počet online nie je dostupný",
+      "onlineIncomplete": "Počet online za všetky uzly je neúplný",
+      "fleet": {
+        "allStatuses": "Všetky stavy",
+        "open": "Otvoriť",
+        "logicalCores": "{cores} vCPU",
+        "load": "Záťaž",
+        "loadWindow": "Systémová záťaž za 1, 5 a 15 minút",
+        "history": "História",
+        "node": "Uzol",
+        "searchNodes": "Vyhľadať uzly…",
+        "connectionDetails": "Podrobnosti pripojenia"
+      },
+      "routing": {
+        "title": "Zdieľané smerovanie",
+        "intro": "Tieto pravidlá bežia na každom vybranom serveri, hneď po jeho pravidle štatistík a pred jeho vlastnými pravidlami. Pravidlo nemôže použiť značku vstupu a jeho výstup musí existovať na každom serveri.",
+        "nodes": "Servery, na ktorých bežia tieto pravidlá",
+        "noRules": "Žiadne pravidlá. Vybrané servery používajú len vlastné pravidlá.",
+        "tooMany": "Najviac 200 pravidiel.",
+        "saved": "Zdieľané smerovanie uložené",
+        "unsupported": "Panel tohto servera je príliš starý. Aktualizujte ho.",
+        "forbidden": "API token servera nesmie spravovať smerovanie. Použite token Správca alebo Správca servera.",
+        "refused": "Smerovanie odmietnuté",
+        "state": {
+          "synced": "Synchronizované",
+          "pending": "Čaká sa",
+          "removing": "Odstraňuje sa",
+          "failed": "Odmietnuté"
+        }
+      }
     },
     "settings": {
       "defaultTag": "Predvolené",
@@ -2039,13 +2162,13 @@
       "telegramBotEnable": "Zapnúť Telegram bota",
       "telegramBotEnableDesc": "Zapne Telegram bota.",
       "telegramToken": "Token Telegramu",
-      "telegramTokenDesc": "Token Telegram bota získaný od '{'@'}BotFather'.",
+      "telegramTokenDesc": "Token Telegram bota získaný od '@BotFather'.",
       "telegramProxy": "Proxy SOCKS",
       "telegramProxyDesc": "Zapne proxy SOCKS5 na pripojenie k Telegramu. Nastavte ho podľa návodu.",
       "telegramAPIServer": "Server API Telegramu",
       "telegramAPIServerDesc": "Server API na komunikáciu s Telegramom. Prázdne pole použije predvolený server.",
       "telegramChatId": "ID konverzácie správcu",
-      "telegramChatIdDesc": "ID chatu (chatov) správcu v Telegrame. (oddelené čiarkou)(získate ho tu {'@'}userinfobot) alebo (použite príkaz '/id' v bote). Na posielanie do témy fóra pripojte ':topicId', napr. -1001234567890:42",
+      "telegramChatIdDesc": "ID chatu (chatov) správcu v Telegrame. (oddelené čiarkou)(získate ho tu @userinfobot) alebo (použite príkaz '/id' v bote). Na posielanie do témy fóra pripojte ':topicId', napr. -1001234567890:42",
       "telegramNotifyTime": "Čas upozornení",
       "telegramNotifyTimeDesc": "Ako často Telegram bot posiela pravidelné správy. Vyberte interval alebo možnosť Vlastné a zadajte výraz crontab.",
       "notifyTime": {
@@ -2233,7 +2356,7 @@
         "applyTo": "Použiť na",
         "addNoise": "+ Šum",
         "concurrency": "Počet súbežných prenosov",
-        "concurrencyHint": "Počet streamov na jedno spojenie. xray-core 26.11.9 a novšie zvýšia každú hodnotu od 0 do 128 na 128; staršie jadrá použijú číslo tak, ako je zadané (0 znamená 8). -1 vypne TCP mux.",
+        "concurrencyHint": "Počet streamov na jedno spojenie; 0 znamená 8 a -1 vypne TCP mux. Klienti s xray-core 26.11.9 zvýšia každú hodnotu od 0 do 128 na 128; od 26.12.22 používajú mux iba výstupy VLESS a VMess.",
         "xudpConcurrency": "Súbežné prenosy xudp",
         "xudpUdp443": "xudp UDP 443"
       },
@@ -2286,11 +2409,14 @@
         "apiTokenScopeNodeSync": "Synchronizácia servera",
         "apiTokenScopeNodeSyncDesc": "Synchronizuje konfiguráciu servera, vstupy, klientov, spotrebu a stav Xray. Neumožňuje aktualizovať softvér panelu.",
         "apiTokenScopeNodeAdmin": "Správca servera",
-        "apiTokenScopeNodeAdminDesc": "Zahŕňa synchronizáciu servera a navyše umožňuje spúšťať aktualizácie softvéru panelu.",
+        "apiTokenScopeNodeAdminDesc": "Zahŕňa synchronizáciu servera a navyše umožňuje spúšťať aktualizácie softvéru panelu. Hlavný panel ním môže tomuto panelu posielať aj pravidlá smerovania.",
         "apiTokenEmpty": "Zatiaľ nie sú vytvorené žiadne tokeny. Vytvorte token na overovanie botov alebo vzdialených panelov.",
         "apiTokenDeleteWarning": "Každý, kto používa tento token, okamžite stratí možnosť overenia.",
         "apiTokenCreatedTitle": "Token bol vytvorený",
-        "apiTokenCreatedNotice": "Token si teraz skopírujte. Z bezpečnostných dôvodov sa neukladá v čitateľnej podobe a už sa znova nezobrazí."
+        "apiTokenCreatedNotice": "Token si teraz skopírujte. Z bezpečnostných dôvodov sa neukladá v čitateľnej podobe a už sa znova nezobrazí.",
+        "mcpEndpoint": "Adresa MCP",
+        "mcpEndpointDesc": "Pridajte túto adresu do svojho MCP klienta a posielajte token správcu v hlavičke nižšie. Obmedzené tokeny sú odmietnuté.",
+        "apiTokenHint": "API tokeny umožňujú skriptom, vzdialeným panelom a MCP agentom pristupovať k API tohto panela. Token sa zobrazí iba raz, pri vytvorení."
       },
       "toasts": {
         "modifySettings": "Nastavenia boli zmenené.",
@@ -2300,7 +2426,8 @@
         "originalUserPassIncorrect": "Aktuálne používateľské meno alebo heslo je nesprávne",
         "userPassMustBeNotEmpty": "Nové používateľské meno aj heslo sú prázdne",
         "getOutboundTrafficError": "Nepodarilo sa načítať spotrebu",
-        "resetOutboundTrafficError": "Nepodarilo sa vynulovať spotrebu výstupov"
+        "resetOutboundTrafficError": "Nepodarilo sa vynulovať spotrebu výstupov",
+        "geofileDownloading": "Nastavenia boli zmenené. Xray ich použije po stiahnutí geo databázy, ktorú používajú."
       },
       "smtpSettings": "Nastavenia SMTP",
       "smtpEnable": "Zapnúť e-mailové upozornenia",
@@ -2404,7 +2531,11 @@
           "json_incapable_protocol": "Protokol nemá JSON outbound, preto nemôže byť členom",
           "no_members": "Žiadny použiteľný člen: balancer je vynechaný z JSON odberu",
           "inbound_without_clients": "Inbound nemá žiadnych klientov, preto sa nedostane do žiadneho odberu",
-          "hosts_excluded_from_json": "Všetky povolené hosty tohto inboundu sú vylúčené z formátu JSON"
+          "hosts_excluded_from_json": "Všetky povolené hosty tohto inboundu sú vylúčené z formátu JSON",
+          "invalid_observatory_destination": "Uložená URL sondy je neplatná, preto sa ignoruje a použije sa hodnota panela",
+          "invalid_observatory_interval": "Uložený interval kontroly je neplatný, preto sa ignoruje a použije sa hodnota panela",
+          "invalid_observatory_sampling": "Uložené vzorkovanie je neplatné, preto sa ignoruje a použije sa hodnota panela",
+          "invalid_observatory_timing": "Uložený interval a vzorkovanie sondy spolu prekračujú rozsah časovača klienta, preto sa obe prepísania časovania ignorujú a použijú sa hodnoty panela alebo vstavané"
         },
         "weights": "Váhy členov",
         "weightsHelp": "Iba pre LeastLoad: nižšia váha znamená častejší výber. Bez zadanej hodnoty má člen váhu 1.",
@@ -2440,7 +2571,12 @@
           "httpMethod": "Metóda HTTP",
           "httpMethodDesc": "Metóda požiadaviek pri meraní.",
           "note": "Vyvažovanie leastPing/leastLoad vždy obsahuje burst observatory. Tento prepínač umožní vlastné parametre merania. Vypnutý použije vstavané hodnoty. Zmeny sa použijú po reštarte panelu."
-        }
+        },
+        "observatoryOverride": "Prepísať nastavenia sondy",
+        "observatoryOverrideHelp": "Iba pre Najnižšiu odozvu / Najnižšiu záťaž: nahradí pre tento balancer celopanelové parametre sondy (karta Kontrola dostupnosti). Pole nechajte prázdne, ak chcete ponechať hodnotu panela. Zástupný text zobrazuje aktuálne používanú hodnotu.",
+        "errObservatoryDestination": "URL sondy musí byť absolútna http(s) adresa",
+        "errObservatoryInterval": "Interval kontrol musí byť trvanie aspoň 60s, napr. 1m",
+        "errObservatorySampling": "Vzorkovanie musí byť celé číslo od 1 do 1000"
       },
       "subCalendarExpireInclusive": "Zobrazenie konca mesačnej platnosti v odbere",
       "subCalendarExpireInclusiveDesc": "Predvolene vypnuté. Pri obnove v 1. deň mesiaca o polnoci v pásme panelu hlási hlavička odberu ako koniec platnosti poslednú sekundu predchádzajúceho mesiaca. Skutočné ukončenie a obnovovanie sa nemení. Klienti používajú vlastné časové pásmo a môžu odber považovať za neplatný o sekundu skôr.",
@@ -2739,7 +2875,39 @@
       "wechatReportTime": "Plán prehľadov",
       "wechatReportTimeDesc": "Použite výraz cron alebo predvoľbu ako @daily.",
       "wechatEvents": "Upozornenia na udalosti",
-      "wechatEventsDesc": "Vyberte udalosti pre oznámenia a nastavte prahy upozornení."
+      "wechatEventsDesc": "Vyberte udalosti pre oznámenia a nastavte prahy upozornení.",
+      "restartPanelAccepted": "Požiadavka na reštart panela bola prijatá.",
+      "eventGroupClient": "Klienti",
+      "eventClientTrafficHigh": "Vysoká prevádzka",
+      "eventClientTrafficRule": "viac ako <mb/> MB za <minutes/> min.",
+      "subHwidManualImportOnPage": "Zobraziť konfigurácie na ručný import pri limite HWID",
+      "subHwidManualImportOnPageDesc": "Pri predplatnom s limitom HWID stránka predplatného naďalej zobrazuje konfigurácie MTProto, WireGuard a AmneziaWG, ktoré Telegram, AmneziaVPN a routery importujú ručne. Ktokoľvek, kto otvorí odkaz na predplatné, ich môže skopírovať: tieto konfigurácie nie sú viazané na zariadenie. Telegram bot posiela klientovi tie isté konfigurácie.",
+      "subHappPresetRussia": "Obísť proxy pre Rusko",
+      "inboundListOrder": "Poradie zoznamu vstupov",
+      "inboundListOrderDesc": "Predvolené poradie zoznamu vstupov v paneli. Platí pre lokálne vstupy aj pre vstupy prevzaté zo všetkých serverov.",
+      "inboundListOrderOptionId": "ID",
+      "inboundListOrderOptionRemark": "Názov",
+      "inboundListOrderOptionPort": "Port",
+      "inboundListOrderOptionProtocol": "Protokol",
+      "inboundListOrderOptionSubSortIndex": "Poradie v predplatnom",
+      "postgresMaintenance": {
+        "title": "PostgreSQL Maintenance",
+        "descriptionText": "The switch sets the desired state; the badge shows verified host readiness. Runs only when public.clients exceeds all bloat thresholds and host safety checks pass, using the server's local timezone.",
+        "setupHint": "To provision and enroll this host, run sudo x-ui -> PostgreSQL Management -> Setup & Enable Automatic Maintenance.",
+        "time": "Maintenance time",
+        "timeDesc": "Daily server-local HH:mm window with a 5 minute grace. Changes apply without restarting the panel.",
+        "status": {
+          "disabled": "Disabled",
+          "ready": "Ready",
+          "not_configured": "Not configured",
+          "unsupported": "Unsupported",
+          "running": "Running",
+          "skipped": "Skipped",
+          "last_run_successful": "Last run successful",
+          "recovery_required": "Recovery required"
+        }
+      },
+      "postgresMaintenanceInvalidTime": "Enter the maintenance time as HH:mm in 24-hour format."
     },
     "xray": {
       "save": "Uložiť",
@@ -2946,7 +3114,16 @@
         "tcpKeepAliveIdleS": "Nečinnosť pred udržiavaním TCP spojenia (s)",
         "masqueWarpDesc": "Pripojiť sa ku Cloudflare WARP cez MASQUE s registrovaným kľúčom ECDSA P-256. Hostiteľ a cesta predvolene používajú koncový bod Cloudflare.",
         "masqueWarpPublicKey": "Verejný kľúč koncového bodu",
-        "masqueWarpAddress": "Adresy tunela"
+        "masqueWarpAddress": "Adresy tunela",
+        "linkImported": "Odkaz bol úspešne importovaný",
+        "linkInvalid": "Neplatný odkaz na zdieľanie",
+        "multiplex": "Multiplex",
+        "multiplexHint": "Prenáša viac spojení v jednom tunelovom spojení. Číta ho xray-core 26.12.22 a novšie; staršie jadrá ho ignorujú.",
+        "maxInnerConns": "Max. vnútorných spojení",
+        "maxInnerConnsHint": "Počet spojení, ktoré jeden tunel nesie naraz. 0 ho vypne pre TCP. UDP používa ten istý fond, kým je limit XUDP 0.",
+        "xudpMaxInnerConns": "Max. vnútorných spojení XUDP",
+        "xudpMaxReuseTimes": "Max. opätovných použití XUDP",
+        "pinnedSha256Invalid": "Každý odtlačok musí byť 64-znakový hexadecimálny SHA-256 (dvojbodky sú povolené), oddelený čiarkami."
       },
       "outbound": {
         "tag": "Značka",
@@ -2966,7 +3143,10 @@
         "server": "Server",
         "city": "Mesto",
         "allCities": "Všetky mestá",
-        "moveToTop": "Presunúť na začiatok"
+        "moveToTop": "Presunúť na začiatok",
+        "bulkDelete": "Odstrániť vybrané",
+        "bulkDeleteTitle": "Odstrániť {count} odchádzajúcich pripojení?",
+        "bulkDeleteStale": "Zoznam odchádzajúcich pripojení sa zmenil. Skontrolujte výber a potvrďte znova."
       },
       "outboundSub": {
         "manage": "Odbery konfigurácií",
@@ -3026,7 +3206,15 @@
         "outboundUpdated": "Výstup PIA bol aktualizovaný",
         "addedServers": "Pridané servery",
         "alreadyAdded": "Tento server už je v zozname výstupov. Na obnovenie jeho kľúča použite {reset}.",
-        "provisionFailed": "Nepodarilo sa vytvoriť výstup PIA. Skúste to znova."
+        "provisionFailed": "Nepodarilo sa vytvoriť výstup PIA. Skúste to znova.",
+        "renewalNotice": "Správcovské tokeny PIA vypršia po 24 hodinách. Prihlásenie predvolene uloží iba token; pre automatické obnovovanie zaškrtnite možnosť nižšie (vyžaduje NODE_TOKEN_ENCRYPTION) na uloženie šifrovaného hesla, ktoré môžete kedykoľvek vymazať bez odhlásenia.",
+        "enableAutoRenew": "Zapamätať heslo (šifrované) pre automatické obnovenie tokenu",
+        "automaticRenewal": "Automatické obnovenie",
+        "renewalEnabled": "Zapnuté (šifrované prihlasovacie údaje)",
+        "renewalDisabled": "Vypnuté (pre zapnutie sa prihláste znova so zaškrtnutým automatickým obnovením)",
+        "renewalUnavailable": "Nedostupné (zapnite NODE_TOKEN_ENCRYPTION na serveri)",
+        "disableRenewal": "Vypnúť automatické obnovenie",
+        "clearSavedCredentials": "Vymazať uložené prihlasovacie údaje PIA"
       },
       "tabBalancerSettings": "Nastavenia vyvažovania",
       "tabObservatory": "Kontrola dostupnosti",
@@ -3170,7 +3358,11 @@
           "routeThroughXray": "routeThroughXray nemá implementáciu v režime jadra; tunel by zostal bez výstupnej cesty"
         },
         "kernelMode": "Režim jadra",
-        "kernelModeHint": "Spustí tento inbound na module jadra AmneziaWG namiesto vstavaného zásobníka v používateľskom priestore. Zvyčajne je rýchlejší, najmä na linkách s vysokou latenciou, ale smerovanie Xray, sniffing, IPv6 a presmerovanie portov sa na jeho peery neuplatňujú. Vyžaduje modul jadra AmneziaWG a amneziawg-tools na serveri."
+        "kernelModeHint": "Spustí tento inbound na module jadra AmneziaWG namiesto vstavaného zásobníka v používateľskom priestore. Zvyčajne je rýchlejší, najmä na linkách s vysokou latenciou, ale smerovanie Xray, sniffing, IPv6 a presmerovanie portov sa na jeho peery neuplatňujú. Vyžaduje modul jadra AmneziaWG a amneziawg-tools na serveri.",
+        "clientVersion": "Verzia AmneziaWG u klientov",
+        "clientVersionHint": "Vyberte najnovšiu verziu, ktorú podporujú všetci klienti. Výberom verzie sa vygenerujú nové parametre.",
+        "regenerateConfirmTitle": "Vygenerovať nové parametre maskovania?",
+        "regenerateConfirmContent": "Po uložení musí každý existujúci klient znova importovať svoju konfiguráciu, aby sa pripojil."
       },
       "tuic": {
         "congestionControl": "Riadenie zahltenia",
@@ -3345,6 +3537,47 @@
       },
       "tabs": {
         "xrayOutbounds": "Xray outbounds"
+      },
+      "openvpnImport": {
+        "wireguardProfileDetected": "Vyzerá to ako konfigurácia WireGuard. Vyberte WireGuard ako odchádzajúci protokol.",
+        "menu": "OpenVPN",
+        "check": "Skontrolovať profil",
+        "valid": "Profil overený",
+        "invalid": "Overenie profilu zlyhalo",
+        "inspected": "Čitateľné direktívy boli skontrolované.",
+        "incomplete": "Kontrolu direktív sa nepodarilo dokončiť.",
+        "truncated": "Správa zobrazí najviac 256 direktív.",
+        "requestFailed": "Profil sa nepodarilo skontrolovať.",
+        "line": "Riadok {count}",
+        "review": "Skontrolujte túto direktívu alebo požadované vložené údaje v exporte poskytovateľa.",
+        "ignored": "Ignorovaná pomôcka. Tunel túto možnosť nepoužije.",
+        "credentials": "Zadajte samostatné meno používateľa a heslo OpenVPN.",
+        "replace": "Nahradiť profil OpenVPN a jeho prihlasovacie údaje?",
+        "rejected": "Odmietnuté",
+        "policyDisabled": "Blokované pravidlami",
+        "serverName": "Názov certifikátu servera (voliteľné)",
+        "serverNameHint": "Potrebné iba vtedy, keď profil používa priamu IP adresu bez verify-x509-name alebo IP SAN.",
+        "invalidServerName": "Zadajte platný názov certifikátu servera bez medzier a riadiacich znakov."
+      },
+      "openvpnInput": "Vstup profilu",
+      "openvpnPaste": "Vložiť profil",
+      "openvpnUpload": "Importovať súbor .ovpn",
+      "openvpnChooseFile": "Vyberte alebo presuňte súbor .ovpn",
+      "openvpnProfile": "Profil OpenVPN",
+      "openvpnInvalidProfile": "Neplatný profil. Použite neprázdny súbor .ovpn v UTF-8 do 128 KiB.",
+      "openvpnInvalidCredentials": "Zadajte oba platné prihlasovacie údaje alebo vymažte obe polia.",
+      "openvpnDisabled": "Zakázané",
+      "openvpnNotApplied": "Nepoužité",
+      "openvpnConnecting": "Pripája sa",
+      "openvpnConnected": "Pripojené",
+      "openvpnReconnecting": "Opätovné pripájanie",
+      "openvpnError": "Chyba tunela",
+      "openvpnReconnect": "Znovu pripojiť OpenVPN",
+      "masterRouting": {
+        "title": "Pravidlá z hlavného panela",
+        "desc": "Hlavný panel poslal tieto pravidlá. Bežia po pravidle štatistík a pred ostatnými pravidlami nižšie.",
+        "removeConfirm": "Odstrániť tieto pravidlá? Hlavný panel, ktorý má tento panel stále vybraný, ich o pár minút pošle znova.",
+        "removed": "Pravidlá hlavného panela odstránené"
       }
     },
     "sponsors": {
@@ -3690,7 +3923,7 @@
           "sha256Invalid": "A SHA-256 checksum is 64 hexadecimal characters."
         }
       },
-"mrtt": {
+      "mrtt": {
         "toasts": {
           "uploaded": "MRTT binary uploaded",
           "downloaded": "MRTT binary downloaded",
@@ -3963,7 +4196,9 @@
       "guideAndroid": "🤖 <b>Android</b>\n1. Z Google Play si nainštalujte <b>v2rayNG</b> alebo <b>Hiddify</b>.\n2. Otvorte v tomto bote stránku s odkazmi na predplatné a skopírujte URL svojho predplatného.\n3. V aplikácii ťuknite na <b>+</b> → <b>Import from clipboard</b>.\n4. Aktualizujte predplatné, vyberte server a pripojte sa.",
       "guideWindows": "🪟 <b>Windows</b>\n1. Nainštalujte si <b>Hiddify</b> alebo <b>v2rayN</b>.\n2. Otvorte v tomto bote stránku s odkazmi na predplatné a skopírujte URL svojho predplatného.\n3. V aplikácii pridajte predplatné a vložte URL.\n4. Aktualizujte predplatné, vyberte server a pripojte sa.",
       "guideMacos": "💻 <b>macOS</b>\n1. Nainštalujte si <b>Hiddify</b> alebo <b>V2Box</b>.\n2. Otvorte v tomto bote stránku s odkazmi na predplatné a skopírujte URL svojho predplatného.\n3. V aplikácii pridajte predplatné a vložte URL.\n4. Aktualizujte predplatné, vyberte server a pripojte sa.",
-      "guideLinux": "🐧 <b>Linux</b>\n1. Nainštalujte si <b>Hiddify</b> (AppImage) alebo <b>Nekoray</b>.\n2. Otvorte v tomto bote stránku s odkazmi na predplatné a skopírujte URL svojho predplatného.\n3. V aplikácii pridajte predplatné a vložte URL.\n4. Aktualizujte predplatné, vyberte server a pripojte sa."
+      "guideLinux": "🐧 <b>Linux</b>\n1. Nainštalujte si <b>Hiddify</b> (AppImage) alebo <b>Nekoray</b>.\n2. Otvorte v tomto bote stránku s odkazmi na predplatné a skopírujte URL svojho predplatného.\n3. V aplikácii pridajte predplatné a vložte URL.\n4. Aktualizujte predplatné, vyberte server a pripojte sa.",
+      "clientTrafficHigh": "Prevádzka klienta prekročila {{ .Limit }} MB za {{ .Minutes }} min.",
+      "clientTrafficMore": "…a ďalších {{ .Count }}"
     },
     "buttons": {
       "closeKeyboard": "❌ Zavrieť klávesnicu",
@@ -4197,7 +4432,6 @@
     "settings": "Nastavenia"
   },
   "disable": "Disable",
-  "qrTooLarge": "QR too large for display — use download or copy",
   "wechat": {
     "test": {
       "title": "Test oznámení WeChat z 3x-ui",
@@ -4211,5 +4445,12 @@
       "trafficQuotaUnset": "Limit nie je nastavený"
     }
   },
-  "port": "Port"
+  "port": "Port",
+  "qrTooLong": "Príliš dlhé na zobrazenie ako QR kód. Skopírujte ho alebo stiahnite súbor.",
+  "panelNoResponse": "Panel neodpovedal. Skontrolujte pripojenie a skúste to znova.",
+  "unsavedChanges": {
+    "title": "Neuložené zmeny",
+    "discardMessage": "Máte neuložené zmeny. Opustiť túto stránku a zahodiť ich?",
+    "leave": "Opustiť"
+  }
 }

@@ -820,6 +820,20 @@ function firstParam(params: URLSearchParams, ...keys: string[]): string | null {
   return null;
 }
 
+export function parseMasqueLink(link: string): Raw | null {
+  const url = parseUrlLink(link, 'masque');
+  if (!url) return null;
+  const port = url.port ? Number(url.port) : 443;
+  return {
+    protocol: 'masque',
+    settings: {
+      address: url.hostname,
+      port,
+      id: url.username ? decodeURIComponent(url.username) : '',
+    },
+  };
+}
+
 export function parseWireguardLink(link: string): Raw | null {
   const url = parseUrlLink(link, 'wireguard') ?? parseUrlLink(link, 'wg');
   if (!url) return null;
@@ -1036,6 +1050,7 @@ export async function parseXrayOutboundLink(link: string): Promise<Raw | null> {
     parseShadowsocksLink(trimmed) ??
     parseHysteria2Link(trimmed) ??
     parseWireguardLink(trimmed) ??
+    parseMasqueLink(trimmed) ??
     (await parseAmneziaVPNLink(trimmed));
   if (outbound) dropHostLocalKeys(outbound);
   return outbound;
@@ -1100,7 +1115,6 @@ export const OPAQUE_LINK_SCHEMES = [
   'shadowtls',
   'snell',
   'ssh',
-  'masque',
   'sstp',
   'brook',
   'gost',

@@ -44,6 +44,11 @@ func TestCopyAllModels_IncludesAwgAndSidecarOutbounds(t *testing.T) {
 	if err != nil {
 		t.Fatalf("open src: %v", err)
 	}
+	t.Cleanup(func() {
+		if sqlDB, dbErr := src.DB(); dbErr == nil {
+			_ = sqlDB.Close()
+		}
+	})
 	for _, m := range allModels() {
 		if err := src.AutoMigrate(m); err != nil {
 			t.Fatalf("automigrate %T: %v", m, err)
@@ -60,6 +65,11 @@ func TestCopyAllModels_IncludesAwgAndSidecarOutbounds(t *testing.T) {
 	if err != nil {
 		t.Fatalf("open dst: %v", err)
 	}
+	t.Cleanup(func() {
+		if sqlDB, dbErr := dst.DB(); dbErr == nil {
+			_ = sqlDB.Close()
+		}
+	})
 	if err := copyAllModels(src, dst); err != nil {
 		t.Fatalf("copyAllModels: %v", err)
 	}

@@ -78,10 +78,10 @@ describe('hostLinksClosed', () => {
 
   it('closes any protocol whose hosts are all excluded from raw', () => {
     const hosts = [hostRecord({ excludeFromSubTypes: ['raw'] })];
-    expect(hostLinksClosed(7, hosts)).toBe(true);
+    expect(hostLinksClosed(wireguard, 7, hosts)).toBe(true);
     // the open case must keep producing the host endpoints it did before
     const open = [hostRecord({})];
-    expect(hostLinksClosed(7, open)).toBe(false);
+    expect(hostLinksClosed(wireguard, 7, open)).toBe(false);
     expect(withHostEndpoints(wireguard, 7, open, '', PANEL).streamSettings).toMatchObject({
       externalProxy: [{ dest: 'edge.example.com', port: 443 }],
     });
@@ -102,7 +102,7 @@ describe('hostLinksClosed', () => {
         alpn: ['h2', 'http/1.1'],
       }),
     ];
-    expect(hostLinksClosed(7, hosts)).toBe(false);
+    expect(hostLinksClosed(vless, 7, hosts)).toBe(false);
     expect(withHostEndpoints(vless, 7, hosts, '', PANEL).streamSettings).toMatchObject({
       externalProxy: [
         {
@@ -118,7 +118,13 @@ describe('hostLinksClosed', () => {
   });
 
   it('closes vless links when every host excludes the raw format', () => {
+    const vless = InboundSchema.parse({
+      port: 8080,
+      protocol: 'vless',
+      settings: { clients: [] },
+      streamSettings: { security: 'none', network: 'xhttp', xhttpSettings: { path: '/p' } },
+    });
     const hosts = [hostRecord({ excludeFromSubTypes: ['raw'] })];
-    expect(hostLinksClosed(7, hosts)).toBe(true);
+    expect(hostLinksClosed(vless, 7, hosts)).toBe(true);
   });
 });

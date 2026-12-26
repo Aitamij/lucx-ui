@@ -7,10 +7,12 @@
 package service
 
 import (
+	"context"
 	"testing"
 
 	"github.com/mhsanaei/3x-ui/v3/internal/database"
 	"github.com/mhsanaei/3x-ui/v3/internal/database/model"
+	"github.com/mhsanaei/3x-ui/v3/internal/web/inbounddetails"
 )
 
 func countClientRecordsByEmail(t *testing.T, email string) int64 {
@@ -106,5 +108,43 @@ func TestRenameClientOnShareOnlyInbound(t *testing.T) {
 				t.Fatalf("inbound clients after rename = %+v %v", clients, err)
 			}
 		})
+	}
+}
+
+func TestShareOnlyBulkEnableAndBadge(t *testing.T) {
+	setupBulkDB(t)
+	svc, inboundSvc := &ClientService{}, &InboundService{}
+	share := mkInbound(t, 57101, model.Qwdtt, `{"remark":"share"}`)
+	xrayInbound := mkInbound(t, 57102, model.VLESS, `{"clients":[]}`)
+	seed := model.Client{Email: "mixed@test", ID: "0d1b6f8e-3c2a-4f61-9a43-5b7f0c2e9d11", Enable: true}
+	if _, err := svc.Create(inboundSvc, &ClientCreatePayload{Client: seed, InboundIds: []int{share.Id, xrayInbound.Id}}); err != nil {
+		t.Fatal(err)
+	}
+	for _, enable := range []bool{false, true} {
+		result, _, err := svc.BulkSetEnable(inboundSvc, []string{seed.Email}, enable)
+		if err != nil || result.Changed != 1 || len(result.Skipped) != 0 {
+			t.Fatalf("bulk enable = %v, error = %v", result, err)
+		}
+		if rec := lookupClientRecord(t, seed.Email); rec.Enable != enable {
+			t.Fatalf("record enable = %v", rec.Enable)
+		}
+		if peer := inboundClientByEmail(t, xrayInbound.Id, seed.Email); peer.Enable != enable {
+			t.Fatalf("VLESS enable = %v", peer.Enable)
+		}
+		category := inbounddetails.Disabled
+		if enable {
+			category = inbounddetails.Active
+		}
+		page, err := inboundSvc.GetInboundBadgeClients(context.Background(), share.UserId, share.Id, inbounddetails.Query{Category: category, Page: 1, PageSize: 10})
+		if err != nil || len(page.Items) != 1 || page.Items[0].Email != seed.Email {
+			t.Fatalf("badge page = %+v, error = %v", page, err)
+		}
+	}
+	result, _, err := svc.BulkDelete(inboundSvc, []string{seed.Email}, false)
+	if err != nil || countInboundLinks(t) != 0 || countClientRecordsByEmail(t, seed.Email) != 0 {
+		t.Fatalf("bulk delete = %+v, error = %v", result, err)
+	}
+	if got := mustInboundSettings(t, inboundSvc, share.Id); got != `{"remark":"share"}` {
+		t.Fatalf("share settings changed: %s", got)
 	}
 }

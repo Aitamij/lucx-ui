@@ -98,6 +98,11 @@ func TestSanitizeGeodataAssets(t *testing.T) {
 		t.Fatalf("kept %v, want geoip_GA.dat", file)
 	}
 
+	custom := []byte(`{"assets":[{"url":"https://example.com/custom.dat","file":"geoip_IR.dat"}]}`)
+	if string(SanitizeGeodataAssets(custom, bin)) != string(custom) {
+		t.Fatal("explicit asset disappeared before upstream geodata preparation")
+	}
+
 	same := SanitizeGeodataAssets(out, bin)
 	if string(same) != string(out) {
 		t.Fatal("idempotent rewrite")

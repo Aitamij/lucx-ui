@@ -17,7 +17,6 @@ describe('outbound link parser & Xray link import guard (#35)', () => {
     for (const opaqueLink of [
       'amneziawg://priv@example.com:51820?publickey=pub',
       'hysteria://example.com:443?auth=secret',
-      'masque://example.com:443?token=abc',
       'naive+https://user:pass@example.com:443#nv',
       'mieru://user:pass@example.com:8443',
       'throne://add/abc123',
@@ -26,6 +25,8 @@ describe('outbound link parser & Xray link import guard (#35)', () => {
       // External-link validation still accepts opaque schemes via parseOutboundLink.
       await expect(parseOutboundLink(opaqueLink)).resolves.not.toBeNull();
     }
+    const masque = await parseXrayOutboundLink('masque://example.com:443?token=abc');
+    expect(masque?.protocol).toBe('masque');
 
     const vless = await parseXrayOutboundLink('vless://uuid@example.com:443?security=none#vl');
     expect(vless?.protocol).toBe('vless');

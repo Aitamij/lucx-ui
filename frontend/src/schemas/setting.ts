@@ -13,6 +13,9 @@ export type SubProfileMode = z.infer<typeof SubProfileModeSchema>;
 export const SubHostSortModeSchema = z.enum(['inbound-first', 'hosts-first']);
 export type SubHostSortMode = z.infer<typeof SubHostSortModeSchema>;
 
+export const InboundListOrderSchema = z.enum(['id', 'remark', 'port', 'protocol', 'subSortIndex']);
+export type InboundListOrder = z.infer<typeof InboundListOrderSchema>;
+
 export const WechatModeSchema = z.enum(['wecom', 'webhook']);
 export type WechatMode = z.infer<typeof WechatModeSchema>;
 
@@ -46,7 +49,9 @@ export const AllSettingFieldsSchema = z
     subShowIdentityOnAllLinks: z.boolean().optional(),
     subInfoNodeEnable: z.boolean().optional(),
     subHwidRejectWithConfig: z.boolean().optional(),
+    subHwidManualImportOnPage: z.boolean().optional(),
     subHostSortMode: SubHostSortModeSchema.optional(),
+    inboundListOrder: InboundListOrderSchema.optional(),
     subCalendarExpireInclusive: z.boolean().optional(),
     subExpiredTemplate: z.string().optional(),
     subTrafficDepletedTemplate: z.string().optional(),
@@ -61,6 +66,8 @@ export const AllSettingFieldsSchema = z
     tgCpu: z.number().int().min(0).max(100).optional(),
     outboundDownThreshold: z.number().int().min(1).max(100).optional(),
     nodeDownThreshold: z.number().int().min(1).max(100).optional(),
+    clientTrafficAlertMB: z.number().int().min(0).max(104857600).optional(),
+    clientTrafficAlertMinutes: z.number().int().min(0).max(1440).optional(),
     tgLang: z.string().optional(),
     twoFactorEnable: z.boolean().optional(),
     twoFactorToken: z.string().optional(),
@@ -96,6 +103,11 @@ export const AllSettingFieldsSchema = z
     restartXrayOnClientDisable: z.boolean().optional(),
     restartXrayOnClientDepleted: z.boolean().optional(),
     nodeTrafficFetchTimeout: z.number().int().min(1).max(30).optional(),
+    postgresAutoMaintenanceEnabled: z.boolean().optional(),
+    postgresAutoMaintenanceTime: z
+      .string()
+      .regex(/^([01]\d|2[0-3]):[0-5]\d$/, 'pages.settings.postgresMaintenanceInvalidTime')
+      .optional(),
     mcpEnable: z.boolean().optional(),
     subCertFile: z.string().optional(),
     subKeyFile: z.string().optional(),
@@ -246,6 +258,18 @@ export type AllSettingInput = z.infer<typeof AllSettingSchema>;
 export const AllSettingResponseSchema = AllSettingFieldsSchema.extend({
   subJsonUserAgentRegex: z.string().optional(),
   subClashUserAgentRegex: z.string().optional(),
+  postgresAutoMaintenanceStatus: z
+    .enum([
+      'disabled',
+      'ready',
+      'not_configured',
+      'unsupported',
+      'running',
+      'skipped',
+      'last_run_successful',
+      'recovery_required',
+    ])
+    .optional(),
 });
 
 export const FactoryDefaultsSchema = z.record(z.string(), z.string());

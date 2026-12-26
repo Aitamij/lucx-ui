@@ -177,7 +177,6 @@
       "cancel": "Cancelar"
     },
     "login": {
-      "hello": "Olá",
       "title": "Bem-vindo",
       "loginAgain": "Sua sessão expirou, faça login novamente",
       "toasts": {
@@ -356,7 +355,11 @@
       "awgRestart": "Restart AWG",
       "awgRestartPopover": "AWG interfaces restarted",
       "logLines": "Número de linhas",
-      "timeRange": "Intervalo de tempo"
+      "timeRange": "Intervalo de tempo",
+      "devChannelWarning": "As builds de desenvolvimento acompanham cada commit na main e não são versões estáveis — não há downgrade automático.",
+      "currentCommit": "Commit atual",
+      "latestCommit": "Último commit",
+      "speedUnit": "Unidade de velocidade"
     },
     "inbounds": {
       "totalDownUp": "Total Enviado/Recebido",
@@ -400,7 +403,7 @@
       "bulkDeleteConfirmTitle": "Excluir {count} inbounds?",
       "bulkDeleteConfirmContent": "Isto remove os inbounds selecionados e todos os seus clientes. Não é possível desfazer.",
       "cloneConfirmTitle": "Clonar o inbound \"{remark}\"?",
-      "cloneConfirmContent": "Cria uma cópia com uma nova porta e lista de clientes vazia.",
+      "cloneConfirmContent": "Cria uma cópia desativada com uma nova porta e lista de clientes vazia. As credenciais do protocolo aplicáveis e os Short IDs do Reality são gerados novamente; as configurações de transporte compartilhadas podem ser mantidas.",
       "delAllClients": "Excluir todos os clientes",
       "delAllClientsConfirmTitle": "Excluir todos os {count} clientes de \"{remark}\"?",
       "delAllClientsConfirmContent": "Remove todos os clientes deste inbound e descarta seus registros de tráfego. O inbound em si é mantido. Esta ação não pode ser desfeita.",
@@ -527,7 +530,6 @@
         "inboundClientAddSuccess": "Cliente(s) de entrada adicionado(s)",
         "inboundClientDeleteSuccess": "Cliente de entrada excluído",
         "inboundClientUpdateSuccess": "Cliente de entrada atualizado",
-        "savedNodeOfflineWillSync": "Salvo localmente. Um nó de apoio está offline ou desativado — a alteração será sincronizada assim que reconectar.",
         "resetAllClientTrafficSuccess": "Todo o tráfego do cliente foi reiniciado",
         "resetAllTrafficSuccess": "Todo o tráfego foi reiniciado",
         "resetInboundClientTrafficSuccess": "O tráfego foi reiniciado",
@@ -543,7 +545,8 @@
         "invalidClientField": "Cliente {client}: campo {field} — {reason}",
         "invalidField": "{field} — {reason}",
         "invalidCertificate": "Certificado TLS {index}: {reason}",
-        "moreIssues": "{message}  (+{count} mais)"
+        "moreIssues": "{message}  (+{count} mais)",
+        "savedNodeApplyPending": "Salvo localmente. A aplicação da alteração em um ou mais nós está pendente."
       },
       "form": {
         "echSockopt": "Sockopt ECH",
@@ -911,7 +914,7 @@
         "awgAddress": "Endereço do túnel do servidor",
         "awgAddressHint": "IP/CIDR do túnel do servidor, ex.: 10.8.0.1/24. Os clientes recebem endereços desta sub-rede.",
         "awgSubnetConflict": "Esta subrede se sobrepõe a outro inbound AWG — os clientes deste inbound não terão tráfego (conflito de kernel route).",
-        "awgSubnetConflictHint": "A subrede {{subnet}} já está em uso. Altere o Address para uma /24 não sobreposta (ex. 10.8.1.1/24).",
+        "awgSubnetConflictHint": "A subrede {subnet} já está em uso. Altere o Address para uma /24 não sobreposta (ex. 10.8.1.1/24).",
         "awgRouteThroughXrayNoReexport": "Server-only: clients keep the same .conf (keys/IP). No re-download needed — just Save.",
         "awgP2P": "Client-to-client (P2P)",
         "awgP2PHint": "Clients of this inbound can reach each other by tunnel IP. Does not change issued .conf.",
@@ -1281,7 +1284,16 @@
           }
         },
         "pluginsTitle": "Sidecar plugins",
-        "pluginsDesc": "Install user-supplied sidecar plugins. Plugins run as separate processes with private data and log directories; panel API and bot integrations are not available in this MVP."
+        "pluginsDesc": "Install user-supplied sidecar plugins. Plugins run as separate processes with private data and log directories; panel API and bot integrations are not available in this MVP.",
+        "h2MaxFrameSize": "Tamanho máx. do quadro HTTP/2",
+        "h2MaxFrameSizeHelp": "Maior quadro HTTP/2 que o servidor aceita, em bytes (16384–16777215). Muitos clientes reservam para ele até 512 KiB por fluxo de envio, por isso 16384 reduz o uso de memória deles, principalmente no iOS. Quadros menores acrescentam alguma sobrecarga nos envios. Requer Xray 26.10.31 ou mais recente. Não tem efeito com HTTP/3 nem atrás de um proxy reverso ou CDN.",
+        "h2MaxFrameSizeInvalid": "Digite um número inteiro de 16384 a 16777215 ou deixe o campo vazio.",
+        "realityMlkemNote": "O Xray-core v26.9.8+ rejeita handshakes REALITY de clientes que não enviam uma key share X25519MLKEM768, com \"REALITY: processed invalid connection\" no log. Atualize esses clientes ou, em uma configuração Mihomo/Clash escrita à mão, defina support-x25519mlkem768: true em reality-opts.",
+        "pathRegenerateHint": "Gerar novamente um caminho existente quebrará os links de clientes já distribuídos e as regras do proxy reverso.",
+        "shadowsocksRealityTcpOnly": "Shadowsocks REALITY exige que a rede do Shadowsocks seja somente TCP. UDP nativo não é protegido pelo REALITY.",
+        "shadowsocksRealityJsonOnly": "Shadowsocks REALITY é distribuído apenas pela assinatura JSON do Xray. Exportações ss://, QR, Clash/Mihomo e outras URIs omitem este inbound em vez de rebaixá-lo.",
+        "tunGuid": "GUID do adaptador",
+        "tunGuidTooltip": "Somente Windows: o GUID com que um novo adaptador Wintun é criado. Um adaptador que já tenha este nome é reutilizado com o próprio GUID. Vazio: o GUID é derivado do nome."
       },
       "info": {
         "mode": "Modo",
@@ -1298,7 +1310,14 @@
         "noKernelTun": "TUN sem kernel",
         "keepAlive": "Keep alive",
         "peerNumber": "Peer {n}",
-        "peerNumberConfig": "Config Peer {n}"
+        "peerNumberConfig": "Config Peer {n}",
+        "clientAllowedIPs": "AllowedIPs do cliente",
+        "clientAllowedIPsHint": "Rotas que o cliente envia pelo túnel, gravadas em AllowedIPs das configurações baixadas e dos códigos QR. IPs ou CIDRs separados por vírgula; vazio = todo o tráfego (0.0.0.0/0, ::/0).",
+        "exportAllPeers": "Exportar todos os pares",
+        "proxyEndpoint": "Endereço e porta do proxy",
+        "showCredentials": "Mostrar credenciais",
+        "hideCredentials": "Ocultar credenciais",
+        "remoteDnsHint": "Em clientes compatíveis, use socks5h:// para que o proxy resolva os nomes de domínio e aplique as regras de roteamento por domínio."
       },
       "sniffingDestOverride": "Substituição de destino",
       "advancedTitle": "Configurações avançadas",
@@ -1354,7 +1373,48 @@
           "switchFailed": "Não foi possível trocar: o destino falhou na verificação ou no teste REALITY real",
           "switched": "Trocado para {target}"
         }
-      }
+      },
+      "move": {
+        "reservationExpired": "O painel foi reiniciado após a reserva da migração. Cancele a reserva e gere uma nova prévia antes de iniciar.",
+        "safeAbort": "Cancelar transferência com segurança",
+        "aborting": "Cancelamento pendente. Tente novamente para liberar as reservas; não exclua manualmente a cópia temporária.",
+        "title": "Mover para outro nó",
+        "destination": "Destino",
+        "master": "Principal",
+        "source": "Origem",
+        "endpoint": "Mudança de endereço",
+        "policy": "A entrada é desativada na origem e permanece desativada no destino. Revise as configurações antes de ativá-la manualmente. O consumo durante a transferência pode ser ignorado.",
+        "preview": "Prévia da transferência",
+        "reserve": "Reservar transferência",
+        "start": "Iniciar transferência",
+        "recover": "Verificar recuperação",
+        "progress": "Progresso da transferência",
+        "cleanup": "Limpando a origem.",
+        "recovery": "A transferência aguarda a verificação dos nós.",
+        "completed": "Movida para {name}. Revise portas, túneis e rotas antes de ativá-la.",
+        "cancelled": "Transferência cancelada.",
+        "enroll": "Autorizar transferências em {name}",
+        "new": "Nova transferência",
+        "unavailable": "Não foi possível transferir. Verifique a conexão e as permissões dos nós.",
+        "invalid": "Solicitação inválida ou entrada incompatível.",
+        "conflict": "A entrada ou suas dependências conflitam com o destino.",
+        "changed": "A entrada mudou ou já está sendo movida."
+      },
+      "detachSelectAll": "Selecionar todos os clientes vinculados",
+      "detachNodePending": "O nó sincronizará estas alterações.",
+      "resetSortOrder": "Redefinir ordenação para o padrão do painel",
+      "changeIdLabel": "ID do Inbound (tag)",
+      "changeIdDesc": "Apenas informativo: verifica somente referências do modelo local do painel para o ID atual (tags de nós remotos não são verificadas). O salvamento usa o editor normal e não bloqueia nesta prévia.",
+      "changeIdRenameWarning": "Alterar um ID de inbound não é atômico: o tráfego ativo pode ser interrompido, a contabilização de tráfego do inbound pode ser afetada, um ID ocupado pode ser substituído por um ID gerado automaticamente ao salvar e a reescrita de referências de roteamento/loopback pode falhar. Tags de nós remotos não são verificadas; evite renomear durante tráfego ativo.",
+      "changeIdValid": "O novo ID parece disponível neste painel.",
+      "changeIdUnchanged": "O ID não foi alterado.",
+      "changeIdAuto": "Deixe em branco para gerar um ID automaticamente ao salvar.",
+      "changeIdInvalid": "O novo ID pode não ser utilizável: {reason}.",
+      "changeIdRoutingRefs": "{count} regra(s) de roteamento local(is) referenciam este ID atualmente.",
+      "changeIdLoopbackRefs": "{count} saída(s) loopback local(is) referenciam este ID atualmente.",
+      "changeIdReasonTooLong": "excede {max} bytes UTF-8",
+      "changeIdReasonInUse": "já está em uso por outro inbound ou pelo modelo do Xray",
+      "changeIdCheckFailed": "Não foi possível verificar o novo ID: {reason}"
     },
     "clients": {
       "tabBasics": "Básico",
@@ -1464,7 +1524,6 @@
       "groupPlaceholder": "ex.: customer-a",
       "comment": "Comentário",
       "traffic": "Tráfego",
-      "speed": "Velocidade",
       "devices": "Devices",
       "connectedNow": "Connected now",
       "offline": "Offline",
@@ -1475,7 +1534,6 @@
       "client": "Cliente",
       "enabled": "Habilitado",
       "remaining": "Restante",
-      "duration": "Duração",
       "attachedInbounds": "Inbounds associados",
       "selectInbound": "Selecione um ou mais inbounds",
       "selectAllInbounds": "Selecionar tudo",
@@ -1500,8 +1558,8 @@
       "resetAllTrafficsContent": "Os contadores de envio/recebimento de cada cliente vão a zero. Cota e expiração não são afetadas. Não é possível desfazer.",
       "deleteConfirmTitle": "Excluir o cliente {email}?",
       "deleteConfirmContent": "Isto remove o cliente de cada inbound associado e descarta o registro de tráfego. Não é possível desfazer.",
-      "disableConfirmTitle": "Disable {{email}}?",
-      "disableConfirmContent": "The client will lose access on all inbounds until you enable them again.",
+      "disableConfirmTitle": "Desativar {email}?",
+      "disableConfirmContent": "O cliente perderá o acesso a todas as entradas até ser ativado novamente.",
       "adjustSelected": "Ajustar ({count})",
       "subLinksSelected": "Links sub ({count})",
       "addToGroupTitle": "Adicionar {count} cliente(s) a um grupo",
@@ -1687,7 +1745,15 @@
       "fieldLimitHwid": "Limite de HWID",
       "fieldAdTag": "Tag de anúncio",
       "fieldGroup": "Grupo",
-      "changes": "Alterações"
+      "changes": "Alterações",
+      "actionsAndEnabled": "Ações e ativo",
+      "resetColumnWidths": "Redefinir largura das colunas",
+      "resizeColumn": "Redimensionar coluna {column}",
+      "statusAndSpeed": "Status e velocidade",
+      "expires": "Expira",
+      "subLinksUnavailable": "Não foi possível verificar {count} dos clientes selecionados. Os links deles foram omitidos.",
+      "infoLimits": "Limites",
+      "infoIdentifiers": "Identificadores"
     },
     "groups": {
       "name": "Nome",
@@ -1732,7 +1798,9 @@
       "hostRules": "Host rules",
       "hostRulesHint": "Select the host rules every client in this group should receive. These replace the inbound's default host pool for members; other clients are unaffected.",
       "hostRulesPlaceholder": "Select host rules",
-      "hostRulesSaved": "Host rules updated for {name}."
+      "hostRulesSaved": "Host rules updated for {name}.",
+      "selectAllMatching": "Selecionar todos os clientes correspondentes",
+      "selectionLimit": "Limite as seleções ou exclusões a {count}."
     },
     "nodes": {
       "restartXray": "Reiniciar Xray",
@@ -1758,7 +1826,7 @@
       "apiToken": "Token API",
       "apiTokenPlaceholder": "Token da página de Configurações do painel remoto",
       "apiTokenHint": "O painel remoto exibe o token da API em Autenticação → Token da API.",
-      "apiTokenKeepHint": "Deixe em branco para manter o token atual",
+      "apiTokenKeepHint": "O token atual será mantido se você não informar um novo.",
       "allowPrivateAddress": "Permitir endereço privado",
       "allowPrivateAddressHint": "Ativar apenas para nós em uma rede privada ou VPN.",
       "outboundTag": "Outbound de conexão",
@@ -1772,7 +1840,7 @@
       "inboundTagsHint": "A seleção é comparada pela tag do inbound. Uma seleção vazia não importa nenhum.",
       "inboundTagsPlaceholder": "Carregue e selecione inbounds",
       "loadInbounds": "Carregar inbounds do nó",
-      "inboundsLoaded": "{{count}} inbounds carregados",
+      "inboundsLoaded": "{count} inbounds carregados",
       "inboundsLoadFailed": "Falha ao carregar inbounds",
       "enable": "Ativado",
       "status": "Status",
@@ -1854,7 +1922,53 @@
       "pinnedCertPlaceholder": "SHA-256 em base64 ou hex",
       "fetchPin": "Obter",
       "pinFetched": "Certificado atual do nó obtido",
-      "pinFetchFailed": "Não foi possível obter o certificado"
+      "pinFetchFailed": "Não foi possível obter o certificado",
+      "configSyncPending": "Sincronização da configuração pendente",
+      "configSyncPaused": "Sincronização da configuração em pausa",
+      "configState": {
+        "title": "Configuração",
+        "masterSyncClear": "Sem sincronização pendente do painel principal",
+        "xrayReport": "Relato do Xray",
+        "masterSyncClearTip": "Não há configuração aguardando sincronização do painel principal.",
+        "pendingTip": "Configuração pendente de sincronização.",
+        "disabledTip": "Nó desativado.",
+        "offlineTip": "Nó offline.",
+        "subNodeTip": "Subnó somente leitura.",
+        "noStateTip": "Estado do Xray não informado.",
+        "noSyncStateTip": "O estado da sincronização não foi informado."
+      },
+      "apiTokenReplace": "Substituir token da API",
+      "onlineStale": "Última contagem online conhecida",
+      "onlineUnavailable": "Contagem online indisponível",
+      "onlineIncomplete": "A contagem online da frota está incompleta",
+      "fleet": {
+        "allStatuses": "Todos os estados",
+        "open": "Abrir",
+        "logicalCores": "{cores} vCPU",
+        "load": "Carga",
+        "loadWindow": "Carga do sistema em 1, 5 e 15 minutos",
+        "history": "Histórico",
+        "node": "Nó",
+        "searchNodes": "Pesquisar nós…",
+        "connectionDetails": "Detalhes da conexão"
+      },
+      "routing": {
+        "title": "Roteamento compartilhado",
+        "intro": "Estas regras são executadas em cada nó selecionado, logo após a regra de estatísticas e antes das regras do próprio nó. Uma regra não pode usar uma tag de entrada, e a saída dela deve existir em cada nó.",
+        "nodes": "Nós que executam estas regras",
+        "noRules": "Sem regras. Os nós selecionados executam apenas as próprias regras.",
+        "tooMany": "No máximo 200 regras.",
+        "saved": "Roteamento compartilhado salvo",
+        "unsupported": "O painel deste nó é antigo demais. Atualize-o.",
+        "forbidden": "O token de API do nó não pode gerenciar o roteamento. Use um token de Administrador ou Administrador de nó.",
+        "refused": "Roteamento recusado",
+        "state": {
+          "synced": "Sincronizado",
+          "pending": "Pendente",
+          "removing": "Removendo",
+          "failed": "Recusado"
+        }
+      }
     },
     "settings": {
       "defaultTag": "Padrão",
@@ -1914,13 +2028,13 @@
       "telegramBotEnable": "Ativar Bot do Telegram",
       "telegramBotEnableDesc": "Ativa o bot do Telegram.",
       "telegramToken": "Token do Telegram",
-      "telegramTokenDesc": "O token do bot do Telegram obtido de '{'@'}BotFather'.",
+      "telegramTokenDesc": "O token do bot do Telegram obtido de '@BotFather'.",
       "telegramProxy": "Proxy SOCKS",
       "telegramProxyDesc": "Ativa o proxy SOCKS5 para conectar ao Telegram. (ajuste as configurações conforme o guia)",
       "telegramAPIServer": "Servidor API do Telegram",
       "telegramAPIServerDesc": "O servidor API do Telegram a ser usado. Deixe em branco para usar o servidor padrão.",
       "telegramChatId": "ID de Chat do Administrador",
-      "telegramChatIdDesc": "O(s) ID(s) de Chat do Administrador no Telegram. (separado por vírgulas)(obtenha aqui {'@'}userinfobot) ou (use o comando '/id' no bot). Para publicar em um tópico de fórum, acrescente ':topicId', ex.: -1001234567890:42",
+      "telegramChatIdDesc": "O(s) ID(s) de Chat do Administrador no Telegram. (separado por vírgulas)(obtenha aqui @userinfobot) ou (use o comando '/id' no bot). Para publicar em um tópico de fórum, acrescente ':topicId', ex.: -1001234567890:42",
       "telegramNotifyTime": "Hora da Notificação",
       "telegramNotifyTimeDesc": "Com que frequência o bot do Telegram envia relatórios periódicos. Escolha um intervalo predefinido ou selecione Personalizado para inserir uma expressão crontab.",
       "notifyTime": {
@@ -2108,7 +2222,7 @@
         "applyTo": "Aplicar a",
         "addNoise": "+ Ruído",
         "concurrency": "Concorrência",
-        "concurrencyHint": "Fluxos por conexão. O xray-core 26.11.9 e posteriores elevam para 128 qualquer valor de 0 a 128; núcleos mais antigos usam o número como está (0 significa 8). -1 desativa o mux TCP.",
+        "concurrencyHint": "Fluxos por conexão; 0 significa 8 e -1 desativa o mux TCP. Clientes com xray-core 26.11.9 elevam para 128 qualquer valor de 0 a 128; a partir do 26.12.22 só as saídas VLESS e VMess usam mux.",
         "xudpConcurrency": "Concorrência xudp",
         "xudpUdp443": "xudp UDP 443"
       },
@@ -2161,11 +2275,14 @@
         "apiTokenScopeNodeSync": "Sincronização de nó",
         "apiTokenScopeNodeSyncDesc": "Sincroniza configuração do nó, entradas, clientes, tráfego e estado do Xray. Não pode atualizar o software do painel.",
         "apiTokenScopeNodeAdmin": "Administrador de nó",
-        "apiTokenScopeNodeAdminDesc": "Inclui as permissões de sincronização do nó e também pode iniciar atualizações do software do painel.",
+        "apiTokenScopeNodeAdminDesc": "Inclui as permissões de sincronização do nó e também pode iniciar atualizações do software do painel. Com ele, um painel mestre também pode enviar regras de roteamento para este painel.",
         "apiTokenEmpty": "Nenhum token ainda — crie um para autenticar bots ou painéis remotos.",
         "apiTokenDeleteWarning": "Qualquer cliente usando este token deixará de se autenticar imediatamente.",
         "apiTokenCreatedTitle": "Token criado",
-        "apiTokenCreatedNotice": "Copie este token agora. Por segurança, ele não é armazenado de forma legível e não será exibido novamente."
+        "apiTokenCreatedNotice": "Copie este token agora. Por segurança, ele não é armazenado de forma legível e não será exibido novamente.",
+        "mcpEndpoint": "Endpoint MCP",
+        "mcpEndpointDesc": "Adicione este endereço ao seu cliente MCP e envie um token de Administrador no cabeçalho abaixo. Tokens restritos são recusados.",
+        "apiTokenHint": "Os tokens de API permitem que scripts, painéis remotos e agentes MCP acessem a API deste painel. Cada token é exibido apenas uma vez, ao ser criado."
       },
       "toasts": {
         "modifySettings": "Os parâmetros foram alterados.",
@@ -2175,7 +2292,8 @@
         "originalUserPassIncorrect": "O nome de usuário ou senha atual é inválido",
         "userPassMustBeNotEmpty": "O novo nome de usuário e senha não podem estar vazios",
         "getOutboundTrafficError": "Erro ao obter tráfego de saída",
-        "resetOutboundTrafficError": "Erro ao redefinir tráfego de saída"
+        "resetOutboundTrafficError": "Erro ao redefinir tráfego de saída",
+        "geofileDownloading": "Os parâmetros foram alterados. O Xray os aplica assim que o banco de dados geo que eles usam for baixado."
       },
       "smtpSettings": "Configurações SMTP",
       "smtpEnable": "Ativar notificações por e-mail",
@@ -2283,7 +2401,11 @@
           "json_incapable_protocol": "O protocolo não tem outbound JSON, então não pode ser membro",
           "no_members": "Nenhum membro utilizável: o balanceador é omitido da assinatura JSON",
           "inbound_without_clients": "O inbound não tem clientes, então não chega a nenhuma assinatura",
-          "hosts_excluded_from_json": "Todos os hosts habilitados deste inbound estão excluídos do formato JSON"
+          "hosts_excluded_from_json": "Todos os hosts habilitados deste inbound estão excluídos do formato JSON",
+          "invalid_observatory_destination": "A URL de sondagem armazenada é inválida, por isso é ignorada e o valor do painel é usado",
+          "invalid_observatory_interval": "O intervalo de sondagem armazenado é inválido, por isso é ignorado e o valor do painel é usado",
+          "invalid_observatory_sampling": "O valor de amostragem armazenado é inválido, por isso é ignorado e o valor do painel é usado",
+          "invalid_observatory_timing": "O intervalo e a amostragem de sondagem armazenados juntos excedem o intervalo do temporizador do cliente, portanto as sobrescritas de tempo são ignoradas e os valores do painel ou internos são usados"
         },
         "weights": "Pesos dos membros",
         "weightsHelp": "Apenas para LeastLoad: peso menor é escolhido com mais frequência; membros sem valor têm peso 1.",
@@ -2319,7 +2441,12 @@
           "httpMethod": "Método HTTP",
           "httpMethodDesc": "Método usado nas requisições de probe.",
           "note": "Balanceadores leastPing/leastLoad sempre carregam um burstObservatory. Esta opção personaliza seus parâmetros de probe — desligue-a para usar os padrões integrados. As alterações se aplicam após reiniciar o painel."
-        }
+        },
+        "observatoryOverride": "Substituir configurações de probe",
+        "observatoryOverrideHelp": "Apenas para Menor ping / Menor carga: substitui os parâmetros de probe globais do painel (aba Observatório) para este balanceador. Deixe um campo vazio para manter o valor do painel. O espaço reservado mostra o valor em uso.",
+        "errObservatoryDestination": "A URL de probe deve ser uma URL http(s) absoluta",
+        "errObservatoryInterval": "O intervalo de probe deve ser uma duração de pelo menos 60s, ex.: 1m",
+        "errObservatorySampling": "A amostragem deve ser um número inteiro de 1 a 1000"
       },
       "subCalendarExpireInclusive": "Month-end subscription expiry display",
       "subCalendarExpireInclusiveDesc": "Default off. For clients renewing on day 1 with a midnight cutoff in the panel timezone, report the previous month's last second in subscription expiry headers. Actual cutoff and renewals are unchanged. Clients use their own timezone and may consider the subscription expired one second early.",
@@ -2618,7 +2745,39 @@
       "wechatReportTime": "Agendamento do relatório",
       "wechatReportTimeDesc": "Use uma expressão cron ou uma opção como @daily.",
       "wechatEvents": "Alertas de eventos",
-      "wechatEventsDesc": "Escolha os eventos que enviam notificações e os limites de alerta."
+      "wechatEventsDesc": "Escolha os eventos que enviam notificações e os limites de alerta.",
+      "restartPanelAccepted": "A solicitação de reinicialização do painel foi aceita.",
+      "eventGroupClient": "Clientes",
+      "eventClientTrafficHigh": "Tráfego alto",
+      "eventClientTrafficRule": "mais de <mb/> MB em <minutes/> minutos",
+      "subHwidManualImportOnPage": "Mostrar configurações de importação manual com limite de HWID",
+      "subHwidManualImportOnPageDesc": "Em uma assinatura com limite de HWID, a página da assinatura continua mostrando as configurações MTProto, WireGuard e AmneziaWG que o Telegram, o AmneziaVPN e os roteadores importam manualmente. Qualquer pessoa que abrir o link da assinatura poderá copiá-las: essas configurações não ficam vinculadas a um dispositivo. O bot do Telegram envia ao cliente as mesmas configurações.",
+      "subHappPresetRussia": "Rússia (desvio)",
+      "inboundListOrder": "Ordem da lista de entradas",
+      "inboundListOrderDesc": "Ordem padrão da lista de entradas no painel. Vale para as entradas locais e para as adotadas de todos os nós.",
+      "inboundListOrderOptionId": "ID",
+      "inboundListOrderOptionRemark": "Observação",
+      "inboundListOrderOptionPort": "Porta",
+      "inboundListOrderOptionProtocol": "Protocolo",
+      "inboundListOrderOptionSubSortIndex": "Ordem da assinatura",
+      "postgresMaintenance": {
+        "title": "PostgreSQL Maintenance",
+        "descriptionText": "The switch sets the desired state; the badge shows verified host readiness. Runs only when public.clients exceeds all bloat thresholds and host safety checks pass, using the server's local timezone.",
+        "setupHint": "To provision and enroll this host, run sudo x-ui -> PostgreSQL Management -> Setup & Enable Automatic Maintenance.",
+        "time": "Maintenance time",
+        "timeDesc": "Daily server-local HH:mm window with a 5 minute grace. Changes apply without restarting the panel.",
+        "status": {
+          "disabled": "Disabled",
+          "ready": "Ready",
+          "not_configured": "Not configured",
+          "unsupported": "Unsupported",
+          "running": "Running",
+          "skipped": "Skipped",
+          "last_run_successful": "Last run successful",
+          "recovery_required": "Recovery required"
+        }
+      },
+      "postgresMaintenanceInvalidTime": "Enter the maintenance time as HH:mm in 24-hour format."
     },
     "xray": {
       "importRules": "Importar regras",
@@ -2825,7 +2984,16 @@
         "tcpKeepAliveIdleS": "TCP keep-alive idle (s)",
         "masqueWarpDesc": "Conecta ao Cloudflare WARP via MASQUE com uma chave ECDSA P-256 registrada; host e path usam por padrão o endpoint da Cloudflare.",
         "masqueWarpPublicKey": "Chave pública do endpoint",
-        "masqueWarpAddress": "Endereços do túnel"
+        "masqueWarpAddress": "Endereços do túnel",
+        "linkImported": "Link importado com sucesso",
+        "linkInvalid": "Link de compartilhamento inválido",
+        "multiplex": "Multiplex",
+        "multiplexHint": "Transporta várias conexões dentro de uma única conexão do túnel. É lido pelo xray-core 26.12.22 e posteriores; núcleos mais antigos o ignoram.",
+        "maxInnerConns": "Máx. de conexões internas",
+        "maxInnerConnsHint": "Conexões que um túnel leva ao mesmo tempo. 0 desativa para TCP. O UDP usa este mesmo grupo enquanto o limite de XUDP for 0.",
+        "xudpMaxInnerConns": "Máx. de conexões internas XUDP",
+        "xudpMaxReuseTimes": "Máx. de reutilizações XUDP",
+        "pinnedSha256Invalid": "Cada pin deve ser um SHA-256 hexadecimal de 64 caracteres (dois-pontos permitidos), separado por vírgulas."
       },
       "outbound": {
         "tag": "Tag",
@@ -2845,7 +3013,10 @@
         "server": "Servidor",
         "city": "Cidade",
         "allCities": "Todas as Cidades",
-        "moveToTop": "Mover para o topo"
+        "moveToTop": "Mover para o topo",
+        "bulkDelete": "Excluir selecionados",
+        "bulkDeleteTitle": "Excluir {count} saídas?",
+        "bulkDeleteStale": "A lista de saídas mudou. Revise a seleção e confirme novamente."
       },
       "outboundSub": {
         "manage": "Assinaturas",
@@ -2905,7 +3076,15 @@
         "outboundUpdated": "Saída PIA atualizada",
         "addedServers": "Servidores adicionados",
         "alreadyAdded": "Este servidor já está na lista de saídas. Use {reset} para renovar a chave.",
-        "provisionFailed": "Não foi possível criar a saída PIA. Tente novamente."
+        "provisionFailed": "Não foi possível criar a saída PIA. Tente novamente.",
+        "renewalNotice": "Os tokens de gerenciamento da PIA expiram em 24 horas. Por padrão, o login salva apenas o token; marque a renovação automática abaixo (requer NODE_TOKEN_ENCRYPTION) para salvar a senha criptografada, que pode ser apagada a qualquer momento sem sair.",
+        "enableAutoRenew": "Lembrar senha (criptografada) para renovação automática do token",
+        "automaticRenewal": "Renovação automática",
+        "renewalEnabled": "Ativada (credenciais criptografadas)",
+        "renewalDisabled": "Desativada (entre novamente com a renovação automática marcada para ativar)",
+        "renewalUnavailable": "Indisponível (ative NODE_TOKEN_ENCRYPTION no servidor)",
+        "disableRenewal": "Desativar renovação automática",
+        "clearSavedCredentials": "Limpar credenciais salvas da PIA"
       },
       "tabBalancerSettings": "Configurações do balanceador",
       "tabObservatory": "Observatório",
@@ -3049,7 +3228,11 @@
           "routeThroughXray": "routeThroughXray não tem implementação no modo kernel; deixaria o túnel sem rota de saída"
         },
         "kernelMode": "Modo kernel",
-        "kernelModeHint": "Executa este inbound no módulo de kernel do AmneziaWG em vez da pilha embutida em espaço de usuário. Geralmente mais rápido, principalmente em links de alta latência, mas o roteamento do Xray, o sniffing, IPv6 e o encaminhamento de portas não se aplicam aos seus peers. Requer o módulo de kernel do AmneziaWG e o amneziawg-tools no host."
+        "kernelModeHint": "Executa este inbound no módulo de kernel do AmneziaWG em vez da pilha embutida em espaço de usuário. Geralmente mais rápido, principalmente em links de alta latência, mas o roteamento do Xray, o sniffing, IPv6 e o encaminhamento de portas não se aplicam aos seus peers. Requer o módulo de kernel do AmneziaWG e o amneziawg-tools no host.",
+        "clientVersion": "Versão do AmneziaWG dos clientes",
+        "clientVersionHint": "Escolha a versão mais recente que todos os clientes suportam. Escolher uma versão gera novos parâmetros.",
+        "regenerateConfirmTitle": "Gerar novos parâmetros de ofuscação?",
+        "regenerateConfirmContent": "Depois de salvar, cada cliente existente precisará importar a configuração novamente para se conectar."
       },
       "tuic": {
         "congestionControl": "Controle de congestionamento",
@@ -3224,7 +3407,48 @@
       },
       "routingScript": "Script de roteamento",
       "routingScriptDesc": "Caminho para um arquivo .lua que define HandleRoute, absoluto ou relativo à pasta bin do Xray. O script passa a escolher cada rota e o Xray ignora todas as regras de roteamento, inclusive a regra api do painel: envie o inbound api para o outbound api ou as estatísticas de tráfego e as alterações de clientes ao vivo param. O Xray não inicia se o arquivo estiver ausente ou for inválido.",
-      "routingScriptActive": "Há um script de roteamento definido em {section}, então o Xray ignora estas regras."
+      "routingScriptActive": "Há um script de roteamento definido em {section}, então o Xray ignora estas regras.",
+      "openvpnImport": {
+        "wireguardProfileDetected": "Esta parece ser uma configuração do WireGuard. Use WireGuard como protocolo de saída.",
+        "menu": "OpenVPN",
+        "check": "Verificar perfil",
+        "valid": "Perfil validado",
+        "invalid": "Falha na validação do perfil",
+        "inspected": "As diretivas legíveis foram inspecionadas.",
+        "incomplete": "A inspeção das diretivas não pôde ser concluída.",
+        "truncated": "O relatório exibe até 256 diretivas.",
+        "requestFailed": "Não foi possível verificar o perfil.",
+        "line": "Linha {count}",
+        "review": "Revise esta diretiva ou os dados embutidos exigidos na exportação do provedor.",
+        "ignored": "Opção informativa ignorada. O túnel não a aplica.",
+        "credentials": "Informe o usuário e a senha separados do OpenVPN.",
+        "replace": "Substituir este perfil OpenVPN e suas credenciais?",
+        "rejected": "Rejeitada",
+        "policyDisabled": "Bloqueada pela política",
+        "serverName": "Nome do certificado do servidor (opcional)",
+        "serverNameHint": "Necessário apenas quando o perfil usa um IP direto sem verify-x509-name ou IP SAN.",
+        "invalidServerName": "Informe um nome de certificado de servidor válido sem espaços ou caracteres de controle."
+      },
+      "openvpnInput": "Entrada de perfil",
+      "openvpnPaste": "Colar perfil",
+      "openvpnUpload": "Importar arquivo .ovpn",
+      "openvpnChooseFile": "Escolha ou arraste um arquivo .ovpn",
+      "openvpnProfile": "Perfil OpenVPN",
+      "openvpnInvalidProfile": "Perfil inválido. Use um arquivo .ovpn UTF-8 não vazio de até 128 KiB.",
+      "openvpnInvalidCredentials": "Informe as duas credenciais válidas ou limpe ambos os campos.",
+      "openvpnDisabled": "Desativado",
+      "openvpnNotApplied": "Não aplicado",
+      "openvpnConnecting": "Conectando",
+      "openvpnConnected": "Conectado",
+      "openvpnReconnecting": "Reconectando",
+      "openvpnError": "Erro no túnel",
+      "openvpnReconnect": "Reconectar OpenVPN",
+      "masterRouting": {
+        "title": "Regras de um painel mestre",
+        "desc": "Um painel mestre enviou estas regras. Elas são executadas depois da regra de estatísticas e antes das demais regras abaixo.",
+        "removeConfirm": "Remover estas regras? Um mestre que ainda selecione este painel as enviará de novo em alguns minutos.",
+        "removed": "Regras do mestre removidas"
+      }
     },
     "hosts": {
       "addHost": "Adicionar Host",
@@ -3293,7 +3517,8 @@
         "allowInsecure": "Ignorar a verificação do certificado TLS (allowInsecure / skip-cert-verify).",
         "vlessRoute": "Um único valor de rota VLESS (0-65535) embutido no UUID, ex.: 443. Deixe em branco para nenhum.",
         "mihomoX25519": "Somente Mihomo: usa um handshake REALITY com X25519 simples, sem ML-KEM (support-x25519mlkem768: false). Para servidores com Xray-core anterior à 26.9.8, que não exigem ML-KEM.",
-        "remark": "Um rótulo simples para este host. Insira {{HOST}} no modelo de observação para incluí-lo nos nomes de configuração."
+        "remark": "Um rótulo simples para este host. Insira {{HOST}} no modelo de observação para incluí-lo nos nomes de configuração.",
+        "pinFetchUnavailable": "A busca automática requer um único destino TCP/TLS sem ambiguidade e observa o certificado folha apresentado sem verificar a identidade em todos os caminhos de cliente/CDN. A entrada manual continua habilitada."
       },
       "remarkVars": {
         "title": "Variáveis de Modelo",
@@ -3345,16 +3570,24 @@
         "badTag": "Tag inválida",
         "badVlessRoute": "Insira um único número entre 0 e 65535"
       },
-      "dragToReorder": "Arraste para reordenar {name}"
+      "dragToReorder": "Arraste para reordenar {name}",
+      "addressActions": {
+        "edit": "Editar {address}",
+        "copy": "Copiar {address}",
+        "single": "Insira um único endereço.",
+        "duplicate": "Este endereço já está na lista."
+      },
+      "dialerProxyPlaceholder": "Insira a tag do outbound no cliente",
+      "dialerProxyHint": "Insira a tag exata do outbound na configuração final do cliente. O painel não cria nem valida esse outbound. Deixe em branco para remover o valor. Formatos de assinatura ou protocolos incompatíveis podem omitir essa opção."
     },
     "sponsors": {
       "title": "Patrocinadores",
-      "intro": "People and projects that support LucX-UI development. Links open in a new tab.",
+      "intro": "Empresas que apoiam o desenvolvimento do 3X-UI. Links patrocinados abrem em uma nova aba.",
       "become": "Seja um patrocinador",
       "tag": "Patrocinador",
       "visit": "Visitar",
       "yourBrand": "Sua marca aqui",
-      "yourBrandText": "Put your name in front of thousands of server admins who open LucX-UI every day."
+      "yourBrandText": "Coloque sua empresa diante de milhares de administradores de servidores que abrem o 3X-UI todos os dias."
     },
     "masking": {
       "title": "443 SNI masking",
@@ -3801,7 +4034,7 @@
           "sha256Invalid": "Uma soma SHA-256 tem 64 caracteres hexadecimais."
         }
       },
-"mrtt": {
+      "mrtt": {
         "toasts": {
           "uploaded": "MRTT binary uploaded",
           "downloaded": "MRTT binary downloaded",
@@ -3963,7 +4196,9 @@
       "guideAndroid": "🤖 <b>Android</b>\n1. Instale <b>v2rayNG</b> ou <b>Hiddify</b> pelo Google Play.\n2. Abra a página de links de assinatura neste bot e copie sua URL.\n3. No app, toque em <b>+</b> → <b>Import from clipboard</b>.\n4. Atualize a assinatura, escolha um servidor e conecte.",
       "guideWindows": "🪟 <b>Windows</b>\n1. Instale <b>Hiddify</b> ou <b>v2rayN</b>.\n2. Abra a página de links de assinatura neste bot e copie sua URL.\n3. No app, adicione uma assinatura e cole a URL.\n4. Atualize a assinatura, escolha um servidor e conecte.",
       "guideMacos": "💻 <b>macOS</b>\n1. Instale <b>Hiddify</b> ou <b>V2Box</b>.\n2. Abra a página de links de assinatura neste bot e copie sua URL.\n3. No app, adicione uma assinatura e cole a URL.\n4. Atualize a assinatura, escolha um servidor e conecte.",
-      "guideLinux": "🐧 <b>Linux</b>\n1. Instale <b>Hiddify</b> (AppImage) ou <b>Nekoray</b>.\n2. Abra a página de links de assinatura neste bot e copie sua URL.\n3. No app, adicione uma assinatura e cole a URL.\n4. Atualize a assinatura, escolha um servidor e conecte."
+      "guideLinux": "🐧 <b>Linux</b>\n1. Instale <b>Hiddify</b> (AppImage) ou <b>Nekoray</b>.\n2. Abra a página de links de assinatura neste bot e copie sua URL.\n3. No app, adicione uma assinatura e cole a URL.\n4. Atualize a assinatura, escolha um servidor e conecte.",
+      "clientTrafficHigh": "Tráfego de cliente acima de {{ .Limit }} MB em {{ .Minutes }} minutos",
+      "clientTrafficMore": "…e mais {{ .Count }}"
     },
     "buttons": {
       "closeKeyboard": "❌ Fechar teclado",
@@ -4197,7 +4432,6 @@
     "settings": "Configurações"
   },
   "disable": "Desativar",
-  "qrTooLarge": "QR muito grande para exibir — use baixar ou copiar",
   "wechat": {
     "test": {
       "title": "Teste de notificação WeChat do 3x-ui",
@@ -4211,5 +4445,12 @@
       "trafficQuotaUnset": "Cota não configurada"
     }
   },
-  "port": "Porta"
+  "port": "Porta",
+  "qrTooLong": "Longo demais para exibir como código QR. Copie ou baixe o arquivo.",
+  "panelNoResponse": "O painel não respondeu. Verifique a conexão e tente novamente.",
+  "unsavedChanges": {
+    "title": "Alterações não salvas",
+    "discardMessage": "Você tem alterações não salvas. Sair desta página e descartá-las?",
+    "leave": "Sair"
+  }
 }

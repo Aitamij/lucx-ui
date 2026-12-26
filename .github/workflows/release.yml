@@ -18,6 +18,7 @@ on:
       - "x-ui.service.debian"
       - "x-ui.service.arch"
       - "x-ui.service.rhel"
+      - "deploy/postgres-maintenance/**"
       - ".github/workflows/release.yml"
   pull_request:
 
@@ -117,6 +118,10 @@ jobs:
           cp x-ui.service.arch x-ui/
           cp x-ui.service.rhel x-ui/
           cp x-ui.sh x-ui/
+          mkdir -p x-ui/deploy/postgres-maintenance x-ui/scripts
+          cp deploy/postgres-maintenance/3x-ui-pg-maintenance.service x-ui/deploy/postgres-maintenance/
+          cp deploy/postgres-maintenance/3x-ui-pg-maintenance.timer x-ui/deploy/postgres-maintenance/
+          cp scripts/install-postgres-maintenance.sh x-ui/scripts/
           mv x-ui/xui-release x-ui/x-ui
           mkdir x-ui/bin
           # LUCX-HOOK: AWG — DKMS install script for the amneziawg kernel module.
@@ -129,7 +134,7 @@ jobs:
           cd x-ui/bin
 
           # Download dependencies
-          Xray_URL="https://github.com/XTLS/Xray-core/releases/download/v26.11.9/"
+          Xray_URL="https://github.com/XTLS/Xray-core/releases/download/v26.12.22/"
           if [ "${{ matrix.platform }}" == "amd64" ]; then
             fetch ${Xray_URL}Xray-linux-64.zip
             unzip Xray-linux-64.zip
@@ -376,7 +381,7 @@ jobs:
           set -euo pipefail
           P="${{ matrix.platform }}"
           tar -tzf "x-ui-linux-${P}.tar.gz" | tee /tmp/list
-          for f in x-ui/x-ui x-ui/x-ui.sh "x-ui/bin/xray-linux-${P}" "x-ui/bin/mtg-linux-${P}" x-ui/bin/install-awg-module.sh x-ui/bin/lucx-acme.sh x-ui/bin/lucx-host-tune.sh x-ui/bin/lucx-pins.txt; do
+          for f in x-ui/x-ui x-ui/x-ui.sh "x-ui/bin/xray-linux-${P}" "x-ui/bin/mtg-linux-${P}" x-ui/bin/install-awg-module.sh x-ui/bin/lucx-acme.sh x-ui/bin/lucx-host-tune.sh x-ui/bin/lucx-pins.txt x-ui/scripts/install-postgres-maintenance.sh x-ui/deploy/postgres-maintenance/3x-ui-pg-maintenance.service x-ui/deploy/postgres-maintenance/3x-ui-pg-maintenance.timer; do
             grep -Fxq "$f" /tmp/list || { echo "missing $f"; exit 1; }
           done
           for c in caddy-naive naive-client olcrtc qwdtt csqtt mrtt openflux mieru mieru-client trusttunnel trusttunnel-client anytls tproxy caddy-layer4 telemt mtproto-zig wgobfs; do
@@ -455,13 +460,13 @@ jobs:
       - name: Install MSYS2
         uses: msys2/setup-msys2@v2
         with:
-          msystem: MINGW64
+          msystem: UCRT64
           update: true
           install: >-
             git
-            mingw-w64-x86_64-gcc
-            mingw-w64-x86_64-sqlite3
-            mingw-w64-x86_64-pkg-config
+            mingw-w64-ucrt-x86_64-gcc
+            mingw-w64-ucrt-x86_64-sqlite3
+            mingw-w64-ucrt-x86_64-pkg-config
 
       - name: Build 3X-UI for Windows (CGO)
         shell: msys2 {0}
@@ -499,17 +504,13 @@ jobs:
           cd x-ui\bin
 
           # Download Xray for Windows
-          $Xray_URL = "https://github.com/XTLS/Xray-core/releases/download/v26.11.9/"
+          $Xray_URL = "https://github.com/XTLS/Xray-core/releases/download/v26.12.22/"
           Invoke-WebRequest @retry -Uri "${Xray_URL}Xray-windows-64.zip" -OutFile "Xray-windows-64.zip"
           Expand-Archive -Path "Xray-windows-64.zip" -DestinationPath .
           Remove-Item "Xray-windows-64.zip"
           Remove-Item geoip.dat, geosite.dat -ErrorAction SilentlyContinue
           Invoke-WebRequest @retry -Uri "https://github.com/Loyalsoldier/v2ray-rules-dat/releases/latest/download/geoip.dat" -OutFile "geoip.dat"
           Invoke-WebRequest @retry -Uri "https://github.com/Loyalsoldier/v2ray-rules-dat/releases/latest/download/geosite.dat" -OutFile "geosite.dat"
-          Invoke-WebRequest @retry -Uri "https://github.com/chocolate4u/Iran-v2ray-rules/releases/latest/download/geoip.dat" -OutFile "geoip_IR.dat"
-          Invoke-WebRequest @retry -Uri "https://github.com/chocolate4u/Iran-v2ray-rules/releases/latest/download/geosite.dat" -OutFile "geosite_IR.dat"
-          Invoke-WebRequest @retry -Uri "https://github.com/runetfreedom/russia-v2ray-rules-dat/releases/latest/download/geoip.dat" -OutFile "geoip_RU.dat"
-          Invoke-WebRequest @retry -Uri "https://github.com/runetfreedom/russia-v2ray-rules-dat/releases/latest/download/geosite.dat" -OutFile "geosite_RU.dat"
           Rename-Item xray.exe xray-windows-amd64.exe
 
           # mtg-multi (MTProto sidecar) publishes a prebuilt Windows binary, so

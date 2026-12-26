@@ -1,8 +1,23 @@
 import { z } from 'zod';
 
-import { parseOutboundLink } from '@/lib/xray/outbound-link-parser';
+import { OPAQUE_LINK_SCHEMES } from '@/lib/xray/outbound-link-parser';
 
-const CLIENT_DIRECTIVE_OR_SOCKS_SCHEMES = new Set([
+// The schemes link.ParseLink dispatches on. Only the scheme is checked while typing: the
+// server's parser vets the whole link when the client is saved.
+export const SHARE_LINK_SCHEMES = [
+  'vmess',
+  'vless',
+  'trojan',
+  'ss',
+  'hysteria2',
+  'hy2',
+  'wireguard',
+  'wg',
+  'masque',
+  'vpn',
+] as const;
+
+const CLIENT_DIRECTIVE_OR_SOCKS_SCHEMES = [
   'happ',
   'incy',
   'throne',
@@ -13,25 +28,24 @@ const CLIENT_DIRECTIVE_OR_SOCKS_SCHEMES = new Set([
   'socks4a',
   'socks5',
   'socks5h',
-]);
+] as const;
 
-function isClientDirectiveOrSocksLink(value: string): boolean {
-  const sep = value.indexOf('://');
-  if (sep <= 0) return false;
-  const scheme = value.slice(0, sep).toLowerCase();
-  return CLIENT_DIRECTIVE_OR_SOCKS_SCHEMES.has(scheme) && value.slice(sep + 3).trim() !== '';
+function hasShareScheme(value: string, scheme: string): boolean {
+  return (
+    value.toLowerCase().startsWith(`${scheme}://`) && value.slice(scheme.length + 3).trim() !== ''
+  );
 }
 
-// Async since vpn:// keys are inflated through a stream: parse these schemas with the
-// *Async methods; a synchronous parse throws rather than passing every link.
 export const ExternalShareLinkValueSchema = z
   .string()
   .trim()
   .refine(
-    async (value) =>
+    (value) =>
       value === '' ||
-      isClientDirectiveOrSocksLink(value) ||
-      (await parseOutboundLink(value)) !== null,
+      SHARE_LINK_SCHEMES.some((scheme) => value.startsWith(`${scheme}://`)) ||
+      OPAQUE_LINK_SCHEMES.some((scheme) => hasShareScheme(value, scheme)) ||
+      CLIENT_DIRECTIVE_OR_SOCKS_SCHEMES.some((scheme) => hasShareScheme(value, scheme)) ||
+      (value.startsWith('throne://add/') && value.slice('throne://add/'.length).trim() !== ''),
     'pages.clients.externalLinkInvalid',
   );
 export const ExternalSubscriptionValueSchema = z
@@ -56,19 +70,25 @@ export const ExternalLinkInputSchema = z
     expiryTime: z.number().int().min(0),
     namePrefix: z.string(),
   })
-  .superRefine(async (row, ctx) => {
+  .superRefine((row, ctx) => {
     const schema =
       row.kind === 'subscription' ? ExternalSubscriptionValueSchema : ExternalShareLinkValueSchema;
-    const result = await schema.safeParseAsync(row.value);
+    const result = schema.safeParse(row.value);
     if (!result.success)
-      ctx.addIssue({ code: 'custom', path: ['value'], message: result.error.issues[0].message });
+      ctx.addIssue({
+        code: 'custom',
+        path: ['value'],
+        message: result.error.issues[0].message,
+      });
   });
 
 export const ExternalLinkFormSchema = ExternalLinkInputSchema.safeExtend({
   lastFetchAt: z.number(),
   lastFetchError: z.string(),
 });
-export const ExternalLinksFormSchema = z.object({ externalLinks: z.array(ExternalLinkFormSchema) });
+export const ExternalLinksFormSchema = z.object({
+  externalLinks: z.array(ExternalLinkFormSchema),
+});
 export const ExternalLinksAppendSchema = z.object({
   externalLinks: z
     .array(ExternalLinkInputSchema)

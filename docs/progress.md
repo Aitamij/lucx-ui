@@ -1,5 +1,23 @@
 # LucX-UI - Progress
 
+## lucx.432 - 3x-ui v3.13.0 synchronization audit follow-up
+
+The follow-up to fork PR #26 restores client privacy for partial and batched updates,
+share-only membership accounting and scoped detach, sidecar lifecycle and bulk
+runtime dispatch, AWG peer pagination, Hosts and module capability-aware export,
+and server-generated MRTT/MASQUE links. Node pushes carry explicit zero/false
+policy values and preserve replicated identity and delivery fingerprints. ACME
+IP certificate hooks, checksum enforcement, stable panel updates, and release
+packaging were corrected. PostgreSQL automatic maintenance now includes the full
+opt-in upstream prerequisite chain, with the host script and service/timer files
+shipped in GitHub and SourceCraft packages. The upstream legacy geodata/core
+update and subscription stream sanitization fixes were backported with LucX hooks.
+
+Regression coverage includes partial privacy policy writes, batched sidecar
+removals, mixed share-only/VLESS enable and delete, badge membership, virtualized
+routing picker search, and paged AWG ZIP export. OpenAPI and node protobuf artifacts
+were regenerated. Existing client credentials and peer addresses are preserved.
+
 ## lucx.432 - csqtt: panel behind the site (webPath), custom login, port-46002 firewall switch
 
 The CSQTT HTTPS panel stayed bound to :46002 with no way to front it through
@@ -1462,7 +1480,6 @@ Released as `v3.12.0-lucx.385` (release.yml green after two network-flaked retri
 Tests: `go test ./internal/lucx/tunnel/ ./internal/web/service/`.
 
 
-<<<<<<< HEAD
 # lucx.385 — Upstream sync v3.11.0 → v3.12.0 (merge)
 
 **Upstream:** MHSanaei/3x-ui v3.12.0 — 296 commits, ~950 files. Security hardening (nodes, subs, sessions), Xray-core v26.11.9, built-in MCP server (off by default), multi-device WireGuard (#7143), TUIC limits, client-group host rules (#7064), HWID device bans (#7133), XHTTP download endpoint (#7187), WeCom/webhook (#7086), bounded orphan cleanup (#7228), subscription single-query (#7203).
@@ -1504,7 +1521,6 @@ Tests: `go test ./internal/lucx/tunnel/ ./internal/web/service/`.
 - Issue #145 any-scheme links → upstream ParseLink validation (security).
 - useTheme first-visit light → upstream legacy dark-mode contract.
 
-=======
 ## unreleased — several routed Naive inbounds behind one Cover (#237)
 
 Not a lucxVersion bump. The eight files from the #237 patch are unchanged
@@ -1517,7 +1533,6 @@ SOCKS port, a missing bridge, and mixed probe-resistance. One Naive still
 renders a single `forward_proxy` block. A rejected group keeps the Cover
 site and publishes no proxy handlers.
 Tests: `go test ./internal/lucx/tunnel/ ./internal/web/service/`.
->>>>>>> pr-240
 
 ## lucx.384 - fix: дизейбл/экспирация anytls-клиента срезает сессию — юзер-сет в fingerprint (стенд-тест Андрей/28.11)
 

@@ -294,6 +294,37 @@ func TestEffectiveFlow_AwgOnlyFallsBackToRecordFlow(t *testing.T) {
 	}
 }
 
+// Create must keep the intended Vision on the record even when every attached
+// inbound is AWG: those links store an empty flow_override, and settleRecordFlows
+// would otherwise clear clients.flow before the editor reopens.
+func TestCreate_AwgOnlyKeepsIntendedVisionOnRecord(t *testing.T) {
+	setupBulkDB(t)
+	svc := &ClientService{}
+	inboundSvc := &InboundService{}
+	awg := mkInbound(t, 51821, model.AWG, `{"address":"10.90.0.1/24","clients":[]}`)
+
+	const email = "awg-create-vision@example.com"
+	const vision = "xtls-rprx-vision"
+	if _, err := svc.Create(inboundSvc, &ClientCreatePayload{
+		Client:     model.Client{Email: email, Enable: true, Flow: vision},
+		InboundIds: []int{awg.Id},
+	}); err != nil {
+		t.Fatalf("Create: %v", err)
+	}
+
+	rec, err := svc.GetRecordByEmail(nil, email)
+	if err != nil {
+		t.Fatalf("GetRecordByEmail: %v", err)
+	}
+	got, err := svc.EffectiveFlow(nil, rec.Id)
+	if err != nil {
+		t.Fatalf("EffectiveFlow: %v", err)
+	}
+	if got != vision {
+		t.Errorf("EffectiveFlow after AWG-only Create = %q, want %q", got, vision)
+	}
+}
+
 // A client detached from its last inbound has no effective flow left to settle
 // its record to, so the record keeps the flow a later attach falls back on.
 func TestRecordFlow_DetachedFromLastInboundKeepsFlow(t *testing.T) {

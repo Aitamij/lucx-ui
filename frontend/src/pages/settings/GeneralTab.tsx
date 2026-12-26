@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Input, InputNumber, Select, Switch, Tabs } from 'antd';
+import { Input, InputNumber, Select, Switch, Tabs, Tag } from 'antd';
 import {
   ApartmentOutlined,
   BellOutlined,
@@ -12,6 +12,7 @@ import {
 import { selectTagRender } from '@/components/form';
 import type { AllSetting } from '@/models/setting';
 import { isOutboundProtocol } from '@/schemas/primitives';
+import type { InboundListOrder } from '@/schemas/setting';
 import { HttpUtil, LanguageManager } from '@/utils';
 import { onNumber } from '@/utils/onNumber';
 import { DefaultSettingTag, SettingListItem } from '@/components/ui';
@@ -26,6 +27,17 @@ interface ApiMsg<T = unknown> {
   success?: boolean;
   obj?: T;
 }
+
+const maintenanceStatusColors: Record<string, string> = {
+  ready: 'green',
+  last_run_successful: 'green',
+  running: 'blue',
+  skipped: 'orange',
+  recovery_required: 'red',
+  not_configured: 'orange',
+  unsupported: 'default',
+  disabled: 'default',
+};
 
 interface GeneralTabProps {
   allSetting: AllSetting;
@@ -471,9 +483,88 @@ export default function GeneralTab({ allSetting, updateSetting }: GeneralTabProp
                   min={1}
                   max={30}
                   precision={0}
+                  style={{ width: '100%' }}
                   aria-label={t('pages.settings.nodeTrafficFetchTimeout')}
                   value={allSetting.nodeTrafficFetchTimeout}
                   onChange={onNumber((v) => updateSetting({ nodeTrafficFetchTimeout: v }))}
+                />
+              </SettingListItem>
+              <SettingListItem
+                paddings="small"
+                title={t('pages.settings.postgresMaintenance.title')}
+                description={
+                  allSetting.postgresAutoMaintenanceStatus === 'not_configured' ||
+                  (allSetting.postgresAutoMaintenanceEnabled &&
+                    allSetting.postgresAutoMaintenanceStatus === 'disabled')
+                    ? `${t('pages.settings.postgresMaintenance.descriptionText')} ${t('pages.settings.postgresMaintenance.setupHint')}`
+                    : t('pages.settings.postgresMaintenance.descriptionText')
+                }
+                badge={
+                  <Tag
+                    color={
+                      maintenanceStatusColors[allSetting.postgresAutoMaintenanceStatus] || 'default'
+                    }
+                  >
+                    {t(
+                      `pages.settings.postgresMaintenance.status.${allSetting.postgresAutoMaintenanceStatus}`,
+                      {
+                        defaultValue: allSetting.postgresAutoMaintenanceStatus,
+                      },
+                    )}
+                  </Tag>
+                }
+              >
+                <Switch
+                  checked={allSetting.postgresAutoMaintenanceEnabled}
+                  aria-label={t('pages.settings.postgresMaintenance.title')}
+                  onChange={(v) => updateSetting({ postgresAutoMaintenanceEnabled: v })}
+                />
+              </SettingListItem>
+              <SettingListItem
+                paddings="small"
+                title={t('pages.settings.postgresMaintenance.time')}
+                description={t('pages.settings.postgresMaintenance.timeDesc')}
+              >
+                <Input
+                  type="time"
+                  step={60}
+                  value={allSetting.postgresAutoMaintenanceTime}
+                  disabled={!allSetting.postgresAutoMaintenanceEnabled}
+                  aria-label={t('pages.settings.postgresMaintenance.time')}
+                  onChange={(e) => updateSetting({ postgresAutoMaintenanceTime: e.target.value })}
+                />
+              </SettingListItem>
+
+              <SettingListItem
+                paddings="small"
+                title={t('pages.settings.inboundListOrder')}
+                badge={
+                  <DefaultSettingTag
+                    settingKey="inboundListOrder"
+                    value={allSetting.inboundListOrder}
+                  />
+                }
+                description={t('pages.settings.inboundListOrderDesc')}
+              >
+                <Select
+                  style={{ width: '100%' }}
+                  value={allSetting.inboundListOrder || 'id'}
+                  onChange={(v) =>
+                    updateSetting({ inboundListOrder: (v as InboundListOrder) || 'id' })
+                  }
+                  options={[
+                    { value: 'id', label: t('pages.settings.inboundListOrderOptionId') },
+                    { value: 'remark', label: t('pages.settings.inboundListOrderOptionRemark') },
+                    { value: 'port', label: t('pages.settings.inboundListOrderOptionPort') },
+                    {
+                      value: 'protocol',
+                      label: t('pages.settings.inboundListOrderOptionProtocol'),
+                    },
+                    {
+                      value: 'subSortIndex',
+                      label: t('pages.settings.inboundListOrderOptionSubSortIndex'),
+                    },
+                  ]}
                 />
               </SettingListItem>
 

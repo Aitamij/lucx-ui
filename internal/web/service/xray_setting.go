@@ -15,7 +15,9 @@ import (
 
 	"github.com/mhsanaei/3x-ui/v3/internal/amneziawg"
 	"github.com/mhsanaei/3x-ui/v3/internal/database"
+	"github.com/mhsanaei/3x-ui/v3/internal/openvpn"
 	"github.com/mhsanaei/3x-ui/v3/internal/util/common"
+	"github.com/mhsanaei/3x-ui/v3/internal/util/outboundcompat"
 	"github.com/mhsanaei/3x-ui/v3/internal/xray"
 )
 
@@ -61,6 +63,7 @@ func (s *XraySettingService) SaveXraySetting(newXraySettings string) error {
 	// back here. Strip it before validation/storage, otherwise we save
 	// garbage the next read can't recover from without this same call.
 	newXraySettings = UnwrapXrayTemplateConfig(newXraySettings)
+	newXraySettings, _ = outboundcompat.UpgradeTemplate(newXraySettings, outboundcompat.Upgrade)
 	if err := s.CheckXrayConfig(newXraySettings); err != nil {
 		return err
 	}
@@ -98,7 +101,10 @@ func (s *XraySettingService) CheckXrayConfig(XrayTemplateConfig string) error {
 		if err := validateXDriveInbound(inbound.Protocol, string(inbound.Settings), string(inbound.StreamSettings)); err != nil {
 			return common.NewError("xray template inbound \""+inbound.Tag+"\":", err)
 		}
-		if err := validateTunWfpBlockLeak(inbound.Protocol, string(inbound.Settings)); err != nil {
+		if err := validateVlessTestseed(inbound.Protocol, string(inbound.Settings)); err != nil {
+			return common.NewError("xray template inbound \""+inbound.Tag+"\":", err)
+		}
+		if err := validateTunSettings(inbound.Protocol, string(inbound.Settings)); err != nil {
 			return common.NewError("xray template inbound \""+inbound.Tag+"\":", err)
 		}
 	}
@@ -107,11 +113,19 @@ func (s *XraySettingService) CheckXrayConfig(XrayTemplateConfig string) error {
 		if err := json.Unmarshal(xrayConfig.OutboundConfigs, &outbounds); err != nil {
 			return common.NewError("xray template config invalid: outbounds is not an array:", err)
 		}
+		if slices.ContainsFunc(outbounds, openvpn.IsOutbound) {
+			if err := openvpn.ValidateOutbounds(outbounds); err != nil {
+				return err
+			}
+		}
 		coreVersion := "Unknown"
 		if process := currentXrayProcess(); process != nil {
 			coreVersion = process.GetXrayVersion()
 		}
 		for _, outbound := range outbounds {
+			if openvpn.IsOutbound(outbound) {
+				continue
+			}
 			// Panel pseudo-protocol: validated panel-side because the core's
 			// loader would reject it outright.
 			if amneziawg.IsAmneziaWGOutbound(outbound) {
@@ -168,16 +182,65 @@ func checkTemplateLuaScripts(cfg *xray.Config) error {
 	return nil
 }
 
+type xrayGeodataSchedule struct {
+	Cron   *string `json:"cron"`
+	Assets []struct {
+		File string `json:"file"`
+	} `json:"assets"`
+}
+
+func decodeGeodataConfig(raw []byte) (xrayGeodataSchedule, bool) {
+	var geodata xrayGeodataSchedule
+	if len(raw) == 0 || json.Unmarshal(raw, &geodata) != nil {
+		return xrayGeodataSchedule{}, false
+	}
+	return geodata, true
+}
+
+func parseScheduledGeodata(raw []byte) (xrayGeodataSchedule, bool) {
+	geodata, ok := decodeGeodataConfig(raw)
+	if !ok || geodata.Cron == nil || *geodata.Cron == "" {
+		return xrayGeodataSchedule{}, false
+	}
+	return geodata, true
+}
+
+// visitScheduledGeofiles visits asset filenames when a non-empty cron schedule is set.
+func visitScheduledGeofiles(config *xray.Config, visit func(string)) {
+	if config == nil {
+		return
+	}
+	if geodata, ok := parseScheduledGeodata(config.Geodata); ok {
+		for _, asset := range geodata.Assets {
+			if asset.File != "" {
+				visit(asset.File)
+			}
+		}
+	}
+}
+
+// visitUnscheduledGeofiles visits asset filenames when cron is omitted or null.
+// Explicit empty cron ("") fails cron.ParseStandard on every core and is excluded.
+func visitUnscheduledGeofiles(config *xray.Config, visit func(string)) {
+	if config == nil {
+		return
+	}
+	geodata, ok := decodeGeodataConfig(config.Geodata)
+	if !ok || geodata.Cron != nil {
+		return
+	}
+	for _, asset := range geodata.Assets {
+		if asset.File != "" {
+			visit(asset.File)
+		}
+	}
+}
+
 // checkTemplateGeodata applies the checks xray-core 26.10.29 (#7267) runs on a scheduled geodata
 // section only when the core starts, where a refusal stops every inbound.
 func checkTemplateGeodata(raw []byte) error {
-	var geodata struct {
-		Cron   string `json:"cron"`
-		Assets []struct {
-			File string `json:"file"`
-		} `json:"assets"`
-	}
-	if len(raw) == 0 || json.Unmarshal(raw, &geodata) != nil || geodata.Cron == "" {
+	geodata, ok := parseScheduledGeodata(raw)
+	if !ok {
 		return nil
 	}
 	if len(geodata.Assets) > 100 {
@@ -188,7 +251,7 @@ func checkTemplateGeodata(raw []byte) error {
 			return common.NewError(`xray template geodata: file extension must be .dat, not "` + asset.File + `".`)
 		}
 	}
-	schedule, err := cron.ParseStandard(geodata.Cron)
+	schedule, err := cron.ParseStandard(*geodata.Cron)
 	if err != nil {
 		return common.NewError("xray template geodata: invalid geodata cron:", err)
 	}
@@ -221,31 +284,14 @@ func shouldSkipLegacyUnencryptedOutboundRejection(coreVersion string, outbound [
 	return slices.ContainsFunc(legacyPrivateIPPrefixes, func(p netip.Prefix) bool { return p.Contains(addr) })
 }
 
-// unencryptedOutboundServerAddress reads the server address of a vless or trojan outbound in
-// any of the shapes the core loader accepts: flat, vless "vnext" or trojan "servers".
 func unencryptedOutboundServerAddress(outbound []byte) string {
-	type server struct {
-		Address string `json:"address"`
-	}
 	var probe struct {
 		Settings struct {
-			Address string   `json:"address"`
-			Vnext   []server `json:"vnext"`
-			Servers []server `json:"servers"`
+			Address string `json:"address"`
 		} `json:"settings"`
 	}
-	if json.Unmarshal(outbound, &probe) != nil {
-		return ""
-	}
-	switch {
-	case probe.Settings.Address != "":
-		return probe.Settings.Address
-	case len(probe.Settings.Vnext) > 0:
-		return probe.Settings.Vnext[0].Address
-	case len(probe.Settings.Servers) > 0:
-		return probe.Settings.Servers[0].Address
-	}
-	return ""
+	_ = json.Unmarshal(outbound, &probe)
+	return probe.Settings.Address
 }
 
 func compareXrayCoreVersions(a, b string) (int, bool) {
@@ -265,6 +311,19 @@ func compareXrayCoreVersions(a, b string) (int, bool) {
 	return 0, true
 }
 
+const (
+	legacyUnscheduledGeodataMinVersion = "26.6.27"
+	legacyUnscheduledGeodataMaxVersion = "26.10.31"
+)
+
+// xrayCoreRequiresUnscheduledGeodata reports a supported legacy core (>=26.6.27, <26.10.31)
+// whose GeodataAssetConfig.Build stats every asset even when cron is omitted or null.
+func xrayCoreRequiresUnscheduledGeodata(version string) bool {
+	minCmp, okMin := compareXrayCoreVersions(version, legacyUnscheduledGeodataMinVersion)
+	maxCmp, okMax := compareXrayCoreVersions(version, legacyUnscheduledGeodataMaxVersion)
+	return okMin && okMax && minCmp >= 0 && maxCmp < 0
+}
+
 func parseXrayCoreVersionParts(version string) ([3]int, bool) {
 	var result [3]int
 	parts := strings.Split(strings.TrimPrefix(strings.TrimSpace(version), "v"), ".")
@@ -273,7 +332,7 @@ func parseXrayCoreVersionParts(version string) ([3]int, bool) {
 	}
 	for i, part := range parts {
 		n, err := strconv.Atoi(part)
-		if err != nil {
+		if err != nil || n < 0 {
 			return result, false
 		}
 		result[i] = n

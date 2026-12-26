@@ -1,4 +1,6 @@
 import { useMemo, useState } from 'react';
+import { useQuery } from '@tanstack/react-query';
+import { fetchInboundLinks } from '@/api/shareLinks';
 import { useTranslation } from 'react-i18next';
 import { Collapse, Modal } from 'antd';
 import type { CollapseProps } from 'antd';
@@ -8,7 +10,6 @@ import {
   genAllLinks,
   genAmneziaWGPeerConfigs,
   genAmneziaWGPeerLinks,
-  genAwgConfigs,
   genWireguardPeerConfigs,
   genWireguardPeerLinks,
   isPostQuantumLink,
@@ -20,6 +21,7 @@ import { useStatusQuery } from '@/api/queries/useStatusQuery';
 import { withHostEndpoints } from '@/lib/hosts/host-link';
 import type { HostRecord } from '@/schemas/api/host';
 import QrPanel from './QrPanel';
+import { awgPeerOutputs } from '../info/peerLinks';
 import { peerConfFileName } from '../info/helpers';
 import type { SubSettings } from '../useInbounds';
 
@@ -59,8 +61,8 @@ export default function QrCodeModal({
   hosts = EMPTY_HOSTS,
 }: QrCodeModalProps) {
   const { t } = useTranslation();
-  const { status, fetched: statusFetched } = useStatusQuery();
-  const [links, setLinks] = useState<{ remark?: string; link: string }[]>([]);
+  const { status } = useStatusQuery();
+  const [localLinks, setLinks] = useState<{ remark?: string; link: string }[]>([]);
   const [wireguardConfigs, setWireguardConfigs] = useState<string[][]>([]);
   const [wireguardLinks, setWireguardLinks] = useState<string[][]>([]);
   const [amneziawgConfigs, setAmneziawgConfigs] = useState<string[][]>([]);
@@ -80,6 +82,8 @@ export default function QrCodeModal({
     nodeAddress: typeof nodeAddress;
     subSettings: typeof subSettings;
     hosts: typeof hosts;
+    moduleAwg3: boolean;
+    moduleAwg31: boolean;
   } | null>(null);
   if (
     open &&
@@ -89,9 +93,19 @@ export default function QrCodeModal({
       syncedProps.client !== client ||
       syncedProps.nodeAddress !== nodeAddress ||
       syncedProps.subSettings !== subSettings ||
-      syncedProps.hosts !== hosts)
+      syncedProps.hosts !== hosts ||
+      syncedProps.moduleAwg3 !== status.awg.moduleAwg3 ||
+      syncedProps.moduleAwg31 !== status.awg.moduleAwg31)
   ) {
-    setSyncedProps({ dbInbound, client, nodeAddress, subSettings, hosts });
+    setSyncedProps({
+      dbInbound,
+      client,
+      nodeAddress,
+      subSettings,
+      hosts,
+      moduleAwg3: status.awg.moduleAwg3,
+      moduleAwg31: status.awg.moduleAwg31,
+    });
     const fallbackHostname = preferPublicHost(
       window.location.hostname,
       subSettings?.publicHost ?? '',
@@ -153,20 +167,19 @@ export default function QrCodeModal({
       const peerRemark = client?.email
         ? `${dbInbound.remark}-${client.email}`
         : dbInbound.remark || '';
-      setWireguardConfigs([
-        genAwgConfigs({
-          inbound,
-          remark: peerRemark,
-          hostOverride: nodeAddress,
-          fallbackHostname,
-          nodeId: statusFetched ? dbInbound.nodeId : undefined,
-          hostAwgSupport: {
-            moduleAwg3: status.awg.moduleAwg3,
-            moduleAwg31: status.awg.moduleAwg31,
-          },
-        }).split('\r\n'),
-      ]);
-      setWireguardLinks([]);
+      const outputs = awgPeerOutputs({
+        inbound,
+        remark: peerRemark,
+        hostOverride: nodeAddress,
+        fallbackHostname,
+        nodeId: dbInbound.nodeId,
+        hostAwgSupport: {
+          moduleAwg3: status.awg.moduleAwg3,
+          moduleAwg31: status.awg.moduleAwg31,
+        },
+      });
+      setWireguardConfigs(outputs.configs);
+      setWireguardLinks(outputs.links);
       setAmneziawgConfigs([]);
       setAmneziawgLinks([]);
       setLinks([]);
@@ -194,10 +207,30 @@ export default function QrCodeModal({
     setSubAwgVpnLink(L.amneziaVpn);
   }
 
+  const serverRendered =
+    dbInbound?.protocol === Protocols.MRTT || dbInbound?.protocol === Protocols.MASQUE;
+  const serverLinks = useQuery({
+    queryKey: ['inbound-share-links', dbInbound?.id, client?.email],
+    queryFn: () => fetchInboundLinks(dbInbound!.id!, client?.email),
+    enabled: open && serverRendered && !!dbInbound?.id,
+    gcTime: 0,
+  });
+  const links = useMemo(
+    () =>
+      serverRendered
+        ? (serverLinks.data ?? []).map((link) => ({ link, remark: dbInbound?.remark }))
+        : localLinks,
+    [serverRendered, serverLinks.data, dbInbound?.remark, localLinks],
+  );
+
   const qrItems = useMemo<QrItem[]>(() => {
     const items: QrItem[] = [];
     if (subLink) {
-      items.push({ key: 'sub', header: t('subscription.title'), value: subLink });
+      items.push({
+        key: 'sub',
+        header: t('subscription.title'),
+        value: subLink,
+      });
     }
     if (subJsonLink) {
       items.push({
@@ -207,16 +240,32 @@ export default function QrCodeModal({
       });
     }
     if (subClashLink) {
-      items.push({ key: 'sub-clash', header: 'Clash / Mihomo', value: subClashLink });
+      items.push({
+        key: 'sub-clash',
+        header: 'Clash / Mihomo',
+        value: subClashLink,
+      });
     }
     if (subAwgLink) {
-      items.push({ key: 'sub-awg', header: 'Amnezia .conf', value: subAwgLink });
+      items.push({
+        key: 'sub-awg',
+        header: 'Amnezia .conf',
+        value: subAwgLink,
+      });
     }
     if (subAwgVpnLink) {
-      items.push({ key: 'sub-awg-vpn', header: 'Amnezia vpn://', value: subAwgVpnLink });
+      items.push({
+        key: 'sub-awg-vpn',
+        header: 'Amnezia vpn://',
+        value: subAwgVpnLink,
+      });
     }
     links.forEach((link, idx) => {
-      items.push({ key: `l${idx}`, header: link.remark || `Link ${idx + 1}`, value: link.link });
+      items.push({
+        key: `l${idx}`,
+        header: link.remark || `Link ${idx + 1}`,
+        value: link.link,
+      });
     });
     const pushTunnelPeers = (prefix: string, configs: string[][], peerLinks: string[][]) => {
       configs.forEach((peerConfigs, idx) => {

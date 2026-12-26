@@ -140,6 +140,13 @@ export default function WireguardFields({ wgPubKey, regenInboundWg }: WireguardF
       <FormField name={['settings', 'dns']} label={t('pages.inbounds.info.dns')}>
         <Input placeholder="1.1.1.1, 1.0.0.1" />
       </FormField>
+      <FormField
+        name={['settings', 'clientAllowedIPs']}
+        label={t('pages.inbounds.info.clientAllowedIPs')}
+        extra={t('pages.inbounds.info.clientAllowedIPsHint')}
+      >
+        <Input placeholder="0.0.0.0/0, ::/0" />
+      </FormField>
       {!kernel && (
         <FormField
           name={['settings', 'noKernelTun']}

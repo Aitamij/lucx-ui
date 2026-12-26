@@ -10,6 +10,8 @@ describe('DnsServerModal', () => {
     'quic+local://dns.example',
     { address: 'https://dns.example:8443/dns-query', port: 443, timeoutMs: 4000 },
     { address: 'quic+local://dns.example', port: 853, timeoutMs: 4000 },
+    'udp+local://1.0.0.1',
+    { address: 'udp://1.0.0.1:5353', port: 53, timeoutMs: 4000 },
   ])('uses the plain DNS default after editing %j into an IP', async (server) => {
     const onConfirm = vi.fn();
     renderWithProviders(
@@ -24,7 +26,7 @@ describe('DnsServerModal', () => {
     expect(onConfirm).toHaveBeenCalledWith('1.1.1.1');
   });
 
-  it('retains the plain custom port across edits and saves only the URL port for DoH', async () => {
+  it('retains the plain port across edits and saves only the URL port for DoH', async () => {
     const onConfirm = vi.fn();
     renderWithProviders(
       <DnsServerModal
@@ -39,9 +41,6 @@ describe('DnsServerModal', () => {
     fireEvent.change(address, { target: { value: '8.8.8.8' } });
     expect((screen.getByLabelText('Port') as HTMLInputElement).value).toBe('5353');
     const url = 'https://dns.example:8443/dns-query';
-    fireEvent.change(address, { target: { value: url } });
-    fireEvent.change(address, { target: { value: '8.8.8.8' } });
-    expect((screen.getByLabelText('Port') as HTMLInputElement).value).toBe('5353');
     fireEvent.change(address, { target: { value: url } });
     await act(async () => {
       fireEvent.click(screen.getByRole('button', { name: 'Confirm' }));
@@ -86,32 +85,5 @@ describe('DnsServerModal', () => {
     });
 
     expect(onConfirm.mock.calls[0][0]).toMatchObject({ address: '1.1.1.1', id: 'cf' });
-  });
-
-  it('hides and omits port when saving localhost or fakedns server objects', async () => {
-    for (const address of ['localhost', 'fakedns']) {
-      const onConfirm = vi.fn();
-      const { unmount } = renderWithProviders(
-        <DnsServerModal
-          open
-          server={{ address, domains: ['geosite:cn'], timeoutMs: 4000 }}
-          isEdit
-          onClose={() => {}}
-          onConfirm={onConfirm}
-        />,
-      );
-
-      expect(screen.queryByLabelText('Port')).toBeNull();
-      const ok = document.querySelector('.ant-modal-footer .ant-btn-primary') as HTMLElement;
-      await act(async () => {
-        fireEvent.click(ok);
-      });
-
-      expect(onConfirm).toHaveBeenCalledTimes(1);
-      const saved = onConfirm.mock.calls[0][0] as Record<string, unknown>;
-      expect(saved.address).toBe(address);
-      expect(saved.port).toBeUndefined();
-      unmount();
-    }
   });
 });

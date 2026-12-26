@@ -1,4 +1,4 @@
-import { useEffect, useId, useMemo, useState } from 'react';
+import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
   AutoComplete,
@@ -24,16 +24,21 @@ import dayjs from 'dayjs';
 import type { Dayjs } from 'dayjs';
 import { FormProvider, useForm, useWatch, type FieldPath } from 'react-hook-form';
 
-import { HttpUtil, IntlUtil, RandomUtil, Wireguard } from '@/utils';
+import { deriveWireguardPublicKey, HttpUtil, IntlUtil, RandomUtil, Wireguard } from '@/utils';
 import { formatInboundLabel } from '@/lib/inbounds/label';
 import { generateMtprotoSecret } from '@/lib/xray/inbound-defaults';
 import { normalizeClientIps, type ClientIpInfo } from '@/lib/clients/ip-log';
-import { ExternalLinksFormSchema, type ExternalLinkRow } from '@/schemas/external-link';
+import {
+  ExternalLinksFormSchema,
+  SHARE_LINK_SCHEMES,
+  type ExternalLinkRow,
+} from '@/schemas/external-link';
 import ClientExternalLinksFields from './ClientExternalLinksFields';
 import { useDatepicker } from '@/hooks/useDatepicker';
 import { useCoarsePointer } from '@/hooks/useCoarsePointer';
 import { useClientHwids } from '@/hooks/useClientHwids';
 import { useRawHostsQuery } from '@/api/queries/useRawHostsQuery';
+import { parseOutboundLink } from '@/api/outboundLink';
 import { DateTimePicker, SelectAllClearButtons, selectTagRender } from '@/components/form';
 import { FormField, rhfZodValidate } from '@/components/form/rhf';
 import ClientHwidListModal from '@/components/clients/ClientHwidList';
@@ -121,6 +126,8 @@ interface ClientFormModalProps {
   open: boolean;
   mode: Mode;
   client: ClientRecord | null;
+  /** Add mode only: an existing client whose limits and attachments seed the new one. */
+  cloneOf?: ClientRecord | null;
   inbounds: InboundOption[];
   attachedExternalLinks?: ExternalLink[];
   attachedIds?: number[];
@@ -255,10 +262,47 @@ export function resolveTotalBytes(
   return gbToBytes(displayedGB);
 }
 
+const MTPROTO_AD_TAG = /^[0-9a-fA-F]{32}$/;
+
+function clientPolicySeed(source: ClientRecord, attachedIds: number[]) {
+  const et = Number(source.expiryTime) || 0;
+  return {
+    flow: source.flow || '',
+    security:
+      !source.security || source.security === 'none' || source.security === 'zero'
+        ? 'auto'
+        : source.security,
+    totalGB: bytesToGB(source.totalGB || 0),
+    reset: Number(source.reset) || 0,
+    resetDay: Number(source.resetDay) || 0,
+    resetWeekday: Number(source.resetWeekday) || 0,
+    resetMax: Number(source.resetMax) || 0,
+    trafficReset: (source.trafficReset as ClientFormValues['trafficReset']) || 'never',
+    trafficResetDay: Number(source.trafficResetDay) || 1,
+    limitIp: source.limitIp || 0,
+    limitHwid: source.limitHwid || 0,
+    neverLogIps: !!source.neverLogIps, // LUCX-HOOK
+    wgDeviceLimit: source.wgDeviceLimit || 5,
+    group: source.group || '',
+    comment: source.comment || '',
+    enable: !!source.enable,
+    delayedStart: et < 0,
+    delayedDays: et < 0 ? Math.round(et / -86400000) : 0,
+    expiryDate: et > 0 ? et : 0,
+    inboundIds: Array.isArray(attachedIds) ? [...attachedIds] : [],
+    clientHostRuleIds: [
+      ...new Set((source.clientHostRuleIds || []).filter((id) => Number.isInteger(id) && id > 0)),
+    ],
+    wgKeepAlive: source.keepAlive,
+    adTag: source.adTag || '',
+  };
+}
+
 export default function ClientFormModal({
   open,
   mode,
   client,
+  cloneOf,
   inbounds,
   attachedExternalLinks = [],
   attachedIds = [],
@@ -277,8 +321,14 @@ export default function ClientFormModal({
 
   const methods = useForm<Values>({ defaultValues: EMPTY });
   const inboundIds = useWatch({ control: methods.control, name: 'inboundIds' });
-  const delayedStart = useWatch({ control: methods.control, name: 'delayedStart' });
-  const delayedDays = useWatch({ control: methods.control, name: 'delayedDays' });
+  const delayedStart = useWatch({
+    control: methods.control,
+    name: 'delayedStart',
+  });
+  const delayedDays = useWatch({
+    control: methods.control,
+    name: 'delayedDays',
+  });
   const expiryDate = useWatch({ control: methods.control, name: 'expiryDate' });
   const enable = useWatch({ control: methods.control, name: 'enable' });
   const flow = useWatch({ control: methods.control, name: 'flow' });
@@ -286,15 +336,24 @@ export default function ClientFormModal({
   const secret = useWatch({ control: methods.control, name: 'secret' });
   const email = useWatch({ control: methods.control, name: 'email' });
   const uuid = useWatch({ control: methods.control, name: 'uuid' });
-  const trafficReset = useWatch({ control: methods.control, name: 'trafficReset' });
+  const trafficReset = useWatch({
+    control: methods.control,
+    name: 'trafficReset',
+  });
   const password = useWatch({ control: methods.control, name: 'password' });
   const subId = useWatch({ control: methods.control, name: 'subId' });
   const limitHwid = useWatch({ control: methods.control, name: 'limitHwid' });
   const auth = useWatch({ control: methods.control, name: 'auth' });
-  const wgPrivateKey = useWatch({ control: methods.control, name: 'wgPrivateKey' });
+  const wgPrivateKey = useWatch({
+    control: methods.control,
+    name: 'wgPrivateKey',
+  });
   const limitIp = useWatch({ control: methods.control, name: 'limitIp' });
   // LUCX-HOOK: "Never log IPs" warning visibility (lucx.342)
-  const neverLogIps = useWatch({ control: methods.control, name: 'neverLogIps' });
+  const neverLogIps = useWatch({
+    control: methods.control,
+    name: 'neverLogIps',
+  });
   // END LUCX-HOOK
 
   const [submitting, setSubmitting] = useState(false);
@@ -357,12 +416,22 @@ export default function ClientFormModal({
     }
   }
 
+  // Closing or unmounting the form drops a share-link check still in flight.
+  const linkCheck = useRef<AbortController | null>(null);
+  useEffect(() => {
+    if (!open) return;
+    return () => {
+      linkCheck.current?.abort();
+      linkCheck.current = null;
+    };
+  }, [open]);
+
   useEffect(() => {
     if (!open) return;
 
     if (isEdit && client) {
-      const et = Number(client.expiryTime) || 0;
-      const seedIds = Array.isArray(attachedIds) ? attachedIds : [];
+      const policies = clientPolicySeed(client, attachedIds);
+      const seedIds = policies.inboundIds;
       const attachedWireguardId = seedIds.find((id) => wireguardIds.has(id));
       const attachedAmneziawgId = seedIds.find((id) => amneziawgIds.has(id));
       const wgTunnelIPs =
@@ -376,33 +445,10 @@ export default function ClientFormModal({
         uuid: client.uuid || '',
         password: client.password || '',
         auth: client.auth || '',
-        flow: client.flow || '',
-        security:
-          !client.security || client.security === 'none' || client.security === 'zero'
-            ? 'auto'
-            : client.security,
+        ...policies,
         reverseTag: client.reverse?.tag || '',
-        clientHostRuleIds: [
-          ...new Set(
-            (client.clientHostRuleIds || []).filter((id) => Number.isInteger(id) && id > 0),
-          ),
-        ],
-        totalGB: bytesToGB(client.totalGB || 0),
-        reset: Number(client.reset) || 0,
-        resetDay: Number(client.resetDay) || 0,
-        resetWeekday: Number(client.resetWeekday) || 0,
-        resetMax: Number(client.resetMax) || 0,
-        trafficReset: (client.trafficReset as ClientFormValues['trafficReset']) || 'never',
-        trafficResetDay: Number(client.trafficResetDay) || 1,
-        limitIp: client.limitIp || 0,
-        limitHwid: client.limitHwid || 0,
         neverLogIps: !!client.neverLogIps, // LUCX-HOOK (lucx.342)
-        wgDeviceLimit: client.wgDeviceLimit || 5,
         tgId: Number(client.tgId) || 0,
-        group: client.group || '',
-        comment: client.comment || '',
-        enable: !!client.enable,
-        inboundIds: Array.isArray(attachedIds) ? [...attachedIds] : [],
         externalLinks: toExternalLinkRows(attachedExternalLinks),
         wgPrivateKey: client.privateKey || '',
         wgPublicKey: client.publicKey || '',
@@ -410,24 +456,28 @@ export default function ClientFormModal({
         wgAllowedIPs: wgTunnelIPs ?? client.allowedIPs ?? '',
         awgAllowedIPs: awgTunnelIPs ?? client.allowedIPs ?? '',
         awgForwardedPorts: client.forwardedPorts || '',
-        wgKeepAlive: client.keepAlive,
         secret: client.secret || '',
-        adTag: client.adTag || '',
       };
-      if (et < 0) {
-        seed.delayedStart = true;
-        seed.delayedDays = Math.round(et / -86400000);
-        seed.expiryDate = 0;
-      } else {
-        seed.delayedStart = false;
-        seed.delayedDays = 0;
-        seed.expiryDate = et > 0 ? et : 0;
-      }
       methods.reset(seed);
       void loadIps();
       void loadHwids();
     } else {
       const wgKeypair = Wireguard.generateKeypair();
+      let policies: Partial<Values> = {};
+      if (cloneOf) {
+        const source = clientPolicySeed(cloneOf, attachedIds);
+        const keepAliveSchema = source.inboundIds.some((id) => wireguardIds.has(id))
+          ? OptionalNumericKeepAliveInputSchema
+          : OptionalAmneziaWGKeepAliveInputSchema;
+        const keepAlive = keepAliveSchema.safeParse(source.wgKeepAlive);
+        policies = {
+          ...source,
+          wgKeepAlive: keepAlive.success
+            ? (keepAlive.data ?? EMPTY.wgKeepAlive)
+            : EMPTY.wgKeepAlive,
+          adTag: MTPROTO_AD_TAG.test(source.adTag.trim()) ? source.adTag : '',
+        };
+      }
       methods.reset({
         ...EMPTY,
         email: RandomUtil.randomLowerAndNum(10),
@@ -438,6 +488,7 @@ export default function ClientFormModal({
         wgPrivateKey: wgKeypair.privateKey,
         wgPublicKey: wgKeypair.publicKey,
         wgPreSharedKey: Wireguard.keyToBase64(Wireguard.generatePresharedKey()),
+        ...policies,
       });
     }
 
@@ -627,7 +678,10 @@ export default function ClientFormModal({
   // Host options cover selected inbounds only; bound disabled hosts stay
   // visible with a suffix so open+save never silently drops them.
   const { hosts: rawHostRules } = useRawHostsQuery();
-  const clientHostRuleIds = useWatch({ control: methods.control, name: 'clientHostRuleIds' });
+  const clientHostRuleIds = useWatch({
+    control: methods.control,
+    name: 'clientHostRuleIds',
+  });
   const hostRuleOptions = useMemo(() => {
     const selected = new Set(inboundIds || []);
     const bound = new Set(clientHostRuleIds || []);
@@ -645,7 +699,10 @@ export default function ClientFormModal({
         options.push({ value: id, label: base });
         seen.add(id);
       } else if (bound.has(id)) {
-        options.push({ value: id, label: t('pages.clients.hostRuleDisabled', { label: base }) });
+        options.push({
+          value: id,
+          label: t('pages.clients.hostRuleDisabled', { label: base }),
+        });
         seen.add(id);
       }
     }
@@ -748,11 +805,47 @@ export default function ClientFormModal({
     }
   }
 
+  // The client and its links go in separate requests, so the server's parser vets every
+  // share link first: a refused one must not leave a client saved without its links.
+  async function refuseBrokenShareLinks(rows: Values['externalLinks']): Promise<boolean> {
+    const links = rows.flatMap((row, index) =>
+      row.kind === 'link' && row.value.trim() !== '' ? [{ index, value: row.value.trim() }] : [],
+    );
+    // LUCX-HOOK: sidecar, directive and SOCKS client links are not Xray outbounds.
+    const xrayLinks = links.filter(({ value }) =>
+      SHARE_LINK_SCHEMES.some((scheme) => value.startsWith(`${scheme}://`)),
+    );
+    linkCheck.current?.abort();
+    const controller = new AbortController();
+    linkCheck.current = controller;
+    let verdicts;
+    try {
+      verdicts = await Promise.all(
+        xrayLinks.map(({ value }) => parseOutboundLink(value, { signal: controller.signal })),
+      );
+    } finally {
+      if (linkCheck.current === controller) linkCheck.current = null;
+    }
+    // Closing the form cut the check short, so the save stops too.
+    if (controller.signal.aborted) return true;
+    let refused = false;
+    verdicts.forEach((verdict, i) => {
+      if (verdict.ok) return;
+      refused = true;
+      methods.setError(`externalLinks.${xrayLinks[i].index}.value`, {
+        type: 'validate',
+        message: verdict.error,
+      });
+    });
+    if (refused) setActiveTab('links');
+    return refused;
+  }
+
   async function onSubmit() {
     await methods.trigger('externalLinks');
     const values = methods.getValues();
     if (showWireguard && !(await methods.trigger('wgDeviceLimit'))) return;
-    const externalValidation = await ExternalLinksFormSchema.safeParseAsync(values);
+    const externalValidation = ExternalLinksFormSchema.safeParse(values);
     if (!externalValidation.success) {
       for (const issue of externalValidation.error.issues) {
         methods.setError(issue.path.join('.') as FieldPath<Values>, {
@@ -819,7 +912,8 @@ export default function ClientFormModal({
     const expiryTime = values.delayedStart
       ? -86400000 * (Number(values.delayedDays) || 0)
       : values.expiryDate || 0;
-    const totalBytes = resolveTotalBytes(client ? (client.totalGB ?? 0) : null, values.totalGB);
+    const originalBytes = (isEdit ? client : cloneOf)?.totalGB ?? null;
+    const totalBytes = resolveTotalBytes(originalBytes, values.totalGB);
     const clientPayload: Record<string, unknown> = {
       email: values.email.trim(),
       subId: values.subId,
@@ -900,7 +994,7 @@ export default function ClientFormModal({
 
     if (showMtproto) {
       const adTag = values.adTag.trim();
-      if (adTag !== '' && !/^[0-9a-fA-F]{32}$/.test(adTag)) {
+      if (adTag !== '' && !MTPROTO_AD_TAG.test(adTag)) {
         messageApi.error(t('pages.inbounds.form.mtgAdTagInvalid'));
         return;
       }
@@ -921,6 +1015,7 @@ export default function ClientFormModal({
 
     setSubmitting(true);
     try {
+      if (await refuseBrokenShareLinks(values.externalLinks)) return;
       let msg;
       if (isEdit && client) {
         const original = new Set(attachedIds || []);
@@ -937,7 +1032,11 @@ export default function ClientFormModal({
       } else {
         msg = await save(
           { client: clientPayload, inboundIds: values.inboundIds },
-          { isEdit: false, email: clientPayload.email as string, externalLinks },
+          {
+            isEdit: false,
+            email: clientPayload.email as string,
+            externalLinks,
+          },
         );
       }
       if (msg?.success) close();
@@ -1479,7 +1578,10 @@ export default function ClientFormModal({
                           value={flow || ''}
                           options={[
                             { value: '', label: t('none') },
-                            ...FLOW_OPTIONS.map((k) => ({ value: k, label: k })),
+                            ...FLOW_OPTIONS.map((k) => ({
+                              value: k,
+                              label: k,
+                            })),
                           ]}
                           onChange={(v) => methods.setValue('flow', v)}
                         />
@@ -1487,7 +1589,10 @@ export default function ClientFormModal({
                       {showSecurity && (
                         <FormField name="security" label={t('pages.clients.vmessSecurity')}>
                           <Select
-                            options={VMESS_SECURITY_OPTIONS.map((k) => ({ value: k, label: k }))}
+                            options={VMESS_SECURITY_OPTIONS.map((k) => ({
+                              value: k,
+                              label: k,
+                            }))}
                           />
                         </FormField>
                       )}
@@ -1509,7 +1614,7 @@ export default function ClientFormModal({
                                 onChange={(e) => {
                                   const priv = e.target.value;
                                   methods.setValue('wgPrivateKey', priv);
-                                  methods.setValue('wgPublicKey', Wireguard.derivePublicKey(priv));
+                                  methods.setValue('wgPublicKey', deriveWireguardPublicKey(priv));
                                 }}
                               />
                               <Button
@@ -1739,7 +1844,13 @@ export default function ClientFormModal({
                 {entry.ip}
                 {entry.time ? ` (${entry.time})` : ''}
                 {entry.node ? (
-                  <span style={{ marginInlineStart: 6, opacity: 0.85, fontWeight: 600 }}>
+                  <span
+                    style={{
+                      marginInlineStart: 6,
+                      opacity: 0.85,
+                      fontWeight: 600,
+                    }}
+                  >
                     @ {entry.node}
                   </span>
                 ) : null}

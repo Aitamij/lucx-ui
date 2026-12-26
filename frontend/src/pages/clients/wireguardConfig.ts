@@ -16,7 +16,7 @@ import {
   resolveShareHost,
 } from '@/lib/xray/inbound-link';
 import type { AwgVersion } from '@/lib/xray/inbound-link';
-import { joinConfLines } from '@/lib/xray/conf-lines';
+import { joinConfLines, peerAllowedIPsLine } from '@/lib/xray/conf-lines';
 import type { ClientRecord, InboundOption } from '@/hooks/useClients';
 import { WgoObfuscationSchema } from '@/schemas/protocols/inbound/wgo'; // LUCX-HOOK: wgobfs
 import { instanceSection, obfuscatedEndpoint, wgosocksPhobosLink } from '@/lib/wgo/link'; // LUCX-HOOK: wgobfs
@@ -88,7 +88,7 @@ export function buildWireguardClientConfig(
   if (remark) lines.push(`# ${remark}`);
   lines.push('[Peer]', `PublicKey = ${inbound?.wgPublicKey || ''}`);
   if (client.preSharedKey) lines.push(`PresharedKey = ${client.preSharedKey}`);
-  lines.push('AllowedIPs = 0.0.0.0/0, ::/0', `Endpoint = ${endpoint}`);
+  lines.push(peerAllowedIPsLine(inbound?.wgClientAllowedIPs), `Endpoint = ${endpoint}`);
   const ka = persistentKeepaliveLine(client.keepAlive);
   if (ka) lines.push(ka);
   // joinConfLines refuses values that carry line breaks (injection guard).

@@ -26,7 +26,7 @@ import { useTheme } from '@/hooks/useTheme';
 
 export default function PluginManagerPage() {
   const { t } = useTranslation();
-  const { antdThemeConfig } = useTheme();
+  const { isDark, isUltra, antdThemeConfig } = useTheme();
   const [busy, setBusy] = useState(false);
   const [messageApi, messageContextHolder] = message.useMessage();
   const [linkOpen, setLinkOpen] = useState(false);
@@ -90,7 +90,7 @@ export default function PluginManagerPage() {
   return (
     <ConfigProvider theme={antdThemeConfig}>
       {messageContextHolder}
-      <Layout className="page-shell">
+      <Layout className={`plugins-page${isDark ? ' is-dark' : ''}${isUltra ? ' is-ultra' : ''}`}>
         <AppSidebar />
         <Layout className="content-shell">
           <Layout.Content id="content-layout" className="content-area">
@@ -182,9 +182,17 @@ export default function PluginManagerPage() {
                     items={[
                       { key: 'id', label: 'id', children: preview.id },
                       { key: 'name', label: 'name', children: preview.name },
-                      { key: 'version', label: 'version', children: preview.version },
+                      {
+                        key: 'version',
+                        label: 'version',
+                        children: preview.version,
+                      },
                       { key: 'type', label: 'type', children: preview.type },
-                      { key: 'entry', label: 'entrypoint', children: preview.entrypoint },
+                      {
+                        key: 'entry',
+                        label: 'entrypoint',
+                        children: preview.entrypoint,
+                      },
                       {
                         key: 'perm',
                         label: 'permissions',
@@ -269,12 +277,16 @@ export default function PluginManagerPage() {
                           )}
                           {(enforcement.memoryLimitMB ?? 0) > 0 && (
                             <Tag color="geekblue">
-                              {t('pages.plugins.memoryLimit', { count: enforcement.memoryLimitMB })}
+                              {t('pages.plugins.memoryLimit', {
+                                count: enforcement.memoryLimitMB,
+                              })}
                             </Tag>
                           )}
                           {(enforcement.cpuLimitPercent ?? 0) > 0 && (
                             <Tag color={enforcement.cpuEnforced ? 'geekblue' : 'orange'}>
-                              {t('pages.plugins.cpuLimit', { count: enforcement.cpuLimitPercent })}
+                              {t('pages.plugins.cpuLimit', {
+                                count: enforcement.cpuLimitPercent,
+                              })}
                             </Tag>
                           )}
                           {plugin.runner && (

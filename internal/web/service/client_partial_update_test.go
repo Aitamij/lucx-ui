@@ -158,3 +158,27 @@ func TestUpdateByEmailJSONOmittedFlowKeepsEachInboundsFlow(t *testing.T) {
 		t.Fatalf("an explicit empty flow must clear Vision, got %q", got.Flow)
 	}
 }
+
+// LUCX-HOOK: an omitted privacy field must survive the v3.13 batched path;
+// explicit false must still be persisted in the canonical record.
+func TestBatchedClientPrivacyPartialUpdate(t *testing.T) {
+	setupBulkDB(t)
+	svc := &ClientService{}
+	ib := mkInbound(t, 52119, model.VLESS, `{"clients":[]}`)
+	seed := model.Client{Email: "privacy@vless", ID: "0d1b6f8e-3c2a-4f61-9a43-5b7f0c2e9d11", Enable: true}
+	if _, err := svc.CreateOne(&InboundService{}, ib.Id, seed); err != nil {
+		t.Fatal(err)
+	}
+	updateByEmailJSON(t, svc, seed.Email, `{"neverLogIps": true}`)
+	if !lookupClientRecord(t, seed.Email).NeverLogIPs {
+		t.Fatal("privacy was not enabled")
+	}
+	updateByEmailJSON(t, svc, seed.Email, `{"comment":"changed"}`)
+	if !lookupClientRecord(t, seed.Email).NeverLogIPs {
+		t.Fatal("omitted privacy was reset")
+	}
+	updateByEmailJSON(t, svc, seed.Email, `{"neverLogIps": false}`)
+	if lookupClientRecord(t, seed.Email).NeverLogIPs {
+		t.Fatal("explicit false was not persisted")
+	}
+}

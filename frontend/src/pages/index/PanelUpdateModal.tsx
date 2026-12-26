@@ -6,6 +6,7 @@ import { CloudDownloadOutlined } from '@ant-design/icons';
 import { HttpUtil, PromiseUtil } from '@/utils';
 import { formatPanelVersion } from '@/lib/panel-version';
 import type { PanelReleaseNote, PanelReleaseNotes, PanelUpdateStatus } from '@/generated/types';
+import './VersionModal.css';
 import './PanelUpdateModal.css';
 
 type UpdateOutcome = 'success' | 'failed' | 'timeout';
@@ -28,8 +29,6 @@ interface BusyEvent {
 interface PanelUpdateModalProps {
   open: boolean;
   info: PanelUpdateInfo;
-  // Upstream dev-channel toggle. This modal keeps the release-notes feed and
-  // does not render the switch; the prop stays so the v3.10.0 caller typechecks.
   devChannelEnable?: boolean;
   onChannelChange?: (dev: boolean) => void | Promise<void>;
   onClose: () => void;
@@ -53,6 +52,7 @@ export default function PanelUpdateModal({ open, info, onClose, onBusy }: PanelU
   const [moreLoading, setMoreLoading] = useState(false);
 
   const notes = (info.releaseNotes || '').trim();
+  const isDev = info.channel === 'dev';
 
   useEffect(() => {
     if (!open || !info.updateAvailable) return;
@@ -212,15 +212,23 @@ export default function PanelUpdateModal({ open, info, onClose, onBusy }: PanelU
 
         <div className="version-list">
           <div className="version-list-item">
-            <span>{t('pages.index.currentPanelVersion')}</span>
-            <Tag color="green">
-              {formatPanelVersion(window.X_UI_CUR_VER || info.currentVersion) || '?'}
-            </Tag>
+            <span>
+              {isDev ? t('pages.index.currentCommit') : t('pages.index.currentPanelVersion')}
+            </span>
+            {isDev ? (
+              <Tag color="green">{info.currentCommit || '?'}</Tag>
+            ) : (
+              <Tag color="green">
+                {formatPanelVersion(window.X_UI_CUR_VER || info.currentVersion) || '?'}
+              </Tag>
+            )}
           </div>
           {info.updateAvailable ? (
             <div className="version-list-item">
-              <span>{t('pages.index.latestPanelVersion')}</span>
-              <Tag color="purple">{info.latestVersion || '-'}</Tag>
+              <span>
+                {isDev ? t('pages.index.latestCommit') : t('pages.index.latestPanelVersion')}
+              </span>
+              <Tag color="purple">{(isDev ? info.latestCommit : info.latestVersion) || '-'}</Tag>
             </div>
           ) : (
             <div className="version-list-item">

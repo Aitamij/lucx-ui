@@ -128,7 +128,7 @@
     "openMenu": "開啟選單",
     "pinSidebar": "固定側邊欄",
     "unpinSidebar": "取消固定側邊欄",
-    "subFormats": "Sub Formats",
+    "subFormats": "訂閱格式",
     "masking": "Masking",
     "cleanip": "Clean IP",
     "scanguard": "Scanner Guard",
@@ -177,7 +177,6 @@
       "cancel": "取消"
     },
     "login": {
-      "hello": "你好",
       "title": "歡迎",
       "loginAgain": "登入時效已過，請重新登入",
       "toasts": {
@@ -356,7 +355,11 @@
       "awgRestart": "Restart AWG",
       "awgRestartPopover": "AWG interfaces restarted",
       "logLines": "行數",
-      "timeRange": "時間範圍"
+      "timeRange": "時間範圍",
+      "devChannelWarning": "開發版會追蹤 main 的每次提交，並非穩定版本，且無法自動降級。",
+      "currentCommit": "目前提交",
+      "latestCommit": "最新提交",
+      "speedUnit": "速度單位"
     },
     "inbounds": {
       "totalDownUp": "總上傳 / 下載",
@@ -400,7 +403,7 @@
       "bulkDeleteConfirmTitle": "刪除 {count} 個入站？",
       "bulkDeleteConfirmContent": "將刪除所選入站及其所有客戶端。此操作無法復原。",
       "cloneConfirmTitle": "複製入站「{remark}」？",
-      "cloneConfirmContent": "使用新連接埠和空客戶端清單建立副本。",
+      "cloneConfirmContent": "使用新連接埠和空客戶端清單建立一個已停用的副本。適用的協定憑證和 Reality 的 Short IDs 會重新產生，共用的傳輸設定可能保持不變。",
       "delAllClients": "刪除所有客戶端",
       "delAllClientsConfirmTitle": "從「{remark}」中刪除全部 {count} 個客戶端？",
       "delAllClientsConfirmContent": "從此入站中移除每個客戶端並捨棄其流量記錄。入站本身將保留。此操作無法復原。",
@@ -527,7 +530,6 @@
         "inboundClientAddSuccess": "已新增入站客戶端",
         "inboundClientDeleteSuccess": "入站客戶端已刪除",
         "inboundClientUpdateSuccess": "入站客戶端已更新",
-        "savedNodeOfflineWillSync": "已在本機儲存。某個支撐節點離線或已停用——重新連線後將同步此變更。",
         "resetAllClientTrafficSuccess": "客戶端所有流量已重置",
         "resetAllTrafficSuccess": "所有流量已重置",
         "resetInboundClientTrafficSuccess": "流量已重置",
@@ -543,7 +545,8 @@
         "invalidClientField": "用戶端 {client}：欄位 {field} — {reason}",
         "invalidField": "{field} — {reason}",
         "invalidCertificate": "第 {index} 組 TLS 憑證：{reason}",
-        "moreIssues": "{message}  (另有 {count} 項)"
+        "moreIssues": "{message}  (另有 {count} 項)",
+        "savedNodeApplyPending": "已在本機儲存。變更尚未套用到一個或多個節點。"
       },
       "form": {
         "moveUp": "上移",
@@ -911,7 +914,7 @@
         "awgAddress": "伺服器隧道位址",
         "awgAddressHint": "伺服器隧道 IP/CIDR，例如 10.8.0.1/24。用戶端從此子網取得位址。",
         "awgSubnetConflict": "此子網與另一個 AWG 入站重疊 — 此入站的客戶端將無法獲得流量（kernel route 衝突）。",
-        "awgSubnetConflictHint": "子網 {{subnet}} 已被佔用。請將 Address 改為不重疊的 /24（例如 10.8.1.1/24）。",
+        "awgSubnetConflictHint": "子網 {subnet} 已被佔用。請將 Address 改為不重疊的 /24（例如 10.8.1.1/24）。",
         "awgRouteThroughXrayNoReexport": "Server-only: clients keep the same .conf (keys/IP). No re-download needed — just Save.",
         "awgP2P": "Client-to-client (P2P)",
         "awgP2PHint": "Clients of this inbound can reach each other by tunnel IP. Does not change issued .conf.",
@@ -1281,7 +1284,16 @@
           }
         },
         "pluginsTitle": "Sidecar plugins",
-        "pluginsDesc": "Install user-supplied sidecar plugins. Plugins run as separate processes with private data and log directories; panel API and bot integrations are not available in this MVP."
+        "pluginsDesc": "Install user-supplied sidecar plugins. Plugins run as separate processes with private data and log directories; panel API and bot integrations are not available in this MVP.",
+        "h2MaxFrameSize": "HTTP/2 最大訊框大小",
+        "h2MaxFrameSizeHelp": "伺服器接受的最大 HTTP/2 訊框，單位為位元組（16384–16777215）。許多客戶端會據此為每個上傳串流配置最多 512 KiB 的緩衝區，因此設為 16384 可降低客戶端記憶體用量，在 iOS 上尤其明顯。較小的訊框會略微增加上傳開銷。需要 Xray 26.10.31 或更新版本。對 HTTP/3 或位於反向代理、CDN 之後的情況無效。",
+        "h2MaxFrameSizeInvalid": "請輸入 16384 到 16777215 之間的整數，或留空。",
+        "realityMlkemNote": "Xray-core v26.9.8 及更新版本會拒絕未傳送 X25519MLKEM768 key share 之用戶端的 REALITY 交握，日誌中會出現「REALITY: processed invalid connection」。請更新這些用戶端；若使用手寫的 Mihomo/Clash 設定，請在 reality-opts 下設定 support-x25519mlkem768: true。",
+        "pathRegenerateHint": "重新產生現有路徑會使已分發的客戶端連結和反向代理規則失效。",
+        "shadowsocksRealityTcpOnly": "Shadowsocks REALITY 要求 Shadowsocks 網路僅使用 TCP。原生 UDP 不受 REALITY 保護。",
+        "shadowsocksRealityJsonOnly": "Shadowsocks REALITY 僅透過 Xray JSON 訂閱分發。ss://、QR Code、Clash/Mihomo 及其他 URI 匯出會略過此 inbound，而不會降級保護。",
+        "tunGuid": "介面卡 GUID",
+        "tunGuidTooltip": "僅限 Windows：新建 Wintun 介面卡時使用的 GUID。已有同名介面卡時會沿用其自身的 GUID。留空則依名稱產生。"
       },
       "info": {
         "mode": "模式",
@@ -1298,7 +1310,14 @@
         "noKernelTun": "非核心 TUN",
         "keepAlive": "Keep alive",
         "peerNumber": "Peer {n}",
-        "peerNumberConfig": "Peer {n} 設定"
+        "peerNumberConfig": "Peer {n} 設定",
+        "clientAllowedIPs": "用戶端 AllowedIPs",
+        "clientAllowedIPsHint": "用戶端經通道傳送的路由，寫入下載設定與 QR 碼的 AllowedIPs。以逗號分隔的 IP 或 CIDR；留空 = 全部流量 (0.0.0.0/0, ::/0)。",
+        "exportAllPeers": "匯出所有對等端",
+        "proxyEndpoint": "代理伺服器位址和連接埠",
+        "showCredentials": "顯示認證資訊",
+        "hideCredentials": "隱藏認證資訊",
+        "remoteDnsHint": "在相容的用戶端使用 socks5h://，讓代理伺服器解析網域名稱並套用依網域設定的路由規則。"
       },
       "sniffingDestOverride": "目標覆寫",
       "advancedTitle": "進階設定",
@@ -1354,7 +1373,48 @@
           "switchFailed": "無法切換：目標未通過檢查或真實 REALITY 測試",
           "switched": "已切換到 {target}"
         }
-      }
+      },
+      "move": {
+        "reservationExpired": "保留移轉作業後面板已重新啟動。請先取消保留並重新產生預覽，再開始移轉。",
+        "safeAbort": "安全取消遷移",
+        "aborting": "取消尚未完成。請重試安全取消以釋放保留資源，不要手動刪除暫存副本。",
+        "title": "遷移至其他節點",
+        "destination": "目標",
+        "master": "主面板",
+        "source": "來源節點",
+        "endpoint": "連線位址變更",
+        "policy": "入站會在來源節點停用，並在目標節點維持停用。檢查目標設定後再手動啟用。遷移期間的用量可能不列入統計。",
+        "preview": "預覽遷移",
+        "reserve": "保留遷移",
+        "start": "開始遷移",
+        "recover": "檢查復原",
+        "progress": "遷移進度",
+        "cleanup": "正在清理來源節點。",
+        "recovery": "遷移已暫停，等待驗證節點狀態。",
+        "completed": "已遷移至 {name}。啟用前請檢查連接埠、通道與路由。",
+        "cancelled": "遷移已取消。",
+        "enroll": "授權 {name} 進行遷移",
+        "new": "新增遷移",
+        "unavailable": "無法遷移。請檢查節點連線與遷移權限。",
+        "invalid": "遷移請求無效或不支援此入站。",
+        "conflict": "入站或其相依項目與目標設定衝突。",
+        "changed": "入站已變更，或正在遷移。"
+      },
+      "detachSelectAll": "選取所有已關聯的用戶端",
+      "detachNodePending": "節點將同步這些變更。",
+      "resetSortOrder": "重設為面板預設排序",
+      "changeIdLabel": "入站 ID（tag）",
+      "changeIdDesc": "僅供參考：僅檢查本面板本地範本中對目前 ID 的參照（不會檢查遠端節點標籤）。儲存仍使用一般入站編輯流程，不會受此預覽阻擋。",
+      "changeIdRenameWarning": "變更入站 ID 並非原子操作：使用中的流量可能會中斷、入站流量統計可能受影響、已被佔用的 ID 在儲存時可能會被自動產生的 ID 取代，且路由/loopback 參照改寫可能會失敗。不會檢查遠端節點標籤；請避免在有活躍流量時重新命名。",
+      "changeIdValid": "新 ID 在此面板上看起來可用。",
+      "changeIdUnchanged": "ID 未變更。",
+      "changeIdAuto": "留空將在儲存時自動產生 ID。",
+      "changeIdInvalid": "新 ID 可能無法使用：{reason}。",
+      "changeIdRoutingRefs": "目前有 {count} 條本地路由規則參照此 ID。",
+      "changeIdLoopbackRefs": "目前有 {count} 個本地 loopback 出站參照此 ID。",
+      "changeIdReasonTooLong": "超過 {max} 個 UTF-8 位元組",
+      "changeIdReasonInUse": "已被其他入站或 Xray 範本使用",
+      "changeIdCheckFailed": "無法檢查新 ID：{reason}"
     },
     "clients": {
       "tabBasics": "基本",
@@ -1464,7 +1524,6 @@
       "groupPlaceholder": "如 customer-a",
       "comment": "備註",
       "traffic": "流量",
-      "speed": "速度",
       "devices": "Devices",
       "connectedNow": "Connected now",
       "offline": "離線",
@@ -1475,7 +1534,6 @@
       "client": "客戶端",
       "enabled": "已啟用",
       "remaining": "剩餘",
-      "duration": "時長",
       "attachedInbounds": "關聯入站",
       "selectInbound": "選擇一個或多個入站",
       "selectAllInbounds": "全選",
@@ -1500,8 +1558,8 @@
       "resetAllTrafficsContent": "所有客戶端的上下行計數器將歸零。配額與到期時間不受影響。此操作無法復原。",
       "deleteConfirmTitle": "刪除客戶端 {email}？",
       "deleteConfirmContent": "將從所有關聯入站中移除該客戶端並刪除其流量紀錄。此操作無法復原。",
-      "disableConfirmTitle": "Disable {{email}}?",
-      "disableConfirmContent": "The client will lose access on all inbounds until you enable them again.",
+      "disableConfirmTitle": "停用 {email}？",
+      "disableConfirmContent": "在重新啟用之前，用戶端將無法存取所有入站連線。",
       "adjustSelected": "調整 ({count})",
       "subLinksSelected": "訂閱連結 ({count})",
       "addToGroupTitle": "將 {count} 個客戶端加入群組",
@@ -1687,7 +1745,15 @@
       "fieldLimitHwid": "HWID 上限",
       "fieldAdTag": "廣告標籤",
       "fieldGroup": "分組",
-      "changes": "變更"
+      "changes": "變更",
+      "actionsAndEnabled": "操作與啟用",
+      "resetColumnWidths": "重設欄寬",
+      "resizeColumn": "調整 {column} 欄寬",
+      "statusAndSpeed": "狀態與速度",
+      "expires": "到期",
+      "subLinksUnavailable": "無法驗證 {count} 個選取的用戶端，已省略其連結。",
+      "infoLimits": "限制",
+      "infoIdentifiers": "識別碼"
     },
     "groups": {
       "name": "名稱",
@@ -1732,7 +1798,9 @@
       "hostRules": "Host rules",
       "hostRulesHint": "Select the host rules every client in this group should receive. These replace the inbound's default host pool for members; other clients are unaffected.",
       "hostRulesPlaceholder": "Select host rules",
-      "hostRulesSaved": "Host rules updated for {name}."
+      "hostRulesSaved": "Host rules updated for {name}.",
+      "selectAllMatching": "選取所有相符的用戶端",
+      "selectionLimit": "選取或排除的項目最多為 {count} 個。"
     },
     "nodes": {
       "restartXray": "重新啟動 Xray",
@@ -1758,7 +1826,7 @@
       "apiToken": "API 權杖",
       "apiTokenPlaceholder": "遠端面板設定頁中的權杖",
       "apiTokenHint": "遠端面板在 安全設定 → API 權杖 中顯示其 API 權杖。",
-      "apiTokenKeepHint": "留空以保留目前的權杖",
+      "apiTokenKeepHint": "若未輸入新權杖，將保留目前的權杖。",
       "allowPrivateAddress": "允許私有地址",
       "allowPrivateAddressHint": "僅對私有網路或 VPN 上的節點啟用。",
       "outboundTag": "連線出站",
@@ -1772,7 +1840,7 @@
       "inboundTagsHint": "依入站標籤比對。空白選取不會匯入任何入站。",
       "inboundTagsPlaceholder": "載入並選取入站",
       "loadInbounds": "從節點載入入站",
-      "inboundsLoaded": "已載入 {{count}} 個入站",
+      "inboundsLoaded": "已載入 {count} 個入站",
       "inboundsLoadFailed": "載入入站失敗",
       "enable": "已啟用",
       "status": "狀態",
@@ -1854,7 +1922,53 @@
       "pinnedCertPlaceholder": "base64 或 hex 的 SHA-256",
       "fetchPin": "取得",
       "pinFetched": "已取得節點目前憑證",
-      "pinFetchFailed": "無法取得憑證"
+      "pinFetchFailed": "無法取得憑證",
+      "configSyncPending": "設定等待同步",
+      "configSyncPaused": "設定同步已暫停",
+      "configState": {
+        "title": "設定",
+        "masterSyncClear": "主面板同步佇列為空",
+        "xrayReport": "Xray 回報",
+        "masterSyncClearTip": "沒有設定等待從主面板同步。",
+        "pendingTip": "設定等待同步。",
+        "disabledTip": "節點已停用。",
+        "offlineTip": "節點離線。",
+        "subNodeTip": "唯讀子節點。",
+        "noStateTip": "未回報 Xray 狀態。",
+        "noSyncStateTip": "未回報同步狀態。"
+      },
+      "apiTokenReplace": "替換 API 權杖",
+      "onlineStale": "最近已知的上線人數",
+      "onlineUnavailable": "無法取得上線人數",
+      "onlineIncomplete": "所有節點的上線人數統計不完整",
+      "fleet": {
+        "allStatuses": "所有狀態",
+        "open": "開啟",
+        "logicalCores": "{cores} 個邏輯核心",
+        "load": "負載",
+        "loadWindow": "1、5 和 15 分鐘系統負載",
+        "history": "歷史",
+        "node": "節點",
+        "searchNodes": "搜尋節點…",
+        "connectionDetails": "連線詳細資料"
+      },
+      "routing": {
+        "title": "共用路由",
+        "intro": "這些規則會在每個選取的節點上執行，緊接在其統計規則之後、節點自身規則之前。規則不能使用入站標籤，其出站必須存在於每個節點。",
+        "nodes": "執行這些規則的節點",
+        "noRules": "沒有規則。選取的節點只執行自己的規則。",
+        "tooMany": "最多 200 條規則。",
+        "saved": "共用路由已儲存",
+        "unsupported": "此節點的面板版本過舊，請更新。",
+        "forbidden": "該節點的 API 權杖無權管理路由。請使用管理員或節點管理員權杖。",
+        "refused": "路由被拒絕",
+        "state": {
+          "synced": "已同步",
+          "pending": "等待中",
+          "removing": "移除中",
+          "failed": "被拒絕"
+        }
+      }
     },
     "settings": {
       "defaultTag": "預設",
@@ -1914,13 +2028,13 @@
       "telegramBotEnable": "啟用 Telegram 機器人",
       "telegramBotEnableDesc": "啟用 Telegram 機器人功能",
       "telegramToken": "Telegram Token",
-      "telegramTokenDesc": "從 '{'@'}BotFather' 獲取的 Telegram 機器人令牌",
+      "telegramTokenDesc": "從 '@BotFather' 獲取的 Telegram 機器人令牌",
       "telegramProxy": "SOCKS 代理",
       "telegramProxyDesc": "啟用 SOCKS5 代理連線到 Telegram（根據指南調整設定）",
       "telegramAPIServer": "Telegram API 伺服器",
       "telegramAPIServerDesc": "要使用的 Telegram API 伺服器。留空以使用預設伺服器。",
       "telegramChatId": "管理員聊天 ID",
-      "telegramChatIdDesc": "Telegram 管理員聊天 ID (多個以逗號分隔)（可通過 {'@'}userinfobot 獲取，或在機器人中使用 '/id' 命令獲取） 如需發送到論壇話題，請追加 ':topicId'，例如 -1001234567890:42",
+      "telegramChatIdDesc": "Telegram 管理員聊天 ID (多個以逗號分隔)（可通過 @userinfobot 獲取，或在機器人中使用 '/id' 命令獲取） 如需發送到論壇話題，請追加 ':topicId'，例如 -1001234567890:42",
       "telegramNotifyTime": "通知時間",
       "telegramNotifyTimeDesc": "Telegram 機器人傳送週期性報告的頻率。選擇預設間隔，或選擇「自訂」以輸入 crontab 運算式。",
       "notifyTime": {
@@ -2017,8 +2131,8 @@
       "subClashEnableRoutingDesc": "在產生的 YAML 訂閱中包含 Clash/Mihomo 全域路由規則。",
       "subClashRoutingRules": "全域路由規則",
       "subClashRoutingRulesDesc": "貼上規則/YAML 或一個固定 HTTPS URL。面板會在背景更新，只匯入代理群組、規則提供者與規則，並保留面板產生的 VPN 節點及最後一個有效值。",
-      "subClashRemoteDNS": "Use DNS from remote rules",
-      "subClashRemoteDNSDesc": "When the global routing rules field is a URL, also take its dns and sniffer sections. Enable only for a template you trust.",
+      "subClashRemoteDNS": "使用遠端規則中的 DNS",
+      "subClashRemoteDNSDesc": "當「全域路由規則」填寫的是 URL 時，也會一併採用其中的 dns 與 sniffer 段。請僅在你信任該範本時才啟用。",
       "subListen": "監聽 IP",
       "subListenDesc": "訂閱服務監聽的 IP 地址（留空表示監聽所有 IP）",
       "subPort": "監聽埠",
@@ -2108,7 +2222,7 @@
         "applyTo": "套用至",
         "addNoise": "+ 雜訊",
         "concurrency": "並發",
-        "concurrencyHint": "每個連線承載的串流數量。xray-core 26.11.9 及更新版本會把 0 到 128 之間的值一律提高到 128；更早的核心依填寫的數值使用（0 表示 8）。-1 關閉 TCP mux。",
+        "concurrencyHint": "每個連線承載的串流數量；0 表示 8，-1 關閉 TCP mux。使用 xray-core 26.11.9 的用戶端會把 0 到 128 之間的值一律提高到 128；從 26.12.22 起只有 VLESS 和 VMess 出站使用 mux。",
         "xudpConcurrency": "xudp 並發",
         "xudpUdp443": "xudp UDP 443"
       },
@@ -2161,11 +2275,14 @@
         "apiTokenScopeNodeSync": "節點同步",
         "apiTokenScopeNodeSyncDesc": "同步節點設定、入站、用戶端、流量和 Xray 狀態。無法更新面板軟體。",
         "apiTokenScopeNodeAdmin": "節點管理員",
-        "apiTokenScopeNodeAdminDesc": "包含節點同步權限，也可以啟動面板軟體更新。",
+        "apiTokenScopeNodeAdminDesc": "包含節點同步權限，也可以啟動面板軟體更新。主面板也可以用它向此面板傳送路由規則。",
         "apiTokenEmpty": "尚無令牌 — 建立一個以認證機器人或遠端面板。",
         "apiTokenDeleteWarning": "使用此令牌的任何呼叫方將立即無法認證。",
         "apiTokenCreatedTitle": "權杖已建立",
-        "apiTokenCreatedNotice": "請立即複製此權杖。基於安全考量，它不會以可讀形式儲存，也不會再次顯示。"
+        "apiTokenCreatedNotice": "請立即複製此權杖。基於安全考量，它不會以可讀形式儲存，也不會再次顯示。",
+        "mcpEndpoint": "MCP 端點",
+        "mcpEndpointDesc": "將此位址加入您的 MCP 用戶端，並在下方標頭中傳送管理員權杖。受限權杖會被拒絕。",
+        "apiTokenHint": "API 權杖可讓指令碼、遠端面板和 MCP 代理存取此面板的 API。權杖僅在建立時顯示一次。"
       },
       "toasts": {
         "modifySettings": "參數已更改。",
@@ -2175,7 +2292,8 @@
         "originalUserPassIncorrect": "原使用者名稱或原密碼錯誤",
         "userPassMustBeNotEmpty": "新使用者名稱和新密碼不能為空",
         "getOutboundTrafficError": "取得出站流量錯誤",
-        "resetOutboundTrafficError": "重設出站流量錯誤"
+        "resetOutboundTrafficError": "重設出站流量錯誤",
+        "geofileDownloading": "參數已更改。所用的 geo 資料庫下載完成後，Xray 將套用這些參數。"
       },
       "smtpSettings": "SMTP 設定",
       "smtpEnable": "啟用電子郵件通知",
@@ -2283,7 +2401,11 @@
           "json_incapable_protocol": "協定沒有 JSON 出站，因此不能作為成員",
           "no_members": "沒有可用的成員：負載平衡器已從 JSON 訂閱中省略",
           "inbound_without_clients": "入站沒有用戶端，因此不會出現在任何訂閱中",
-          "hosts_excluded_from_json": "此入站的所有已啟用主機都已從 JSON 格式中排除"
+          "hosts_excluded_from_json": "此入站的所有已啟用主機都已從 JSON 格式中排除",
+          "invalid_observatory_destination": "已儲存的探測 URL 覆寫值無效，已忽略並使用面板值",
+          "invalid_observatory_interval": "已儲存的探活間隔覆寫值無效，已忽略並使用面板值",
+          "invalid_observatory_sampling": "已儲存的取樣次數覆寫值無效，已忽略並使用面板值",
+          "invalid_observatory_timing": "已儲存的探測間隔與取樣次數合計超出用戶端計時器範圍，因此計時覆寫值將被忽略，並改用面板值或內建值"
         },
         "weights": "成員權重",
         "weightsHelp": "僅適用於 LeastLoad：權重越小越常被選中；未設定的成員權重為 1。",
@@ -2319,7 +2441,12 @@
           "httpMethod": "HTTP 方法",
           "httpMethodDesc": "探活請求使用的 HTTP 方法。",
           "note": "leastPing/leastLoad 平衡器始終帶有 burstObservatory。此開關自訂其探活參數 — 關閉以使用內建預設值。變更在面板重啟後生效。"
-        }
+        },
+        "observatoryOverride": "覆寫探測設定",
+        "observatoryOverrideHelp": "僅用於最低延遲 / 最小負載:為此平衡器取代面板層級的探測參數(「觀測器」分頁)。留空表示沿用面板值,預留位置顯示目前生效的值。",
+        "errObservatoryDestination": "探測 URL 必須是絕對的 http(s) URL",
+        "errObservatoryInterval": "探活間隔必須是不小於 60s 的時間長度,例如 1m",
+        "errObservatorySampling": "取樣次數必須是 1 到 1000 的整數"
       },
       "subCalendarExpireInclusive": "訂閱到期日期顯示為月底",
       "subCalendarExpireInclusiveDesc": "預設關閉。對於按每月 1 日續期、且到期時間為面板時區午夜的用戶端，訂閱到期時間回報為上月最後一秒。真實截止時間和續期不變。用戶端使用自身時區，可能提前一秒顯示過期。",
@@ -2618,7 +2745,39 @@
       "wechatReportTime": "報告時間",
       "wechatReportTimeDesc": "使用 Cron 運算式或 @daily 等預設。",
       "wechatEvents": "事件警報",
-      "wechatEventsDesc": "選擇需要傳送微信通知的面板事件，並設定警報門檻。"
+      "wechatEventsDesc": "選擇需要傳送微信通知的面板事件，並設定警報門檻。",
+      "restartPanelAccepted": "已接受面板重新啟動請求。",
+      "eventGroupClient": "客戶端",
+      "eventClientTrafficHigh": "流量過高",
+      "eventClientTrafficRule": "<minutes/> 分鐘內超過 <mb/> MB",
+      "subHwidManualImportOnPage": "HWID 限制下仍顯示需手動匯入的設定",
+      "subHwidManualImportOnPageDesc": "對於設定了 HWID 限制的訂閱，訂閱頁面仍會顯示 Telegram、AmneziaVPN 和路由器需要手動匯入的 MTProto、WireGuard 和 AmneziaWG 設定。任何開啟訂閱連結的人都可以複製這些設定：它們不綁定裝置。Telegram 機器人也會向客戶端傳送這些設定。",
+      "subHappPresetRussia": "俄羅斯直連",
+      "inboundListOrder": "入站列表排序",
+      "inboundListOrderDesc": "設定面板中入站列表的預設排序方式，適用於本機入站以及從各節點納管的入站。",
+      "inboundListOrderOptionId": "ID",
+      "inboundListOrderOptionRemark": "備註",
+      "inboundListOrderOptionPort": "連接埠",
+      "inboundListOrderOptionProtocol": "協定",
+      "inboundListOrderOptionSubSortIndex": "訂閱排序",
+      "postgresMaintenance": {
+        "title": "PostgreSQL Maintenance",
+        "descriptionText": "The switch sets the desired state; the badge shows verified host readiness. Runs only when public.clients exceeds all bloat thresholds and host safety checks pass, using the server's local timezone.",
+        "setupHint": "To provision and enroll this host, run sudo x-ui -> PostgreSQL Management -> Setup & Enable Automatic Maintenance.",
+        "time": "Maintenance time",
+        "timeDesc": "Daily server-local HH:mm window with a 5 minute grace. Changes apply without restarting the panel.",
+        "status": {
+          "disabled": "Disabled",
+          "ready": "Ready",
+          "not_configured": "Not configured",
+          "unsupported": "Unsupported",
+          "running": "Running",
+          "skipped": "Skipped",
+          "last_run_successful": "Last run successful",
+          "recovery_required": "Recovery required"
+        }
+      },
+      "postgresMaintenanceInvalidTime": "Enter the maintenance time as HH:mm in 24-hour format."
     },
     "xray": {
       "save": "儲存",
@@ -2825,7 +2984,16 @@
         "tcpKeepAliveIdleS": "TCP keep-alive idle (s)",
         "masqueWarpDesc": "使用已註冊的 ECDSA P-256 金鑰透過 MASQUE 連線 Cloudflare WARP；host 與 path 預設為 Cloudflare 端點。",
         "masqueWarpPublicKey": "端點公開金鑰",
-        "masqueWarpAddress": "通道位址"
+        "masqueWarpAddress": "通道位址",
+        "linkImported": "連結匯入成功",
+        "linkInvalid": "無效的分享連結",
+        "multiplex": "Multiplex",
+        "multiplexHint": "在一條通道連線中承載多個連線。xray-core 26.12.22 及更新版本會讀取；更早的核心會忽略。",
+        "maxInnerConns": "最大內部連線數",
+        "maxInnerConnsHint": "單條通道同時承載的連線數。0 表示對 TCP 關閉。當 XUDP 上限為 0 時，UDP 共用此連線池。",
+        "xudpMaxInnerConns": "XUDP 最大內部連線數",
+        "xudpMaxReuseTimes": "XUDP 最大重複使用次數",
+        "pinnedSha256Invalid": "每個固定值必須是 64 字元的十六進位 SHA-256（允許冒號），以逗號分隔。"
       },
       "outbound": {
         "tag": "標籤",
@@ -2845,7 +3013,10 @@
         "server": "伺服器",
         "city": "城市",
         "allCities": "所有城市",
-        "moveToTop": "移到頂部"
+        "moveToTop": "移到頂部",
+        "bulkDelete": "刪除所選",
+        "bulkDeleteTitle": "刪除 {count} 個出站？",
+        "bulkDeleteStale": "出站列表已變更。請檢查選擇並再次確認。"
       },
       "outboundSub": {
         "manage": "訂閱",
@@ -2905,7 +3076,15 @@
         "outboundUpdated": "已更新 PIA 出站",
         "addedServers": "已新增的伺服器",
         "alreadyAdded": "此伺服器已在出站清單中。若要換新金鑰請按 {reset}。",
-        "provisionFailed": "無法產生 PIA 出站，請重試。"
+        "provisionFailed": "無法產生 PIA 出站，請重試。",
+        "renewalNotice": "PIA 管理 token 預設於 24 小時後過期。登入預設僅儲存 token；若要自動續期，請勾選下方選項（需啟用 NODE_TOKEN_ENCRYPTION）以加密儲存密碼，且隨時可清除密碼而無需登出。",
+        "enableAutoRenew": "記住密碼（加密儲存）以自動續期 token",
+        "automaticRenewal": "自動續期",
+        "renewalEnabled": "已啟用（加密憑證）",
+        "renewalDisabled": "已停用（重新登入並勾選自動續期即可啟用）",
+        "renewalUnavailable": "無法使用（請於伺服器啟用 NODE_TOKEN_ENCRYPTION）",
+        "disableRenewal": "停用自動續期",
+        "clearSavedCredentials": "清除已儲存的 PIA 憑證"
       },
       "tabBalancerSettings": "負載平衡設定",
       "tabObservatory": "觀測器",
@@ -3049,7 +3228,11 @@
           "routeThroughXray": "routeThroughXray 沒有核心模式實作，會讓通道沒有出口路徑"
         },
         "kernelMode": "核心模式",
-        "kernelModeHint": "以 AmneziaWG 核心模組取代內建的使用者空間堆疊來執行此入站。通常更快，尤其是在高延遲連線上，但 Xray 路由、嗅探、IPv6 與連接埠轉發不適用於其對等端。主機需安裝 AmneziaWG 核心模組與 amneziawg-tools。"
+        "kernelModeHint": "以 AmneziaWG 核心模組取代內建的使用者空間堆疊來執行此入站。通常更快，尤其是在高延遲連線上，但 Xray 路由、嗅探、IPv6 與連接埠轉發不適用於其對等端。主機需安裝 AmneziaWG 核心模組與 amneziawg-tools。",
+        "clientVersion": "用戶端的 AmneziaWG 版本",
+        "clientVersionHint": "選擇所有用戶端都支援的最新版本。選擇版本會產生新的參數。",
+        "regenerateConfirmTitle": "產生新的混淆參數？",
+        "regenerateConfirmContent": "儲存後，每個現有用戶端都必須重新匯入設定才能連線。"
       },
       "tuic": {
         "congestionControl": "壅塞控制演算法",
@@ -3224,7 +3407,48 @@
       },
       "routingScript": "路由腳本",
       "routingScriptDesc": "定義了 HandleRoute 的 .lua 檔案路徑，可為絕對路徑或相對於 Xray bin 資料夾的路徑。設定後由腳本選擇所有路由，Xray 會忽略全部路由規則，包括面板的 api 規則：請將 api 入站路由到 api 出站，否則流量統計與用戶端變更的即時套用都會停止。檔案不存在或無效時 Xray 無法啟動。",
-      "routingScriptActive": "已在「{section}」中設定路由腳本，因此 Xray 會忽略這些規則。"
+      "routingScriptActive": "已在「{section}」中設定路由腳本，因此 Xray 會忽略這些規則。",
+      "openvpnImport": {
+        "wireguardProfileDetected": "這似乎是 WireGuard 設定。請選擇 WireGuard 作為出站通訊協定。",
+        "menu": "OpenVPN",
+        "check": "檢查設定檔",
+        "valid": "設定檔驗證成功",
+        "invalid": "設定檔驗證失敗",
+        "inspected": "已檢查可讀取的指令。",
+        "incomplete": "無法完成指令檢查。",
+        "truncated": "報告最多顯示 256 條指令。",
+        "requestFailed": "無法完成設定檔檢查。",
+        "line": "第 {count} 行",
+        "review": "請在服務供應商匯出的檔案中檢查此指令或必要的內嵌資料。",
+        "ignored": "已忽略提示。通道不會套用此選項。",
+        "credentials": "請輸入另外提供的 OpenVPN 使用者名稱和密碼。",
+        "replace": "要取代此 OpenVPN 設定檔及其憑證嗎？",
+        "rejected": "已拒絕",
+        "policyDisabled": "遭原則封鎖",
+        "serverName": "伺服器憑證名稱（選填）",
+        "serverNameHint": "僅當設定使用純 IP 且沒有 verify-x509-name 或 IP SAN 時需要填寫。",
+        "invalidServerName": "請輸入不含空白或控制字元的有效伺服器憑證名稱。"
+      },
+      "openvpnInput": "設定檔輸入",
+      "openvpnPaste": "貼上設定檔",
+      "openvpnUpload": "匯入 .ovpn 檔案",
+      "openvpnChooseFile": "選擇或拖曳 .ovpn 檔案",
+      "openvpnProfile": "OpenVPN 設定檔",
+      "openvpnInvalidProfile": "設定檔無效。請使用不超過 128 KiB 的非空白 UTF-8 .ovpn 檔案。",
+      "openvpnInvalidCredentials": "請輸入兩項有效憑證，或清除兩個欄位。",
+      "openvpnDisabled": "已停用",
+      "openvpnNotApplied": "未套用",
+      "openvpnConnecting": "正在連線",
+      "openvpnConnected": "已連線",
+      "openvpnReconnecting": "正在重新連線",
+      "openvpnError": "通道錯誤",
+      "openvpnReconnect": "重新連線 OpenVPN",
+      "masterRouting": {
+        "title": "來自主面板的規則",
+        "desc": "主面板傳送了這些規則。它們會在統計規則之後、下方其他規則之前執行。",
+        "removeConfirm": "移除這些規則？仍選取此面板的主面板會在幾分鐘內再次傳送。",
+        "removed": "主面板規則已移除"
+      }
     },
     "hosts": {
       "addHost": "新增 Host",
@@ -3293,7 +3517,8 @@
         "allowInsecure": "略過 TLS 憑證驗證（allowInsecure / skip-cert-verify）。",
         "vlessRoute": "嵌入 UUID 的單一 VLESS 路由值（0-65535），例如 443。留空表示無。",
         "mihomoX25519": "僅 Mihomo：REALITY 握手只使用一般 X25519，不帶 ML-KEM（support-x25519mlkem768: false）。適用於執行 Xray-core 26.9.8 以下、不要求 ML-KEM 的伺服器。",
-        "remark": "此 Host 的純文字標籤。在備註範本中使用 {{HOST}} 可將其包含在設定名稱中。"
+        "remark": "此 Host 的純文字標籤。在備註範本中使用 {{HOST}} 可將其包含在設定名稱中。",
+        "pinFetchUnavailable": "自動取得需要單一明確的 TCP/TLS 目標，僅讀取呈現的葉憑證，不驗證所有用戶端/CDN 路徑上的身分。仍可手動輸入。"
       },
       "remarkVars": {
         "title": "範本變數",
@@ -3345,16 +3570,24 @@
         "badTag": "無效的標籤",
         "badVlessRoute": "請輸入 0 到 65535 之間的單一數字"
       },
-      "dragToReorder": "拖曳以重新排列 {name}"
+      "dragToReorder": "拖曳以重新排列 {name}",
+      "addressActions": {
+        "edit": "編輯 {address}",
+        "copy": "複製 {address}",
+        "single": "請輸入一個地址。",
+        "duplicate": "此地址已在清單中。"
+      },
+      "dialerProxyPlaceholder": "輸入用戶端出站標籤",
+      "dialerProxyHint": "請輸入用戶端最終設定中的確切出站標籤。面板不會建立或驗證該出站。留空可取消設定。不受支援的訂閱格式或協定可能不會包含此選項。"
     },
     "sponsors": {
       "title": "贊助商",
-      "intro": "People and projects that support LucX-UI development. Links open in a new tab.",
+      "intro": "支持 3X-UI 開發的公司。贊助連結將在新分頁中開啟。",
       "become": "成為贊助商",
       "tag": "贊助",
       "visit": "造訪",
       "yourBrand": "您的品牌展示位",
-      "yourBrandText": "Put your name in front of thousands of server admins who open LucX-UI every day."
+      "yourBrandText": "讓每天打開 3X-UI 的數千名伺服器管理員看到您的公司。"
     },
     "masking": {
       "title": "443 SNI masking",
@@ -3801,7 +4034,7 @@
           "sha256Invalid": "SHA-256 校驗和為 64 位十六進位字元。"
         }
       },
-"mrtt": {
+      "mrtt": {
         "toasts": {
           "uploaded": "MRTT binary uploaded",
           "downloaded": "MRTT binary downloaded",
@@ -3963,7 +4196,9 @@
       "guideAndroid": "🤖 <b>Android</b>\n1. 從 Google Play 安裝 <b>v2rayNG</b> 或 <b>Hiddify</b>。\n2. 在本機器人中開啟訂閱連結頁面，複製您的訂閱網址。\n3. 在應用程式中點擊 <b>+</b> → <b>Import from clipboard</b>。\n4. 更新訂閱，選擇伺服器並連線。",
       "guideWindows": "🪟 <b>Windows</b>\n1. 安裝 <b>Hiddify</b> 或 <b>v2rayN</b>。\n2. 在本機器人中開啟訂閱連結頁面，複製您的訂閱網址。\n3. 在應用程式中新增訂閱並貼上網址。\n4. 更新訂閱，選擇伺服器並連線。",
       "guideMacos": "💻 <b>macOS</b>\n1. 安裝 <b>Hiddify</b> 或 <b>V2Box</b>。\n2. 在本機器人中開啟訂閱連結頁面，複製您的訂閱網址。\n3. 在應用程式中新增訂閱並貼上網址。\n4. 更新訂閱，選擇伺服器並連線。",
-      "guideLinux": "🐧 <b>Linux</b>\n1. 安裝 <b>Hiddify</b>（AppImage）或 <b>Nekoray</b>。\n2. 在本機器人中開啟訂閱連結頁面，複製您的訂閱網址。\n3. 在應用程式中新增訂閱並貼上網址。\n4. 更新訂閱，選擇伺服器並連線。"
+      "guideLinux": "🐧 <b>Linux</b>\n1. 安裝 <b>Hiddify</b>（AppImage）或 <b>Nekoray</b>。\n2. 在本機器人中開啟訂閱連結頁面，複製您的訂閱網址。\n3. 在應用程式中新增訂閱並貼上網址。\n4. 更新訂閱，選擇伺服器並連線。",
+      "clientTrafficHigh": "客戶端流量在 {{ .Minutes }} 分鐘內超過 {{ .Limit }} MB",
+      "clientTrafficMore": "…以及另外 {{ .Count }} 個"
     },
     "buttons": {
       "closeKeyboard": "❌ 關閉鍵盤",
@@ -4197,7 +4432,6 @@
     "settings": "設定"
   },
   "disable": "停用",
-  "qrTooLarge": "QR 碼過大無法顯示 — 請使用下載或複製",
   "wechat": {
     "test": {
       "title": "3x-ui 微信通知測試",
@@ -4211,5 +4445,12 @@
       "trafficQuotaUnset": "未設定額度"
     }
   },
-  "port": "連接埠"
+  "port": "連接埠",
+  "qrTooLong": "內容過長，無法顯示為 QR 碼。請複製或下載檔案。",
+  "panelNoResponse": "面板沒有回應。請檢查網路連線後再試一次。",
+  "unsavedChanges": {
+    "title": "尚未儲存變更",
+    "discardMessage": "您有尚未儲存的變更。確定要離開此頁面並捨棄嗎？",
+    "leave": "離開"
+  }
 }

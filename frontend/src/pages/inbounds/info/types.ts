@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import type { SubSettings } from '../useInbounds';
 import type { HostRecord } from '@/schemas/api/host';
 
@@ -52,9 +53,12 @@ export interface InboundInfo {
 
 export interface DBInboundLike {
   id: number;
+  nodeId?: number | null;
   address: string;
   port: number;
   listen: string;
+  shareAddrStrategy?: string;
+  shareAddr?: string;
   protocol: string;
   remark: string;
   enable?: boolean;
@@ -76,6 +80,10 @@ export interface InboundInfoModalProps {
   onClose: () => void;
   dbInbound: DBInboundLike | null;
   clientIndex?: number;
+  peerOffset?: number;
+  peerTools?: ReactNode;
+  feedback?: ReactNode;
+  loading?: boolean;
   expireDiff?: number;
   trafficDiff?: number;
   ipLimitEnable?: boolean;
@@ -83,5 +91,6 @@ export interface InboundInfoModalProps {
   nodeAddress?: string;
   subSettings?: SubSettings;
   hosts?: HostRecord[];
+  hostAwgSupport?: { moduleAwg3: boolean; moduleAwg31: boolean };
   lastOnlineMap?: Record<string, number>;
 }

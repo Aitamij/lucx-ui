@@ -139,6 +139,8 @@ func (s *UserService) UpdateUser(id int, username string, password string) error
 	return err
 }
 
+// UpdateUserWithEpoch commits credentials and their 2FA reset only at the
+// authenticated epoch, returning the epoch created by this write.
 func (s *UserService) UpdateUserWithEpoch(id int, expectedEpoch int64, username, password string) (int64, error) {
 	if len(username) > MaxUsernameLength {
 		return 0, fmt.Errorf("username can not be longer than %d bytes", MaxUsernameLength)
@@ -146,13 +148,14 @@ func (s *UserService) UpdateUserWithEpoch(id int, expectedEpoch int64, username,
 	if username == "" || password == "" {
 		return 0, errors.New("username and password must not be empty")
 	}
+	db := database.GetDB()
 	hashedPassword, err := crypto.HashPasswordAsBcrypt(password)
 	if err != nil {
 		return 0, err
 	}
 
 	nextEpoch := expectedEpoch + 1
-	err = database.GetDB().Transaction(func(tx *gorm.DB) error {
+	err = db.Transaction(func(tx *gorm.DB) error {
 		result := tx.Model(model.User{}).
 			Where("id = ? AND login_epoch = ?", id, expectedEpoch).
 			Updates(map[string]any{
@@ -171,6 +174,8 @@ func (s *UserService) UpdateUserWithEpoch(id int, expectedEpoch int64, username,
 	if err != nil {
 		return 0, err
 	}
+	service.InvalidateSettingKey("twoFactorEnable")
+	service.InvalidateSettingKey("twoFactorToken")
 	return nextEpoch, nil
 }
 

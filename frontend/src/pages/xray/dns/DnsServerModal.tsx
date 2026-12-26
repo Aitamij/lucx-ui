@@ -10,7 +10,7 @@ import {
   DnsQueryStrategySchema,
   DnsServerObjectInnerSchema,
   DnsServerObjectSchema,
-  isPortlessDnsAddress,
+  defaultDnsPortForAddress,
   type DnsServerObject,
 } from '@/schemas/dns';
 
@@ -72,7 +72,9 @@ function defaultFormValues(): DnsServerForm {
 function valuesFromServer(server: DnsServerValue | null): DnsServerForm {
   const defaults = defaultFormValues();
   if (server == null) return defaults;
-  if (typeof server === 'string') return { ...defaults, address: server };
+  if (typeof server === 'string') {
+    return { ...defaults, address: server };
+  }
   const parsed = DnsServerObjectSchema.safeParse(server);
   const data = parsed.success ? parsed.data : null;
   const address = (data?.address ?? server.address) || 'localhost';
@@ -80,9 +82,10 @@ function valuesFromServer(server: DnsServerValue | null): DnsServerForm {
     ...defaults,
     ...(data ?? {}),
     address,
-    port: isPortlessDnsAddress(address)
-      ? defaults.port
-      : (data?.port ?? server.port ?? defaults.port),
+    port:
+      defaultDnsPortForAddress(address) === undefined
+        ? defaults.port
+        : (data?.port ?? server.port ?? defaults.port),
     domains: data?.domains ?? server.domains ?? [],
     expectedIPs: data?.expectedIPs ?? server.expectedIPs ?? server.expectIPs ?? [],
     unexpectedIPs: data?.unexpectedIPs ?? server.unexpectedIPs ?? [],
@@ -100,11 +103,12 @@ function valuesFromServer(server: DnsServerValue | null): DnsServerForm {
 }
 
 function valuesToWire(values: DnsServerForm): DnsServerValue {
+  const defaultPort = defaultDnsPortForAddress(values.address);
   const isPlain =
     values.domains.length === 0 &&
     values.expectedIPs.length === 0 &&
     values.unexpectedIPs.length === 0 &&
-    (isPortlessDnsAddress(values.address) || values.port === 53) &&
+    (defaultPort === undefined || values.port === defaultPort) &&
     values.queryStrategy === 'UseIP' &&
     values.skipFallback === false &&
     values.disableCache === false &&
@@ -130,7 +134,9 @@ function valuesToWire(values: DnsServerForm): DnsServerValue {
     serveExpiredTTL: values.serveExpiredTTL,
     timeoutMs: values.timeoutMs,
   };
-  if (!isPortlessDnsAddress(values.address)) out.port = values.port;
+  if (defaultPort !== undefined) {
+    out.port = values.port;
+  }
   if (values.id) out.id = values.id;
   if (values.tag) out.tag = values.tag;
   if (values.clientIP) out.clientIP = values.clientIP;
@@ -151,9 +157,9 @@ export default function DnsServerModal({
     defaultValues: defaultFormValues(),
   });
   const address = useWatch({ control: methods.control, name: 'address' }) ?? '';
-  // Xray ignores port for encrypted/localhost/fakedns servers, so valuesToWire
-  // omits it; hiding the field prevents discarding user input.
-  const portApplies = !isPortlessDnsAddress(address);
+  // Xray ignores port for a URL address and localhost/fakedns, so valuesToWire
+  // omits it; hiding the field prevents users from typing a discarded port.
+  const portApplies = defaultDnsPortForAddress(address) !== undefined;
   const domains = useWatch({ control: methods.control, name: 'domains' }) ?? [];
   const expectedIPs = useWatch({ control: methods.control, name: 'expectedIPs' }) ?? [];
   const unexpectedIPs = useWatch({ control: methods.control, name: 'unexpectedIPs' }) ?? [];
