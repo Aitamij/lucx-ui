@@ -160,7 +160,7 @@ func inboundSummaryMemberships(settings string, defaultEnabled ...bool) []inboun
 		Clients []inboundsummary.Membership `json:"clients"`
 	}
 	// A zero entry can be null or a real object that still contributes to the total.
-	if err := json.Unmarshal(rawSettings, &typed); err == nil && !(len(defaultEnabled) > 0 && defaultEnabled[0]) && !slices.Contains(typed.Clients, inboundsummary.Membership{}) {
+	if err := json.Unmarshal(rawSettings, &typed); err == nil && (len(defaultEnabled) == 0 || !defaultEnabled[0]) && !slices.Contains(typed.Clients, inboundsummary.Membership{}) {
 		return typed.Clients
 	}
 	// Decode ambiguous entries individually and preserve legacy enable values.

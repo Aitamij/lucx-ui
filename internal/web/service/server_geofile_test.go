@@ -987,11 +987,6 @@ func TestCandidateDependenciesFollowUnscheduledGeodataOnACoreThatStatsIt(t *test
 	}
 }
 
-func scheduleGeoipIR(t *testing.T) {
-	t.Helper()
-	setTemplateGeodata(t, scheduledGeoipIR)
-}
-
 func setTemplateGeodata(t *testing.T, section string) {
 	t.Helper()
 	settings := SettingService{}

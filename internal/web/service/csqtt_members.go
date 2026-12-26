@@ -72,8 +72,10 @@ type CsqttMemberService struct {
 	mu sync.Mutex
 }
 
-var csqttMemberSync CsqttMemberService
-var csqttMemberSyncPending atomic.Bool
+var (
+	csqttMemberSync        CsqttMemberService
+	csqttMemberSyncPending atomic.Bool
+)
 
 func GetCsqttMemberService() *CsqttMemberService { return &csqttMemberSync }
 
