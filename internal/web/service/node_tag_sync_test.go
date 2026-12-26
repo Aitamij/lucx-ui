@@ -1,6 +1,7 @@
 package service
 
 import (
+	"fmt"
 	"testing"
 
 	"github.com/mhsanaei/3x-ui/v3/internal/database"
@@ -239,5 +240,41 @@ func TestSetRemoteTraffic_MaskingApplyAdoptsGatewayHost(t *testing.T) {
 	}
 	if len(hosts) != 1 || hosts[0].Address != "node.example.com" || hosts[0].Port != 443 {
 		t.Fatalf("gateway host not adopted: %+v", hosts)
+	}
+}
+
+// A new node inbound can look like a port move. Do not collapse it into an
+// existing central row when that row's endpoint (including an alias) still exists.
+func TestSetRemoteTraffic_NewAutoTagDoesNotReplaceExistingAlias(t *testing.T) {
+	for _, newFirst := range []bool{false, true} {
+		t.Run(fmt.Sprint(newFirst), func(t *testing.T) {
+			setupConflictDB(t)
+			db := database.GetDB()
+			const nodeID = 1
+			if err := db.Create(&model.Node{Id: nodeID, Name: "node", Address: "10.0.0.2", Port: 2053, ApiToken: "t", Guid: "node-guid"}).Error; err != nil {
+				t.Fatal(err)
+			}
+			id := nodeID
+			central := &model.Inbound{UserId: 1, NodeID: &id, OriginNodeGuid: "node-guid", Tag: "n1-in-8443-tcp", Enable: true, Port: 8443, Protocol: model.VLESS, Settings: `{"clients":[]}`}
+			if err := db.Create(central).Error; err != nil {
+				t.Fatal(err)
+			}
+			old := &model.Inbound{Tag: "renamed-on-node", Enable: true, Port: 8443, Protocol: model.VLESS, Settings: `{"clients":[]}`}
+			incoming := &model.Inbound{Tag: "in-9443-tcp", Enable: true, Port: 9443, Protocol: model.VLESS, Settings: `{"clients":[]}`}
+			snap := &runtime.TrafficSnapshot{Inbounds: []*model.Inbound{old, incoming}}
+			if newFirst {
+				snap.Inbounds = []*model.Inbound{incoming, old}
+			}
+			if _, err := (&InboundService{}).setRemoteTrafficLocked(nodeID, snap, false, false); err != nil {
+				t.Fatal(err)
+			}
+			var rows []model.Inbound
+			if err := db.Where("node_id = ?", nodeID).Order("port").Find(&rows).Error; err != nil {
+				t.Fatal(err)
+			}
+			if len(rows) != 2 || rows[0].Id != central.Id || rows[0].Port != 8443 || rows[1].Port != 9443 {
+				t.Fatalf("rows = %+v, expected original alias and newly imported inbound", rows)
+			}
+		})
 	}
 }
