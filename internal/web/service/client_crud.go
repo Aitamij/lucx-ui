@@ -19,6 +19,7 @@ import (
 	"github.com/mhsanaei/3x-ui/v3/internal/database"
 	"github.com/mhsanaei/3x-ui/v3/internal/database/model"
 	"github.com/mhsanaei/3x-ui/v3/internal/logger"
+	"github.com/mhsanaei/3x-ui/v3/internal/lucx/tunnel"
 	"github.com/mhsanaei/3x-ui/v3/internal/tuic"
 	"github.com/mhsanaei/3x-ui/v3/internal/util/common"
 	"github.com/mhsanaei/3x-ui/v3/internal/util/random"
@@ -549,6 +550,17 @@ func (s *ClientService) fillProtocolDefaultsAgainstExisting(c *model.Client, ib 
 		if c.Secret == "" {
 			c.Secret = model.GenerateFakeTLSSecret(mtprotoDomainFromSettings(ib.Settings))
 		}
+	case model.Telemt:
+		if c.Secret == "" {
+			c.Secret = model.GenerateFakeTLSSecret(telemtDomainFromSettings(ib.Settings))
+		}
+	case model.Wgosocks:
+		if strings.TrimSpace(c.Login) == "" {
+			c.Login = tunnel.MintWgosocksSecret(8)
+		}
+		if strings.TrimSpace(c.Password) == "" {
+			c.Password = tunnel.MintWgosocksSecret(16)
+		}
 	case model.TUIC:
 		if err := tuic.ValidateRelayEmail(c.Email); err != nil {
 			return err
@@ -574,6 +586,21 @@ const defaultMtprotoDomain = "www.cloudflare.com"
 // mtprotoDomainFromSettings returns the inbound-level FakeTLS domain, falling
 // back to the default when unset, so a generated client secret always fronts a
 // real hostname.
+func telemtDomainFromSettings(settings string) string {
+	domain := ""
+	if settings != "" {
+		var m map[string]any
+		if err := json.Unmarshal([]byte(settings), &m); err == nil {
+			domain, _ = m["tlsDomain"].(string)
+		}
+	}
+	domain = strings.TrimSpace(domain)
+	if domain == "" {
+		return defaultMtprotoDomain
+	}
+	return domain
+}
+
 func mtprotoDomainFromSettings(settings string) string {
 	domain := ""
 	if settings != "" {
