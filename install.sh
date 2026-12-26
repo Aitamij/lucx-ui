@@ -1686,6 +1686,7 @@ setup_ip_certificate() {
     fi
 
     if (( use_lucx_acme )); then
+        mkdir -p "$certDir" || return 1
         # Issue certificate with shortlived profile
         echo -e "${green}Issuing IP certificate for ${ipv4}...${plain}"
         ~/.acme.sh/acme.sh --set-default-ca --server letsencrypt --force > /dev/null 2>&1
@@ -1724,8 +1725,8 @@ setup_ip_certificate() {
             rm -rf ${certDir} 2> /dev/null
             return 1
         fi
-        chmod 600 ${certDir}/privkey.pem 2> /dev/null
-        chmod 644 ${certDir}/fullchain.pem 2> /dev/null
+        chmod 600 "${certDir}/privkey.pem" 2> /dev/null
+        chmod 644 "${certDir}/fullchain.pem" 2> /dev/null
     else
         ip_ssl_enable_openrc_cron "$release" || return 1
         if [[ -n "${XUI_ACME_EMAIL:-}" ]]; then

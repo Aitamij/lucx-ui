@@ -135,10 +135,10 @@ case "$action" in
         fi
         printf "Le_NextRenewTime='issued'\n" >> "$conf"
         ;;
-    --upgrade|--register-account) : ;;
+    --upgrade|--register-account|--set-default-ca) : ;;
     --installcert)
         printf 'Le_RealKeyPath=%q\nLe_RealFullChainPath=%q\n' "$key" "$chain" >> "$conf"
-        [[ -z "$account" || "$account" == */pending/account.conf ]] || exit 1
+        [[ -z "$account" || "$account" == */pending/account.conf || "${ALLOW_LUCX_DIRECT:-0}" == 1 ]] || exit 1
         if [[ "$INSTALL_MODE" == fail ]]; then printf 'broken chain\n' > "$chain"; exit 1; fi
         if [[ "$INSTALL_MODE" != no-key ]]; then cp "$ISSUED_KEY" "$key"; fi
         if [[ "$INSTALL_MODE" != no-chain ]]; then cp "$ISSUED_CERT" "$chain"; fi
@@ -657,3 +657,33 @@ if grep -Fq 'arg=--issue' "$ACME_LOG"; then fail 'prompt_and_setup_ssl busy port
 ! grep -q restart "$RELOAD_LOG" || fail 'prompt_and_setup_ssl busy port restarted the panel service'
 export MOCK_SS_BUSY_PORTS=""
 printf 'PASS: occupied port issuance retries/aborts and noninteractive installer recovery remain safe\n'
+
+# LUCX regression: a second source used to reset the array of HTTP-01 relay
+# flags. Use the real helper contract with isolated hooks and mock acme.sh.
+mkdir -p "$xui_folder/bin"
+cat > "$xui_folder/bin/lucx-acme.sh" <<'LUCX'
+LUCX_ACME_ARGS=()
+lucx_acme_prompt_port() {
+    local -n port_ref="$1"
+    port_ref="$XUI_ACME_HTTP_PORT"
+    LUCX_ACME_ARGS=(--local-address 127.0.0.1 --listen-v4 --pre-hook fixture-pre --post-hook fixture-post)
+}
+LUCX
+export ALLOW_LUCX_DIRECT=1 MOCK_SS_BUSY_PORTS="" XUI_ACME_HTTP_PORT="$port"
+: > "$ACME_LOG"
+fixture new
+setup_ip_certificate "$ipv4" "$ipv6" "$TEMP/lucx-installer-cert" </dev/null > "$TEMP/lucx-installer-output" 2>&1 || { cat "$TEMP/lucx-installer-output"; fail 'LucX IP certificate installation failed'; }
+for arg in --local-address 127.0.0.1 --listen-v4 --pre-hook fixture-pre --post-hook fixture-post; do
+    grep -Fxq "arg=$arg" "$ACME_LOG" || fail "LucX installer reset ACME argument $arg"
+done
+[[ "$(stat -c '%a' "$TEMP/lucx-installer-cert/privkey.pem")" == 600 ]] || fail 'LucX installer left unsafe private key permissions'
+# The menu must keep the same array when issuing, and write a private key.
+: > "$ACME_LOG"
+source_function "$ROOT/x-ui.sh" is_port_in_use
+source_function "$ROOT/x-ui.sh" ssl_cert_issue_for_ip
+ssl_cert_issue_for_ip "$TEMP/lucx-menu-cert" <<< $'y\ny\nn' > "$TEMP/lucx-menu-output" 2>&1 || { cat "$TEMP/lucx-menu-output"; fail 'LucX menu certificate issuance failed'; }
+for arg in --local-address 127.0.0.1 --listen-v4 --pre-hook fixture-pre --post-hook fixture-post; do
+    grep -Fxq "arg=$arg" "$ACME_LOG" || fail "LucX menu reset ACME argument $arg"
+done
+[[ "$(stat -c '%a' "$TEMP/lucx-menu-cert/privkey.pem")" == 600 ]] || fail 'LucX menu left unsafe private key permissions'
+printf 'PASS: LucX IP issuance preserves relay arguments and private key permissions\n'
