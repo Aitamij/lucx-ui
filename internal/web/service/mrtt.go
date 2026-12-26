@@ -52,8 +52,18 @@ func TriggerMrttDesiredSync() {
 // attached clients. The server polls the file every 3s, so membership
 // changes converge without a process restart.
 func SyncMrttDesired(ctx context.Context) error {
+	// An absent sidecar must not cause a large inbound-settings read on
+	// ordinary client mutations. Only fetch settings for existing members.
+	db := database.GetDB().WithContext(ctx)
+	var ids []int
+	if err := db.Model(&model.Inbound{}).Where("protocol = ?", model.Mrtt).Pluck("id", &ids).Error; err != nil {
+		return err
+	}
+	if len(ids) == 0 {
+		return nil
+	}
 	var inbounds []*model.Inbound
-	if err := database.GetDB().WithContext(ctx).Where("protocol = ?", model.Mrtt).Find(&inbounds).Error; err != nil {
+	if err := db.Where("protocol = ?", model.Mrtt).Find(&inbounds).Error; err != nil {
 		return err
 	}
 	if len(inbounds) == 0 {

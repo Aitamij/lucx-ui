@@ -105,8 +105,18 @@ func (s *CsqttMemberService) SyncAll(ctx context.Context) error {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 
+	// An absent sidecar must not cause a large inbound-settings read on
+	// ordinary client mutations. Only fetch settings for existing members.
+	db := database.GetDB().WithContext(ctx)
+	var ids []int
+	if err := db.Model(&model.Inbound{}).Where("protocol = ?", model.Csqtt).Pluck("id", &ids).Error; err != nil {
+		return err
+	}
+	if len(ids) == 0 {
+		return nil
+	}
 	var inbounds []*model.Inbound
-	if err := database.GetDB().WithContext(ctx).Where("protocol = ?", model.Csqtt).Find(&inbounds).Error; err != nil {
+	if err := db.Where("protocol = ?", model.Csqtt).Find(&inbounds).Error; err != nil {
 		return err
 	}
 	var firstErr error
