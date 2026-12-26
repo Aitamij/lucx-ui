@@ -117,14 +117,12 @@ func (c CsqttConfig) normalizedWebPath() string {
 	if p == "" {
 		return ""
 	}
-	if !strings.HasPrefix(p, "/") {
-		p = "/" + p
-	}
-	// "/" stays "/" so Validate can reject a whole-site takeover.
-	if p = strings.TrimSuffix(p, "/"); p == "" {
+	// Collapse outer slashes so "///" normalizes to "/" and is rejected by Validate.
+	trimmed := strings.Trim(p, "/")
+	if trimmed == "" {
 		return "/"
 	}
-	return p
+	return "/" + trimmed
 }
 
 // WebPanelRoute is the site path route fronting the loopback panel over its

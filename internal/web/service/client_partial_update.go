@@ -16,6 +16,7 @@ func (s *ClientService) UpdateByEmailJSON(inboundSvc *InboundService, email stri
 	if err := json.Unmarshal(body, &req); err != nil {
 		return false, err
 	}
+	req.Client.LimitHwid = req.LimitHwid // LUCX-HOOK: keep LimitHwid aligned for remote node pushes
 	keys := clientPayloadKeys(body)
 	return s.UpdateByEmailClient(inboundSvc, email, req.Client, req.LimitHwid, keys.names, inboundFilter...)
 }
@@ -123,6 +124,8 @@ func fillAbsentClientFields(rec *model.ClientRecord, updated *model.Client, limi
 	if !keys.has("limitHwid") {
 		*limitHwid = rec.LimitHwid
 	}
+	// LUCX-HOOK: mirror resolved limitHwid onto updated so remote UpdateUser pushes never wipe it to 0.
+	updated.LimitHwid = *limitHwid
 }
 
 // inboundFlowOverrides returns each linked inbound's flow_override: the reliable

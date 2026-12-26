@@ -253,7 +253,9 @@ html[data-palette='warm'] .api-docs-page,
 html[data-palette='warm'] .hosts-page,
 html[data-palette='warm'] .masking-page,
 html[data-palette='warm'] .scanguard-page,
-html[data-palette='warm'] .cleanip-page {
+html[data-palette='warm'] .cleanip-page,
+html[data-palette='warm'] .tunnels-page,
+html[data-palette='warm'] .plugins-page {
   --bg-page: #f6f2ea;
   --bg-card: #fffdf8;
 }
@@ -269,7 +271,9 @@ html[data-palette='warm'] .api-docs-page.is-dark,
 html[data-palette='warm'] .hosts-page.is-dark,
 html[data-palette='warm'] .masking-page.is-dark,
 html[data-palette='warm'] .scanguard-page.is-dark,
-html[data-palette='warm'] .cleanip-page.is-dark {
+html[data-palette='warm'] .cleanip-page.is-dark,
+html[data-palette='warm'] .tunnels-page.is-dark,
+html[data-palette='warm'] .plugins-page.is-dark {
   --bg-page: #17181a;
   --bg-card: #1e1f22;
 }
@@ -285,7 +289,9 @@ html[data-palette='warm'] .api-docs-page.is-dark.is-ultra,
 html[data-palette='warm'] .hosts-page.is-dark.is-ultra,
 html[data-palette='warm'] .masking-page.is-dark.is-ultra,
 html[data-palette='warm'] .scanguard-page.is-dark.is-ultra,
-html[data-palette='warm'] .cleanip-page.is-dark.is-ultra {
+html[data-palette='warm'] .cleanip-page.is-dark.is-ultra,
+html[data-palette='warm'] .tunnels-page.is-dark.is-ultra,
+html[data-palette='warm'] .plugins-page.is-dark.is-ultra {
   --bg-page: #0e0e10;
   --bg-card: #141416;
 }

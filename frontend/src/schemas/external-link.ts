@@ -22,7 +22,6 @@ export const SHARE_LINK_SCHEMES = [
 const CLIENT_DIRECTIVE_OR_SOCKS_SCHEMES = [
   'happ',
   'incy',
-  'throne',
   'v2rayng',
   'v2rayn',
   'socks',
@@ -47,7 +46,8 @@ export const ExternalShareLinkValueSchema = z
       SHARE_LINK_SCHEMES.some((scheme) => hasShareScheme(value, scheme)) ||
       OPAQUE_LINK_SCHEMES.some((scheme) => hasShareScheme(value, scheme)) ||
       CLIENT_DIRECTIVE_OR_SOCKS_SCHEMES.some((scheme) => hasShareScheme(value, scheme)) ||
-      (value.startsWith('throne://add/') && value.slice('throne://add/'.length).trim() !== ''),
+      (value.toLowerCase().startsWith('throne://add/') &&
+        value.slice('throne://add/'.length).trim() !== ''),
     'pages.clients.externalLinkInvalid',
   );
 export const ExternalSubscriptionValueSchema = z

@@ -139,6 +139,10 @@ func TestCsqttValidate(t *testing.T) {
 	if err := rootPath.Validate(); err == nil {
 		t.Fatal("webPath / must be rejected")
 	}
+	rootPath.WebPath = "///"
+	if err := rootPath.Validate(); err == nil {
+		t.Fatal("webPath /// must be rejected")
+	}
 }
 
 func TestCsqttWebPanelRoute(t *testing.T) {

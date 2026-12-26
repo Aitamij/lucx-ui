@@ -25,7 +25,10 @@ import (
 // endDroppedClientSessions is what restartXrayOnClientDisable asks for once the API removed a
 // client: a core before 26.12.22 drops the credential only, so the restart is queued here.
 func endDroppedClientSessions(inbound *model.Inbound) bool {
-	if inbound != nil && inbound.NodeID == nil && (inbound.Protocol != model.MTProto || mtprotoRoutesThroughXray(inbound)) {
+	if inbound != nil && inbound.NodeID == nil &&
+		!lucxRuntimeSidecar(inbound.Protocol) &&
+		!isKernelWireguardInbound(inbound) &&
+		(inbound.Protocol != model.MTProto || mtprotoRoutesThroughXray(inbound)) {
 		xrayState.noteConfigChange()
 	}
 	on := removalLeavesXraySessions(inbound) && restartAfterClientRemoval()
@@ -1050,10 +1053,10 @@ func (s *ClientService) addInboundClientWithCreated(inboundSvc *InboundService, 
 }
 
 func (s *ClientService) UpdateInboundClient(inboundSvc *InboundService, data *model.Inbound, oldEmail string) (restartNeeded bool, saveErr error) {
-	return s.updateInboundClient(inboundSvc, data, oldEmail, false)
+	return s.updateInboundClient(inboundSvc, data, oldEmail, false, false)
 }
 
-func (s *ClientService) updateInboundClient(inboundSvc *InboundService, data *model.Inbound, oldEmail string, forceRuntimeSync bool) (restartNeeded bool, saveErr error) {
+func (s *ClientService) updateInboundClient(inboundSvc *InboundService, data *model.Inbound, oldEmail string, forceRuntimeSync bool, forceNodePush bool) (restartNeeded bool, saveErr error) {
 	defer InvalidateSubData()
 	defer TriggerMrttDesiredSync() // LUCX-HOOK
 	defer TriggerCsqttMemberSync()
@@ -1142,7 +1145,7 @@ func (s *ClientService) updateInboundClient(inboundSvc *InboundService, data *mo
 		newClientId = clients[0].Email
 	case "hysteria":
 		newClientId = clients[0].Auth
-	case "wireguard", "amneziawg", "awg", "naive", "olcrtc", "qwdtt", "csqtt", "mrtt", "masterdns", "aivpn", "openflux", "mieru", "trusttunnel", "anytls", "tproxy", "cover", "gateway":
+	case "wireguard", "amneziawg", "awg", "naive", "olcrtc", "qwdtt", "csqtt", "mrtt", "masterdns", "aivpn", "openflux", "mieru", "trusttunnel", "anytls", "tproxy", "cover", "gateway", "wgosocks", "telemt":
 		newClientId = clients[0].Email
 	case "mtproto":
 		newClientId = clients[0].Email
@@ -1320,6 +1323,16 @@ func (s *ClientService) updateInboundClient(inboundSvc *InboundService, data *mo
 					newMap["forwardedPorts"] = clients[0].ForwardedPortsSpec()
 				}
 			}
+			// LUCX-HOOK: WgosocksClient carries an RFC 1929 login not present on model.Client;
+			// preserve it across multi-inbound or partial client edits.
+			if oldInbound.Protocol == model.Wgosocks && oldClientMap != nil {
+				if login, ok2 := oldClientMap["login"].(string); ok2 && strings.TrimSpace(login) != "" {
+					if cur, _ := newMap["login"].(string); strings.TrimSpace(cur) == "" {
+						newMap["login"] = login
+					}
+				}
+			}
+			// END LUCX-HOOK
 			// Withdrawn forwards are stored as no spec at all, whatever the protocol.
 			if clients[0].ForwardedPortsSpec() == "" {
 				delete(newMap, "forwardedPorts")
@@ -1362,6 +1375,21 @@ func (s *ClientService) updateInboundClient(inboundSvc *InboundService, data *mo
 	}
 
 	if string(newSettings) == oldInbound.Settings {
+		// LUCX-HOOK: metadata stored only on clients (e.g. LimitHwid, NeverLogIPs) may have
+		// changed without altering inbound settings JSON; still push the update to the node.
+		if oldInbound.NodeID != nil && forceNodePush && len(oldEmail) > 0 {
+			rt, push, _, perr := inboundSvc.nodePushPlan(oldInbound)
+			if perr != nil {
+				return false, perr
+			}
+			if push {
+				mutation.push(s, rt, oldInbound, func(ctx context.Context, batch *nodeClientBatch) bool {
+					return batch.acknowledge(rt.UpdateUser(ctx, oldInbound, oldEmail, clients[0]))
+				})
+			} else {
+				s.recordClientNodeDeferred(oldInbound.NodeID)
+			}
+		}
 		return false, nil
 	}
 
@@ -2006,7 +2034,7 @@ func (s *ClientService) applyClientFieldByEmail(inboundSvc *InboundService, clie
 		}
 		data := &model.Inbound{Id: ibId, Settings: string(modifiedSettings)}
 		applies = append(applies, inboundApply{id: ibId, run: func() (bool, error) {
-			return s.updateInboundClient(inboundSvc, data, clientEmail, forceRuntimeSync)
+			return s.updateInboundClient(inboundSvc, data, clientEmail, forceRuntimeSync, false)
 		}})
 	}
 

@@ -902,7 +902,7 @@ func (s *ClientService) bulkAdjust(inboundSvc *InboundService, emails []string, 
 	plannedIds := make([]int, 0, len(plan))
 	recordIdToEmail := make(map[int]string, len(plan))
 	for email, entry := range plan {
-		if entry.applyExpiry || entry.applyTotal || adjustFlow || adjustAdTag {
+		if entry.applyExpiry || entry.applyTotal || adjustFlow || adjustHwid || adjustAdTag {
 			plannedIds = append(plannedIds, entry.record.Id)
 			recordIdToEmail[entry.record.Id] = email
 		}
@@ -934,7 +934,7 @@ func (s *ClientService) bulkAdjust(inboundSvc *InboundService, emails []string, 
 	wasDisabledDepleted := map[string]struct{}{}
 	adjustIds := sortedInboundIds(emailsByInbound)
 	adjustResults, adjustPanics := fanoutClientInboundResults(adjustIds, inboundFanoutConcurrency, func(i int) bulkInboundAdjustResult {
-		return s.bulkAdjustInboundClients(inboundSvc, adjustIds[i], emailsByInbound[adjustIds[i]], plan, scope, flow, adTag)
+		return s.bulkAdjustInboundClients(inboundSvc, adjustIds[i], emailsByInbound[adjustIds[i]], plan, scope, flow, adTag, limitHwid)
 	})
 	for i, ibRes := range adjustResults {
 		if adjustPanics[i] != nil {
@@ -1187,6 +1187,7 @@ func (s *ClientService) bulkAdjustInboundClients(
 	scope *GroupBulkScope,
 	flow string,
 	adTag string,
+	limitHwid *int,
 ) bulkInboundAdjustResult {
 	res := bulkInboundAdjustResult{
 		perEmailSkipped: map[string]string{},
@@ -1227,6 +1228,48 @@ func (s *ClientService) bulkAdjustInboundClients(
 		}
 		wantedEmails[email] = struct{}{}
 	}
+
+	// LUCX-HOOK: share-only sidecars store membership in client_inbounds rather
+	// than settings.clients[]; do not fail BulkAdjust with "Client Not Found In Inbound".
+	if shareOnlySidecar(oldInbound.Protocol) {
+		if oldInbound.NodeID != nil && len(wantedEmails) > 0 {
+			if len(wantedEmails) <= nodeBulkPushThreshold {
+				rt, push, _, perr := inboundSvc.nodePushPlan(oldInbound)
+				if perr != nil {
+					logger.Warning("BulkAdjust: node runtime lookup failed:", perr)
+				} else if push {
+					nowMs := time.Now().Unix() * 1000
+					mutation.push(s, rt, oldInbound, func(ctx context.Context, batch *nodeClientBatch) bool {
+						for email := range wantedEmails {
+							entry := plan[email]
+							updated := *entry.record.ToClient()
+							if entry.applyExpiry {
+								updated.ExpiryTime = entry.newExpiry
+							}
+							if entry.applyTotal {
+								updated.TotalGB = entry.newTotal
+							}
+							if limitHwid != nil {
+								updated.LimitHwid = *limitHwid
+							}
+							updated.UpdatedAt = nowMs
+							if !batch.acknowledge(rt.UpdateUser(ctx, oldInbound, email, updated)) {
+								return false
+							}
+						}
+						return true
+					})
+				}
+				if perr != nil || !push {
+					s.recordClientNodeDeferred(oldInbound.NodeID)
+				}
+			} else {
+				s.recordClientNodeDeferred(oldInbound.NodeID)
+			}
+		}
+		return res
+	}
+	// END LUCX-HOOK
 
 	// Flow eligibility is a property of the inbound (protocol + transport), so
 	// resolve it once. Clearing flow is always allowed; setting a vision flow
@@ -1312,6 +1355,34 @@ func (s *ClientService) bulkAdjustInboundClients(
 	}
 
 	if len(foundEmails) == 0 || !hasInboundChanges {
+		// LUCX-HOOK: limitHwid lives on clients, not inbound settings JSON; a limitHwid-only
+		// BulkAdjust still must propagate to remote nodes.
+		if len(foundEmails) > 0 && oldInbound.NodeID != nil && limitHwid != nil {
+			if len(foundEmails) <= nodeBulkPushThreshold {
+				rt, push, _, perr := inboundSvc.nodePushPlan(oldInbound)
+				if perr != nil {
+					logger.Warning("BulkAdjust: node runtime lookup failed:", perr)
+				} else if push {
+					mutation.push(s, rt, oldInbound, func(ctx context.Context, batch *nodeClientBatch) bool {
+						for email := range foundEmails {
+							entry := plan[email]
+							updated := *entry.record.ToClient()
+							updated.LimitHwid = *limitHwid
+							updated.UpdatedAt = nowMs
+							if !batch.acknowledge(rt.UpdateUser(ctx, oldInbound, email, updated)) {
+								return false
+							}
+						}
+						return true
+					})
+				}
+				if perr != nil || !push {
+					s.recordClientNodeDeferred(oldInbound.NodeID)
+				}
+			} else {
+				s.recordClientNodeDeferred(oldInbound.NodeID)
+			}
+		}
 		return res
 	}
 
@@ -1431,6 +1502,9 @@ func (s *ClientService) bulkAdjustInboundClients(
 						}
 						if adTag != "" && oldInbound.Protocol == model.MTProto {
 							updated.AdTag = wantAdTag
+						}
+						if limitHwid != nil { // LUCX-HOOK: carry adjusted HWID limit to remote node
+							updated.LimitHwid = *limitHwid
 						}
 						updated.UpdatedAt = nowMs
 						if !batch.acknowledge(rt.UpdateUser(ctx, oldInbound, email, updated)) {
@@ -2831,7 +2905,8 @@ func (s *ClientService) bulkSetEnableBatchedLocal(
 			)
 
 			idx := idxMap[ibId]
-			if idx != nil && idx.canSplice() {
+			// LUCX-HOOK: Wgosocks omits "enable" to mean enabled, so inspect map presence below.
+			if idx != nil && idx.canSplice() && oldInbound.Protocol != model.Wgosocks {
 				if oldInbound.Protocol == model.Shadowsocks {
 					cipher = idx.topMethod
 				}
@@ -2933,15 +3008,32 @@ func (s *ClientService) bulkSetEnableBatchedLocal(
 					}
 					found[email] = true
 					prev := hdr.Enable
+					var entry map[string]any
+					if oldInbound.Protocol == model.Wgosocks { // LUCX-HOOK: omitted enable means enabled
+						var mErr error
+						entry, mErr = doc.clientMapAt(i)
+						if mErr != nil {
+							if _, already := skippedReasons[email]; !already {
+								skippedReasons[email] = mErr.Error()
+							}
+							continue
+						}
+						if rawEnable, hasEnable := entry["enable"]; !hasEnable || rawEnable == nil {
+							prev = true
+						}
+					}
 					if prev == enable {
 						continue
 					}
-					entry, mErr := doc.clientMapAt(i)
-					if mErr != nil {
-						if _, already := skippedReasons[email]; !already {
-							skippedReasons[email] = mErr.Error()
+					if entry == nil {
+						var mErr error
+						entry, mErr = doc.clientMapAt(i)
+						if mErr != nil {
+							if _, already := skippedReasons[email]; !already {
+								skippedReasons[email] = mErr.Error()
+							}
+							continue
 						}
-						continue
 					}
 					entry["enable"] = enable
 					entry["updated_at"] = nowMs
@@ -3253,7 +3345,11 @@ func (s *ClientService) bulkSetEnableInboundClients(inboundSvc *InboundService, 
 			continue
 		}
 		found[email] = true
-		prev, _ := entry["enable"].(bool)
+		rawEnable, hasEnable := entry["enable"]
+		prev, _ := rawEnable.(bool)
+		if oldInbound.Protocol == model.Wgosocks && (!hasEnable || rawEnable == nil) { // LUCX-HOOK
+			prev = true
+		}
 		if prev == enable {
 			continue
 		}
@@ -3370,9 +3466,38 @@ func (s *ClientService) bulkSetEnableInboundClients(inboundSvc *InboundService, 
 			}
 		}
 	} else if push {
+		// LUCX-HOOK: inbound settings JSON does not store limitHwid/neverLogIps;
+		// hydrate both from clients so Remote.UpdateUser never resets them to 0/false.
+		type remoteClientPolicy struct {
+			Email       string
+			LimitHwid   int
+			NeverLogIPs bool
+		}
+		policyByEmail := make(map[string]remoteClientPolicy, len(changed))
+		changedEmails := make([]string, len(changed))
+		for i, ch := range changed {
+			changedEmails[i] = ch.email
+		}
+		var policyRows []remoteClientPolicy
+		for _, batch := range chunkStrings(changedEmails, sqlInChunk) {
+			var rows []remoteClientPolicy
+			if err := database.GetDB().Model(&model.ClientRecord{}).
+				Select("email, limit_hwid, never_log_ips").
+				Where("email IN ?", batch).
+				Find(&rows).Error; err == nil {
+				policyRows = append(policyRows, rows...)
+			}
+		}
+		for _, row := range policyRows {
+			policyByEmail[row.Email] = row
+		}
 		mutation.push(s, rt, oldInbound, func(ctx context.Context, batch *nodeClientBatch) bool {
 			for _, ch := range changed {
 				updated := ch.client
+				if pol, ok := policyByEmail[ch.email]; ok {
+					updated.LimitHwid = pol.LimitHwid
+					updated.NeverLogIPs = pol.NeverLogIPs
+				}
 				updated.UpdatedAt = nowMs
 				if !batch.acknowledge(rt.UpdateUser(ctx, oldInbound, ch.email, updated)) {
 					return false

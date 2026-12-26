@@ -256,6 +256,13 @@ func (s *ClientService) CreateWithContext(ctx context.Context, inboundSvc *Inbou
 	// A repeated id adds nothing but another copy of the client held through the fan-out.
 	payload.InboundIds = uniqueInts(payload.InboundIds)
 	client := payload.Client
+	// LUCX-HOOK: keep LimitHwid aligned between payload.LimitHwid and client.LimitHwid
+	// so both JSON and direct Go callers push the intended limit to remote nodes.
+	if payload.LimitHwid == 0 && client.LimitHwid != 0 {
+		payload.LimitHwid = client.LimitHwid
+	} else {
+		client.LimitHwid = payload.LimitHwid
+	}
 	if strings.TrimSpace(client.Email) == "" {
 		return false, common.NewError("client email is required")
 	}
@@ -1388,6 +1395,14 @@ func (s *ClientService) update(inboundSvc *InboundService, id int, updated model
 	if err != nil {
 		return false, err
 	}
+	// LUCX-HOOK: reconcile LimitHwid between explicit param and updated.LimitHwid
+	// so JSON/Protobuf callers (including explicit 0 to clear) and direct Go callers
+	// both push the exact HWID limit to remote nodes.
+	if limitHwid == 0 && updated.LimitHwid != 0 {
+		limitHwid = updated.LimitHwid
+	} else {
+		updated.LimitHwid = limitHwid
+	}
 	defer watchClientChanges(clientChangeSourcePanel, existing.Email).record()
 	inboundIds, err := s.GetInboundIdsForRecord(id)
 	if err != nil {
@@ -1566,6 +1581,7 @@ func (s *ClientService) update(inboundSvc *InboundService, id int, updated model
 		}
 	}
 
+	forceNodePush := forceRuntimeSync || existing.LimitHwid != limitHwid || existing.NeverLogIPs != updated.NeverLogIPs
 	// Built before any inbound is written, as in Create: fillProtocolDefaults
 	// mints the shared credentials on the first inbound, later ones reuse them.
 	applies := make([]inboundApply, 0, len(inboundIds))
@@ -1634,7 +1650,7 @@ func (s *ClientService) update(inboundSvc *InboundService, id int, updated model
 		}
 		data := &model.Inbound{Id: ibId, Settings: string(settingsPayload)}
 		applies = append(applies, inboundApply{id: ibId, nodeID: inbound.NodeID, run: func() (bool, error) {
-			return s.updateInboundClient(inboundSvc, data, existing.Email, forceRuntimeSync)
+			return s.updateInboundClient(inboundSvc, data, existing.Email, forceRuntimeSync, forceNodePush)
 		}})
 	}
 	// Each apply marks only its OWN node dirty, so between the first and last

@@ -25,7 +25,9 @@ it('appends both link types with metadata and reports duplicates without sending
   renderWithProviders(
     <ClientBulkAdjustModal open count={2} onSubmit={onSubmit} onOpenChange={onOpenChange} />,
   );
-  fireEvent.change(screen.getByLabelText('Add days'), { target: { value: '30' } });
+  fireEvent.change(screen.getByLabelText('Add days'), {
+    target: { value: '30' },
+  });
   fireEvent.click(screen.getByRole('tab', { name: 'Append external links' }));
   expect(screen.getByRole('dialog').textContent).toContain('2');
   fireEvent.click(screen.getByRole('button', { name: 'Add External Link' }));
@@ -50,7 +52,9 @@ it('appends both link types with metadata and reports duplicates without sending
   fireEvent.change(screen.getByPlaceholderText('https://provider.example/sub/…'), {
     target: { value: ' https://provider.example/sub ' },
   });
-  fireEvent.change(screen.getByLabelText('Name prefix'), { target: { value: '[backup] ' } });
+  fireEvent.change(screen.getByLabelText('Name prefix'), {
+    target: { value: '[backup] ' },
+  });
   fireEvent.click(screen.getAllByRole('switch', { name: 'Enabled' })[1]);
   await submit();
   await waitFor(() =>
@@ -87,7 +91,9 @@ it('preserves existing quota adjustment submission and keeps a failed append ope
   renderWithProviders(
     <ClientBulkAdjustModal open count={3} onSubmit={onSubmit} onOpenChange={onOpenChange} />,
   );
-  fireEvent.change(screen.getByLabelText('Add days'), { target: { value: '-7' } });
+  fireEvent.change(screen.getByLabelText('Add days'), {
+    target: { value: '-7' },
+  });
   await submit();
   await waitFor(() => expect(onSubmit).toHaveBeenCalledWith(-7, 0, '', null, '', undefined));
   expect(onOpenChange).not.toHaveBeenCalled();
@@ -127,7 +133,14 @@ it('opens the existing client Links tab and blocks all writes for an invalid ent
     <ClientFormModal
       open
       mode="edit"
-      client={{ email: 'editor', uuid: 'uuid', subId: 'editor', enable: true } as ClientRecord}
+      client={
+        {
+          email: 'editor',
+          uuid: 'uuid',
+          subId: 'editor',
+          enable: true,
+        } as ClientRecord
+      }
       inbounds={[]}
       attachedExternalLinks={[
         {
@@ -213,7 +226,14 @@ it('lets the server refuse a share link with a known scheme before the client is
       <ClientFormModal
         open
         mode="edit"
-        client={{ email: 'editor', uuid: 'uuid', subId: 'editor', enable: true } as ClientRecord}
+        client={
+          {
+            email: 'editor',
+            uuid: 'uuid',
+            subId: 'editor',
+            enable: true,
+          } as ClientRecord
+        }
         inbounds={[]}
         attachedExternalLinks={[linkRow(1, BROKEN_LINK), linkRow(2, 'trojan://pw@example.com:443')]}
         save={save}
@@ -235,7 +255,9 @@ it('lets the server refuse a share link with a known scheme before the client is
     ]);
     expect(screen.getByRole('tab', { name: /Links/ }).getAttribute('aria-selected')).toBe('true');
 
-    fireEvent.change(inputs()[0], { target: { value: 'vless://id@example.com:443' } });
+    fireEvent.change(inputs()[0], {
+      target: { value: 'vless://id@example.com:443' },
+    });
     fireEvent.click(screen.getByRole('button', { name: 'Save' }));
     await waitFor(() => expect(save).toHaveBeenCalledTimes(1));
     expect(
@@ -273,7 +295,14 @@ it('drops the share-link check and the save when the form closes mid-check', asy
         <ClientFormModal
           open={open}
           mode="edit"
-          client={{ email: 'editor', uuid: 'uuid', subId: 'editor', enable: true } as ClientRecord}
+          client={
+            {
+              email: 'editor',
+              uuid: 'uuid',
+              subId: 'editor',
+              enable: true,
+            } as ClientRecord
+          }
           inbounds={[]}
           attachedExternalLinks={[linkRow(1, 'trojan://pw@example.com:443')]}
           save={save}
@@ -318,4 +347,60 @@ it('keeps the typed links when the server refuses a bulk append', async () => {
       ) as HTMLInputElement
     ).value,
   ).toBe(BROKEN_LINK);
+});
+
+it('saves opaque amneziawg:// external links without strict Xray parsing and vets uppercase VLESS:// links', async () => {
+  const post = vi.mocked(HttpUtil.post);
+  const previous = post.getMockImplementation();
+  post.mockImplementation(async (url, data) => {
+    if (url !== '/panel/api/xray/parseOutboundLink') return new Msg(true);
+    return (data as { link: string }).link.includes('%zz')
+      ? new Msg(false, REFUSAL)
+      : new Msg(true, '', { protocol: 'vless' });
+  });
+  try {
+    const save = vi.fn().mockResolvedValue(null);
+    const opaqueAwg = 'amneziawg://opaque-incy-payload#incy';
+    const upperBroken = 'VLESS://id@exa%zzmple.com:443';
+    renderWithProviders(
+      <ClientFormModal
+        open
+        mode="edit"
+        client={
+          {
+            email: 'editor',
+            uuid: 'uuid',
+            subId: 'editor',
+            enable: true,
+          } as ClientRecord
+        }
+        inbounds={[]}
+        attachedExternalLinks={[linkRow(1, opaqueAwg), linkRow(2, upperBroken)]}
+        save={save}
+        onOpenChange={() => {}}
+      />,
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+    const inputs = () =>
+      screen.getAllByPlaceholderText(
+        'vless:// · vmess:// · trojan:// · ss:// · hysteria2:// · wireguard://',
+      ) as HTMLInputElement[];
+    await waitFor(() =>
+      expect(inputs()[1].closest('.ant-form-item')?.textContent).toContain(REFUSAL),
+    );
+    expect(save).not.toHaveBeenCalled();
+    expect(
+      post.mock.calls
+        .filter(([url]) => url === '/panel/api/xray/parseOutboundLink')
+        .map(([, data]) => (data as { link: string }).link),
+    ).toEqual([upperBroken]);
+
+    fireEvent.change(inputs()[1], {
+      target: { value: 'VLESS://id@example.com:443' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+    await waitFor(() => expect(save).toHaveBeenCalledTimes(1));
+  } finally {
+    post.mockImplementation(previous!);
+  }
 });

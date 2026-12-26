@@ -24,13 +24,16 @@ export default function PagedInboundInfoModal({
   ...props
 }: PagedInboundInfoModalProps) {
   const { t } = useTranslation();
-  const { status } = useStatusQuery();
+  const { status, fetched: statusFetched } = useStatusQuery();
   const hostAwgSupport = useMemo(
-    () => ({
-      moduleAwg3: status.awg.moduleAwg3,
-      moduleAwg31: status.awg.moduleAwg31,
-    }),
-    [status.awg.moduleAwg3, status.awg.moduleAwg31],
+    () =>
+      statusFetched
+        ? {
+            moduleAwg3: status.awg.moduleAwg3,
+            moduleAwg31: status.awg.moduleAwg31,
+          }
+        : undefined,
+    [statusFetched, status.awg.moduleAwg3, status.awg.moduleAwg31],
   );
   const [page, setPage] = useState(1);
   const [exporting, setExporting] = useState(false);

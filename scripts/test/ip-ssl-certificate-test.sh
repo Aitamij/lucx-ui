@@ -677,6 +677,7 @@ for arg in --local-address 127.0.0.1 --listen-v4 --pre-hook fixture-pre --post-h
     grep -Fxq "arg=$arg" "$ACME_LOG" || fail "LucX installer reset ACME argument $arg"
 done
 [[ "$(stat -c '%a' "$TEMP/lucx-installer-cert/privkey.pem")" == 600 ]] || fail 'LucX installer left unsafe private key permissions'
+grep -Fq 'auto-renews via acme.sh' "$TEMP/lucx-installer-output" || fail 'LucX installer printed wrong renewal method'
 # The menu must keep the same array when issuing, and write a private key.
 : > "$ACME_LOG"
 source_function "$ROOT/x-ui.sh" is_port_in_use

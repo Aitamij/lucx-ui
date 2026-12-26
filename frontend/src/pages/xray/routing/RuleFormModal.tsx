@@ -238,21 +238,29 @@ function buildClientOptions(
   return [...new Map(opts.map((option) => [option.value, option])).values()];
 }
 
+function normalizeSourceCidr(ip: string): string {
+  if (ip.includes('/')) return ip;
+  if (/^[0-9a-fA-F:]+$/.test(ip) && ip.includes(':')) return `${ip}/128`;
+  if (ip.includes(':')) return ip;
+  return `${ip}/32`;
+}
+
 function seedClientPick(user: string, sourceIP: string): string[] {
   const pick: string[] = [];
   for (const u of csv(user)) pick.push(`user:${u}`);
   for (const ip of csv(sourceIP)) {
-    if (ip.includes('/')) {
-      pick.push(`src:${ip}`);
-    } else if (/^[0-9a-fA-F:]+$/.test(ip) && ip.includes(':')) {
-      pick.push(`src:${ip}/128`);
-    } else if (ip.includes(':')) {
-      pick.push(`src:${ip}`);
-    } else {
-      pick.push(`src:${ip}/32`);
-    }
+    pick.push(`src:${normalizeSourceCidr(ip)}`);
   }
   return pick;
+}
+
+function sourceTokensFromPick(pick: string[]): string[] {
+  const out: string[] = [];
+  for (const v of pick) {
+    if (v.startsWith('src:')) out.push(v.slice(4));
+    else if (!v.startsWith('in:') && !v.startsWith('user:') && !v.includes('@')) out.push(v);
+  }
+  return out;
 }
 
 export default function RuleFormModal({
@@ -292,6 +300,25 @@ export default function RuleFormModal({
     for (const o of clientOptions) m.set(o.value, o);
     return m;
   }, [clientOptions]);
+
+  // Cache labels for seeded/selected chips as soon as options resolve so searching
+  // another client in edit mode does not degrade existing chips to raw tokens.
+  useEffect(() => {
+    if (!open || clientPick.length === 0 || clientOptByValue.size === 0) return;
+    setPickedLabels((previous) => {
+      let changed = false;
+      const next = new Map(previous);
+      for (const value of clientPick) {
+        if (next.has(value)) continue;
+        const label = clientOptByValue.get(value)?.label;
+        if (label) {
+          next.set(value, label);
+          changed = true;
+        }
+      }
+      return changed ? next : previous;
+    });
+  }, [open, clientPick, clientOptByValue]);
 
   useEffect(() => {
     if (!open) return;
@@ -376,12 +403,18 @@ export default function RuleFormModal({
       }
     }
     methods.setValue('user', users.join(','), { shouldDirty: true });
-    const previousSources = clientPick.filter((v) => v.startsWith('src:')).map((v) => v.slice(4));
+    const previousSources = sourceTokensFromPick(clientPick);
+    const previousNorm = new Set(previousSources.map(normalizeSourceCidr));
+    const nextNorm = new Set(sources.map(normalizeSourceCidr));
     const currentSources = csv(methods.getValues('sourceIP'));
-    const keptSources = currentSources.filter(
-      (v) => !previousSources.includes(v) || sources.includes(v),
+    const keptSources = currentSources.filter((v) => {
+      const norm = normalizeSourceCidr(v);
+      return !previousNorm.has(norm) || nextNorm.has(norm);
+    });
+    const keptNorm = new Set(keptSources.map(normalizeSourceCidr));
+    const addedSources = sources.filter(
+      (v) => !previousNorm.has(normalizeSourceCidr(v)) && !keptNorm.has(normalizeSourceCidr(v)),
     );
-    const addedSources = sources.filter((v) => !previousSources.includes(v));
     methods.setValue('sourceIP', [...new Set([...keptSources, ...addedSources])].join(','), {
       shouldDirty: true,
     });
@@ -426,7 +459,10 @@ export default function RuleFormModal({
       return { ok: true, value: [] };
     }
     methods.clearErrors(field);
-    return { ok: true, value: field === 'user' ? csv(current) : splitMatcherCsv(current) };
+    return {
+      ok: true,
+      value: field === 'user' ? csv(current) : splitMatcherCsv(current),
+    };
   }
 
   function submit() {
@@ -601,7 +637,12 @@ export default function RuleFormModal({
             </FormField>
 
             <FormField name="network" label={t('pages.inbounds.network')}>
-              <Select options={NETWORKS.map((n) => ({ value: n, label: n || '(any)' }))} />
+              <Select
+                options={NETWORKS.map((n) => ({
+                  value: n,
+                  label: n || '(any)',
+                }))}
+              />
             </FormField>
 
             <FormField name="protocol" label={t('pages.inbounds.protocol')}>
@@ -738,7 +779,10 @@ export default function RuleFormModal({
                 <AutoComplete options={outboundTags.map((tag) => ({ value: tag }))} />
               ) : (
                 <Select
-                  options={outboundTags.map((tag) => ({ value: tag, label: tag || '(none)' }))}
+                  options={outboundTags.map((tag) => ({
+                    value: tag,
+                    label: tag || '(none)',
+                  }))}
                 />
               )}
             </FormField>
@@ -752,7 +796,10 @@ export default function RuleFormModal({
                 <AutoComplete options={balancerTags.map((tag) => ({ value: tag }))} />
               ) : (
                 <Select
-                  options={balancerTags.map((tag) => ({ value: tag, label: tag || '(none)' }))}
+                  options={balancerTags.map((tag) => ({
+                    value: tag,
+                    label: tag || '(none)',
+                  }))}
                 />
               )}
             </FormField>

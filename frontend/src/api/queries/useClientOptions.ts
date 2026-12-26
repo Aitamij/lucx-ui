@@ -1,4 +1,4 @@
-import { skipToken, useQuery } from '@tanstack/react-query';
+import { keepPreviousData, skipToken, useQuery } from '@tanstack/react-query';
 
 import { HttpUtil } from '@/utils';
 import { parseMsg } from '@/utils/zodValidate';
@@ -34,7 +34,9 @@ async function fetchClientOptions(search: string, signal: AbortSignal): Promise<
   if (!msg.success || msg.obj == null)
     throw new Error(msg.msg || 'Failed to load user suggestions');
   return (
-    parseMsg(msg, suggestionsSchema, 'clients/userSuggestions', { strict: true }).obj?.emails ?? []
+    parseMsg(msg, suggestionsSchema, 'clients/userSuggestions', {
+      strict: true,
+    }).obj?.emails ?? []
   );
 }
 
@@ -63,8 +65,9 @@ async function fetchRoutingClientOptions(search: string, signal: AbortSignal) {
   if (!msg.success || msg.obj == null)
     throw new Error(msg.msg || 'Failed to load routing suggestions');
   return (
-    parseMsg(msg, routingSuggestionsSchema, 'clients/routingSuggestions', { strict: true }).obj
-      ?.clients ?? []
+    parseMsg(msg, routingSuggestionsSchema, 'clients/routingSuggestions', {
+      strict: true,
+    }).obj?.clients ?? []
   );
 }
 
@@ -73,6 +76,7 @@ export function useRoutingClientOptions(search: string | null) {
     queryKey: keys.clients.routingSuggestions(search),
     queryFn:
       search === null ? skipToken : ({ signal }) => fetchRoutingClientOptions(search, signal),
+    placeholderData: keepPreviousData,
     staleTime: 30_000,
     gcTime: 60_000,
     retry: false,

@@ -1678,7 +1678,6 @@ setup_ip_certificate() {
         fi
     done
 
-    mkdir -p "$certDir"
     local domain_args="-d ${ipv4}"
     if [[ -n "$ipv6" ]] && is_ipv6 "$ipv6"; then
         domain_args="${domain_args} -d ${ipv6}"
@@ -1725,8 +1724,7 @@ setup_ip_certificate() {
             rm -rf ${certDir} 2> /dev/null
             return 1
         fi
-        chmod 600 "${certDir}/privkey.pem" 2> /dev/null
-        chmod 644 "${certDir}/fullchain.pem" 2> /dev/null
+        chmod 600 "${certDir}/privkey.pem" && chmod 644 "${certDir}/fullchain.pem" || return 1
     else
         ip_ssl_enable_openrc_cron "$release" || return 1
         if [[ -n "${XUI_ACME_EMAIL:-}" ]]; then
@@ -1754,7 +1752,11 @@ setup_ip_certificate() {
     fi
 
     echo -e "${green}IP certificate installed and configured successfully!${plain}"
-    echo -e "${green}Certificate valid for ~6 days, auto-renews via the x-ui IP certificate job.${plain}"
+    if (( use_lucx_acme )); then
+        echo -e "${green}Certificate valid for ~6 days, auto-renews via acme.sh.${plain}"
+    else
+        echo -e "${green}Certificate valid for ~6 days, auto-renews via the x-ui IP certificate job.${plain}"
+    fi
     return 0
 }
 

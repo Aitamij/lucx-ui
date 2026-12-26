@@ -216,7 +216,8 @@ message InboundConfigPushRequest {
   optional string traffic_reset = 17;
   optional int32 traffic_reset_day = 18;
   optional bool preserve_client_traffic = 19;
-  optional bool balancer_only = 20; // LUCX-HOOK
+  // LUCX-HOOK: high field number stays wire-compatible with vanilla 3x-ui.
+  optional bool balancer_only = 501;
 }
 
 message SubSortIndexRequest {

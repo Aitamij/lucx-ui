@@ -1673,6 +1673,7 @@ export function genLink(input: GenLinkInput): string {
       const params = new URLSearchParams({ type: 'masque' });
       const stream = inbound.streamSettings;
       if (stream) {
+        if (stream.security === 'tls') params.set('security', 'tls');
         writeTlsParams(stream, params);
         if (stream.network === 'masque' && stream.masqueSettings.path) {
           params.set('path', stream.masqueSettings.path);
@@ -1681,6 +1682,7 @@ export function genLink(input: GenLinkInput): string {
       }
       applyExternalProxyTLSParams(externalProxy, params, 'tls');
       if (externalProxy?.allowInsecure) params.set('allowInsecure', '1');
+      pinUnsafeFingerprintForCipherSuites(params);
       const offered = (params.get('alpn') ?? '').split(/[, ]+/);
       params.set('alpn', offered.includes('h2') && !offered.includes('h3') ? 'h2' : 'h3');
       const credentials = btoa(

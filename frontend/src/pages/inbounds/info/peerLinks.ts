@@ -35,7 +35,8 @@ export function infoLinkInput(
     hostOverride: nodeAddress,
     fallbackHostname,
     peerOffset,
-    nodeId: dbInbound.nodeId,
+    // LUCX-HOOK: skip the local host-capability gate until /server/status has resolved.
+    nodeId: hostAwgSupport !== undefined ? dbInbound.nodeId : undefined,
     hostAwgSupport,
   };
 }

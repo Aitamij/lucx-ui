@@ -819,7 +819,12 @@ func parseAmneziaWGURL(link string) (*ParseResult, error) {
 		return nil, err
 	}
 	for _, key := range []string{"address", "dns", "mtu", "jc", "jmin", "jmax", "s1", "s2", "s3", "s4", "h1", "h2", "h3", "h4", "i1", "i2", "i3", "i4", "i5", "headerprotectionkey", "contentpaddingaddition", "rekeyaftertime", "rekeytimeout", "rejectaftertime", "keepalivetimeout", "maxhandshakeattempts", "randomtrailers", "disablecookies"} {
-		if err := write(key, params.Get(key)); err != nil {
+		val := params.Get(key)
+		// LucX AWG 3.1 URIs encode these flags as "true", while awg .conf parse_bool expects "on".
+		if (key == "randomtrailers" || key == "disablecookies") && strings.EqualFold(val, "true") {
+			val = "on"
+		}
+		if err := write(key, val); err != nil {
 			return nil, err
 		}
 	}

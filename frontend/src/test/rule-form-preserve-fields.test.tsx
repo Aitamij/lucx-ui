@@ -30,13 +30,20 @@ describe('RuleFormModal edit preserves unsurfaced fields', () => {
   it('keeps a field the form does not surface (ruleTag) when saving an edit', () => {
     vi.spyOn(HttpUtil, 'get').mockResolvedValue(new Msg(true, '', []));
     const onConfirm = vi.fn();
-    const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    const queryClient = new QueryClient({
+      defaultOptions: { queries: { retry: false } },
+    });
 
     renderWithProviders(
       <QueryClientProvider client={queryClient}>
         <RuleFormModal
           open
-          rule={{ type: 'field', outboundTag: 'block', ruleTag: 'my-tag', enabled: true }}
+          rule={{
+            type: 'field',
+            outboundTag: 'block',
+            ruleTag: 'my-tag',
+            enabled: true,
+          }}
           inboundTags={[]}
           outboundTags={['block']}
           balancerTags={[]}
@@ -57,7 +64,9 @@ describe('RuleFormModal edit preserves unsurfaced fields', () => {
   it('selects existing clients for the user criterion', async () => {
     const get = mockUserSuggestions('alice@example.com', 'bob@example.com');
     const onConfirm = vi.fn();
-    const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    const queryClient = new QueryClient({
+      defaultOptions: { queries: { retry: false } },
+    });
 
     renderWithProviders(
       <RuleFormModal
@@ -90,7 +99,9 @@ describe('RuleFormModal edit preserves unsurfaced fields', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Create' }));
 
     expect(onConfirm).toHaveBeenCalledWith(
-      expect.objectContaining({ user: ['alice@example.com', 'bob@example.com'] }),
+      expect.objectContaining({
+        user: ['alice@example.com', 'bob@example.com'],
+      }),
     );
   });
 
@@ -112,7 +123,9 @@ describe('RuleFormModal edit preserves unsurfaced fields', () => {
           .slice(0, 50),
       });
     });
-    const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    const queryClient = new QueryClient({
+      defaultOptions: { queries: { retry: false } },
+    });
 
     renderWithProviders(
       <RuleFormModal
@@ -172,14 +185,19 @@ describe('RuleFormModal edit preserves unsurfaced fields', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Save Changes' }));
     expect(onConfirm).toHaveBeenCalledWith(
-      expect.objectContaining({ user: ['kept@example.com'], inboundTag: ['nv-tag'] }),
+      expect.objectContaining({
+        user: ['kept@example.com'],
+        inboundTag: ['nv-tag'],
+      }),
     );
   });
 
   it('erases the user chip and saves inbound-only (routing user re-add report)', async () => {
     mockUserSuggestions('removed@example.com');
     const onConfirm = vi.fn();
-    const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    const queryClient = new QueryClient({
+      defaultOptions: { queries: { retry: false } },
+    });
 
     renderWithProviders(
       <RuleFormModal
@@ -220,7 +238,11 @@ describe('RuleFormModal edit preserves unsurfaced fields', () => {
     renderWithProviders(
       <RuleFormModal
         open
-        rule={{ type: 'field', user: ['removed@example.com'], outboundTag: 'direct' }}
+        rule={{
+          type: 'field',
+          user: ['removed@example.com'],
+          outboundTag: 'direct',
+        }}
         inboundTags={[]}
         outboundTags={['direct']}
         balancerTags={[]}
@@ -275,7 +297,12 @@ describe('RuleFormModal edit preserves unsurfaced fields', () => {
     renderWithProviders(
       <RuleFormModal
         open
-        rule={{ type: 'field', ip: ['geoip:cn'], source: ['::0/0'], outboundTag: 'v6-out' }}
+        rule={{
+          type: 'field',
+          ip: ['geoip:cn'],
+          source: ['::0/0'],
+          outboundTag: 'v6-out',
+        }}
         inboundTags={[]}
         outboundTags={['v6-out', 'direct']}
         balancerTags={[]}
@@ -381,7 +408,11 @@ describe('RuleFormModal edit preserves unsurfaced fields', () => {
     const selects = screen.getAllByRole('combobox');
     const outboundSelect = selects[selects.length - 2];
     fireEvent.mouseDown(outboundSelect);
-    fireEvent.click(screen.getByText('proxy', { selector: '.ant-select-item-option-content' }));
+    fireEvent.click(
+      screen.getByText('proxy', {
+        selector: '.ant-select-item-option-content',
+      }),
+    );
     fireEvent.click(screen.getByRole('button', { name: 'Save Changes' }));
 
     expect(onConfirm).toHaveBeenCalledTimes(1);
@@ -533,7 +564,11 @@ describe('RuleFormModal edit preserves unsurfaced fields', () => {
     const selects = screen.getAllByRole('combobox');
     const outboundSelect = selects[selects.length - 2];
     fireEvent.mouseDown(outboundSelect);
-    fireEvent.click(screen.getByText('proxy', { selector: '.ant-select-item-option-content' }));
+    fireEvent.click(
+      screen.getByText('proxy', {
+        selector: '.ant-select-item-option-content',
+      }),
+    );
     fireEvent.click(screen.getByRole('button', { name: 'Save Changes' }));
 
     let saved = onConfirm.mock.calls[0][0];
@@ -567,7 +602,9 @@ describe('RuleFormModal edit preserves unsurfaced fields', () => {
 
     // Explicitly editing alongside another matcher preserves {1,3} while splitting at the outer comma.
     const domainInput = screen.getByPlaceholderText('google.com, geosite:cn') as HTMLInputElement;
-    fireEvent.change(domainInput, { target: { value: `${regexpMatcher}, geosite:cn` } });
+    fireEvent.change(domainInput, {
+      target: { value: `${regexpMatcher}, geosite:cn` },
+    });
     fireEvent.click(screen.getByRole('button', { name: 'Save Changes' }));
     saved = onConfirm.mock.calls[2][0];
     expect(saved.domain).toEqual([regexpMatcher, 'geosite:cn']);
@@ -616,7 +653,11 @@ describe('RuleFormModal edit preserves unsurfaced fields', () => {
     const selects = screen.getAllByRole('combobox');
     const outboundSelect = selects[selects.length - 2];
     fireEvent.mouseDown(outboundSelect);
-    fireEvent.click(screen.getByText('proxy', { selector: '.ant-select-item-option-content' }));
+    fireEvent.click(
+      screen.getByText('proxy', {
+        selector: '.ant-select-item-option-content',
+      }),
+    );
     fireEvent.click(screen.getByRole('button', { name: 'Save Changes' }));
 
     expect(onConfirm).toHaveBeenCalledTimes(1);
@@ -652,14 +693,20 @@ describe('RuleFormModal edit preserves unsurfaced fields', () => {
     const selects = screen.getAllByRole('combobox');
     const outboundSelect = selects[selects.length - 2];
     fireEvent.mouseDown(outboundSelect);
-    fireEvent.click(screen.getByText('proxy', { selector: '.ant-select-item-option-content' }));
+    fireEvent.click(
+      screen.getByText('proxy', {
+        selector: '.ant-select-item-option-content',
+      }),
+    );
     fireEvent.click(screen.getByRole('button', { name: 'Save Changes' }));
     expect(onConfirm).toHaveBeenCalledTimes(1);
     expect(onConfirm.mock.calls[0][0].domain).toEqual([complexMatcher]);
 
     // Attempting an inline text edit fails validation rather than splitting inside [ab,].
     const domainInput = screen.getByPlaceholderText('google.com, geosite:cn') as HTMLInputElement;
-    fireEvent.change(domainInput, { target: { value: `${complexMatcher}, geosite:cn` } });
+    fireEvent.change(domainInput, {
+      target: { value: `${complexMatcher}, geosite:cn` },
+    });
     fireEvent.click(screen.getByRole('button', { name: 'Save Changes' }));
     await waitFor(() => expect(screen.getByText(/Advanced JSON/i)).toBeTruthy());
     expect(onConfirm).toHaveBeenCalledTimes(1);
@@ -699,7 +746,11 @@ describe('RuleFormModal edit preserves unsurfaced fields', () => {
     const selects = screen.getAllByRole('combobox');
     const outboundSelect = selects[selects.length - 2];
     fireEvent.mouseDown(outboundSelect);
-    fireEvent.click(screen.getByText('proxy', { selector: '.ant-select-item-option-content' }));
+    fireEvent.click(
+      screen.getByText('proxy', {
+        selector: '.ant-select-item-option-content',
+      }),
+    );
     fireEvent.click(screen.getByRole('button', { name: 'Save Changes' }));
 
     expect(onConfirm).toHaveBeenCalledTimes(1);
@@ -736,7 +787,11 @@ describe('RuleFormModal edit preserves unsurfaced fields', () => {
     const stringSelects = screen.getAllByRole('combobox');
     const stringOutboundSelect = stringSelects[stringSelects.length - 2];
     fireEvent.mouseDown(stringOutboundSelect);
-    fireEvent.click(screen.getByText('proxy', { selector: '.ant-select-item-option-content' }));
+    fireEvent.click(
+      screen.getByText('proxy', {
+        selector: '.ant-select-item-option-content',
+      }),
+    );
     fireEvent.click(screen.getByRole('button', { name: 'Save Changes' }));
 
     expect(onConfirm).toHaveBeenCalledTimes(2);
@@ -746,5 +801,35 @@ describe('RuleFormModal edit preserves unsurfaced fields', () => {
     expect(onConfirm.mock.calls[1][0]).not.toHaveProperty('source');
 
     stringEmptyRender.unmount();
+  });
+
+  it('clears bare sourceIP when removing its normalized CIDR chip in edit mode', async () => {
+    mockUserSuggestions();
+    const onConfirm = vi.fn();
+
+    renderWithProviders(
+      <RuleFormModal
+        open
+        rule={{
+          type: 'field',
+          sourceIP: ['10.8.0.2'],
+          outboundTag: 'direct',
+        }}
+        inboundTags={[]}
+        outboundTags={['direct']}
+        balancerTags={[]}
+        onClose={vi.fn()}
+        onConfirm={onConfirm}
+      />,
+    );
+
+    await waitFor(() => expect(screen.getByText('src:10.8.0.2/32')).toBeTruthy());
+    const removeBtn = document.querySelector('.ant-select-selection-item-remove');
+    expect(removeBtn).toBeTruthy();
+    fireEvent.click(removeBtn!);
+    fireEvent.click(screen.getByRole('button', { name: 'Save Changes' }));
+
+    expect(onConfirm).toHaveBeenCalledTimes(1);
+    expect(onConfirm.mock.calls[0][0]).not.toHaveProperty('sourceIP');
   });
 });

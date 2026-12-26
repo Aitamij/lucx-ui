@@ -197,3 +197,15 @@ func TestParseAmneziaVPNLinkRejects(t *testing.T) {
 		})
 	}
 }
+
+func TestParseAmneziaWGURLBoolParams(t *testing.T) {
+	u := "amneziawg://cPriv@198.51.100.7:51820?address=10.8.0.2/32&publickey=sPub&randomtrailers=true&disablecookies=true#awg31"
+	res, err := ParseLink(u)
+	if err != nil {
+		t.Fatalf("ParseLink(amneziawg://) failed: %v", err)
+	}
+	settings := res.Outbound["settings"].(map[string]any)
+	if settings["randomTrailers"] != true || settings["disableCookies"] != true {
+		t.Fatalf("randomTrailers/disableCookies = %v/%v, want true/true", settings["randomTrailers"], settings["disableCookies"])
+	}
+}

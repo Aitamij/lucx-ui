@@ -33,8 +33,18 @@ function exportPage(peerOffset: number, totalPeers = 2, protocol = 'wireguard') 
       },
       streamSettings: {
         externalProxy: [
-          { dest: 'edge-a.example.test', port: 4443, forceTls: 'same', remark: 'A' },
-          { dest: 'edge-b.example.test', port: 5443, forceTls: 'same', remark: 'B' },
+          {
+            dest: 'edge-a.example.test',
+            port: 4443,
+            forceTls: 'same',
+            remark: 'A',
+          },
+          {
+            dest: 'edge-b.example.test',
+            port: 5443,
+            forceTls: 'same',
+            remark: 'B',
+          },
         ],
       },
     },
@@ -52,13 +62,16 @@ function mockExport(pages: unknown[]) {
       controller.close();
     },
   });
-  const fetch = vi
-    .fn()
-    .mockResolvedValue(
-      new Response(stream, { headers: { 'Content-Type': 'application/x-ndjson' } }),
-    );
+  const fetch = vi.fn().mockResolvedValue(
+    new Response(stream, {
+      headers: { 'Content-Type': 'application/x-ndjson' },
+    }),
+  );
   vi.stubGlobal('fetch', fetch);
-  vi.stubGlobal('window', { setTimeout, location: { hostname: 'panel.example.test' } });
+  vi.stubGlobal('window', {
+    setTimeout,
+    location: { hostname: 'panel.example.test' },
+  });
   return fetch;
 }
 
@@ -97,6 +110,7 @@ it.each(['wireguard', 'amneziawg', 'awg'])(
       if (protocol === 'wireguard') {
         expect(new URL(links[3]!).hash).toBe('#edge-B-2');
       } else if (protocol === 'awg') {
+        expect(result[0]).toContain('HeaderProtectionKey = example-key');
         const link = new URL(links[3]!);
         expect(link.protocol).toBe('amneziawg:');
         expect(link.hostname).toBe('edge-b.example.test');
@@ -119,6 +133,25 @@ it('does not publish an archive when a peer stream ends before its advertised to
   ).rejects.toThrow('Incomplete inbound peer export');
 });
 
+it('gates local AWG 3 fields once hostAwgSupport resolves as unsupported', async () => {
+  mockExport([exportPage(0, 1, 'awg')]);
+  const archive = await buildInboundPeerArchive(
+    inboundID,
+    { hostAwgSupport: { moduleAwg3: false, moduleAwg31: false } },
+    new AbortController().signal,
+  );
+  const zip = new ZipReader(new BlobReader(archive));
+  try {
+    const files = await zip.getEntries();
+    const first = files[0];
+    if (!first || first.directory) throw new Error('Unexpected directory');
+    const text = await first.getData(new TextWriter());
+    expect(text).not.toContain('HeaderProtectionKey');
+  } finally {
+    await zip.close();
+  }
+});
+
 it('cancels the reader when the export is interrupted', async () => {
   const controller = new AbortController();
   const cancel = vi.fn();
@@ -131,13 +164,16 @@ it('cancels the reader when the export is interrupted', async () => {
   });
   vi.stubGlobal(
     'fetch',
-    vi
-      .fn()
-      .mockResolvedValue(
-        new Response(stream, { headers: { 'Content-Type': 'application/x-ndjson' } }),
-      ),
+    vi.fn().mockResolvedValue(
+      new Response(stream, {
+        headers: { 'Content-Type': 'application/x-ndjson' },
+      }),
+    ),
   );
-  vi.stubGlobal('window', { setTimeout, location: { hostname: 'panel.example.test' } });
+  vi.stubGlobal('window', {
+    setTimeout,
+    location: { hostname: 'panel.example.test' },
+  });
   await expect(buildInboundPeerArchive(inboundID, {}, controller.signal)).rejects.toMatchObject({
     name: 'AbortError',
   });

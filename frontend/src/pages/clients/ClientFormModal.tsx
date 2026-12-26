@@ -811,10 +811,15 @@ export default function ClientFormModal({
     const links = rows.flatMap((row, index) =>
       row.kind === 'link' && row.value.trim() !== '' ? [{ index, value: row.value.trim() }] : [],
     );
-    // LUCX-HOOK: sidecar, directive and SOCKS client links are not Xray outbounds.
-    const xrayLinks = links.filter(({ value }) =>
-      SHARE_LINK_SCHEMES.some((scheme) => value.startsWith(`${scheme}://`)),
-    );
+    // LUCX-HOOK: sidecar, directive, SOCKS and opaque-compatible AWG/AmneziaWG client links
+    // are validated by ParseExternalLink on the server (which permits opaque AWG/INCY keys),
+    // not strict Xray outbound parsing.
+    const xrayLinks = links.filter(({ value }) => {
+      const lower = value.toLowerCase();
+      return SHARE_LINK_SCHEMES.some(
+        (scheme) => scheme !== 'awg' && scheme !== 'amneziawg' && lower.startsWith(`${scheme}://`),
+      );
+    });
     linkCheck.current?.abort();
     const controller = new AbortController();
     linkCheck.current = controller;
