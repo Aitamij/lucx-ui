@@ -9908,34 +9908,3 @@ TestProcLogWriterQwdttRingKeepsAllEchoKeepsErrors (go test
 
 lucxVersion: lucx.345
 
-## Fix: pre-existing LucX bugs from the v3.13.0 audit
-
-The PR #26 audit listed nine LucX defects that already existed on lucx.433
-and were kept out of the upgrade branch. This change fixes them on main:
-wgosocks inbound saves keep shared client fields and omitted clients,
-client create mints telemt secrets and wgosocks login/password, the master
-tunnel job skips remote telemt inbounds, `/awg/:subid` honors the HWID
-gate, the client QR modal shows obfuscated panels when subscriptions are
-off and builds ClusterM INI from the share host, inbound protocol switches
-clear leftover TLS stream settings for the remaining sidecars, sniffing
-stays off for telemt/wgosocks, the WireGuard key warning checks device
-data, and the plugin page plus AnyTLS/tproxy secret fields gained the
-missing UI actions.
-
-Tests: TestNormalizeWgosocksSettings, TestFillProtocolDefaultsMintsTelemtAndWgosocksCreds,
-TestLocalTelemtInstancesSkipRemoteInbounds, TestSubscriptionAwgRouteSetsNoCacheWithoutHwidGate,
-TestSubscriptionHtmlPageHidesAwgUrlWhenHwidProtected, lucx-preexisting-audit.test.tsx.
-
-lucxVersion: lucx.433
-
-## Fix: MEDIA wgobfs client configs pin obfuscate-bytes (#322)
-
-HydraRoute Neo imports a missing `obfuscate-bytes` as 0, while the Phobos
-server keeps the MEDIA engine default of 16. Client `[instance]` exports and
-`phobos://` links now write `obfuscate-bytes = 16` for MEDIA presets. STUN
-and other modes stay unchanged. Stored inbound settings are not rewritten.
-
-Tests: TestInstanceSectionMediaWritesObfuscateBytes, wgo-link.test.ts.
-
-lucxVersion: lucx.433
-

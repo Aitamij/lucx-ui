@@ -828,6 +828,14 @@ func (s *InboundService) normalizeWgosocksSettings(inbound *model.Inbound) {
 	if cfg.MaxClients == 0 {
 		cfg.MaxClients = 1024
 	}
+	for i := range cfg.Clients {
+		if cfg.Clients[i].Login == "" {
+			cfg.Clients[i].Login = tunnel.MintWgosocksSecret(8)
+		}
+		if cfg.Clients[i].Password == "" {
+			cfg.Clients[i].Password = tunnel.MintWgosocksSecret(16)
+		}
+	}
 	var settings map[string]any
 	if raw := strings.TrimSpace(inbound.Settings); raw != "" && raw != "{}" {
 		_ = json.Unmarshal([]byte(raw), &settings)
@@ -849,28 +857,8 @@ func (s *InboundService) normalizeWgosocksSettings(inbound *model.Inbound) {
 	if cfg.MediaClock != 0 {
 		settings["mediaClock"] = cfg.MediaClock
 	}
-	if rawClients, hasClients := settings["clients"]; hasClients {
-		clients, _ := rawClients.([]any)
-		if clients == nil {
-			delete(settings, "clients")
-		} else {
-			for i, rawClient := range clients {
-				client, ok := rawClient.(map[string]any)
-				if !ok {
-					continue
-				}
-				login, _ := client["login"].(string)
-				password, _ := client["password"].(string)
-				if strings.TrimSpace(login) == "" {
-					client["login"] = tunnel.MintWgosocksSecret(8)
-				}
-				if strings.TrimSpace(password) == "" {
-					client["password"] = tunnel.MintWgosocksSecret(16)
-				}
-				clients[i] = client
-			}
-			settings["clients"] = clients
-		}
+	if clients, err := json.Marshal(cfg.Clients); err == nil {
+		settings["clients"] = json.RawMessage(clients)
 	}
 	if bs, err := json.MarshalIndent(settings, "", "  "); err == nil {
 		inbound.Settings = string(bs)

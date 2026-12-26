@@ -542,7 +542,6 @@ export interface Client {
   keepAlive?: number | string;
   limitHwid?: number;
   limitIp: number;
-  login?: string;
   neverLogIps?: boolean;
   password?: string;
   preSharedKey?: string;

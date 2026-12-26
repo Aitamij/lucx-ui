@@ -916,7 +916,7 @@ export default function ClientInfoModal({
             {client &&
               wgInbounds.length > 0 &&
               !client.privateKey &&
-              !wireguardDevices.data &&
+              !wireguardDevices &&
               !/^[A-Za-z0-9+/]{43}=$/.test(client.password || '') && (
                 <Alert
                   type="info"

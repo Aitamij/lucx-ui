@@ -485,7 +485,6 @@ func (a *SUBController) maybeServeSubPage(c *gin.Context, format string) bool {
 		// without embedding raw proxy URIs that would bypass HWID limits.
 		page.Result = []string{}
 		page.LinkRemarks = []string{}
-		page.SubAwgUrl = ""
 	}
 	page.Format = format
 	a.serveSubPage(c, page.BasePath, page)
@@ -1059,9 +1058,6 @@ func (a *SUBController) serveClashBody(c *gin.Context, rawDownload bool, legacy 
 // .conf / vpn:// body. (maybeServeSubPage was hijacking Accept: text/html
 // and showing "Информация о подписке" instead of conf — report Aleksandr.)
 func (a *SUBController) subAwgs(c *gin.Context) {
-	if !a.enforceHwid(c, hwidLinks) {
-		return
-	}
 	rawDownload := strings.EqualFold(c.Query("view"), "raw") ||
 		strings.Contains(strings.ToLower(c.GetHeader("Accept")), "text/html")
 	if !a.serveAwgBody(c, rawDownload) {

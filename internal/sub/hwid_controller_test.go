@@ -358,22 +358,11 @@ func TestSubscriptionAwgRouteSetsNoCacheWithoutHwidGate(t *testing.T) {
 	if cc := rec.Header().Get("Cache-Control"); !strings.Contains(cc, "no-store") {
 		t.Fatalf("/awg missing Cache-Control no-store header: %q", cc)
 	}
-	if rec.Code != http.StatusNotFound || rec.Header().Get("X-Hwid-Not-Supported") != "true" {
-		t.Fatalf("/awg without X-HWID status=%d headers=%#v, want HWID rejection", rec.Code, rec.Header())
+	if rec.Header().Get("X-Hwid-Not-Supported") != "" {
+		t.Fatalf("/awg must not reject clients without X-HWID: %#v", rec.Header())
 	}
+	// Requesting /awg without X-HWID must not consume an HWID slot.
 	assertHwidStatus(t, requestSub(t, router, http.MethodGet, "/sub/"+subID+"/hwid-status", "", ""), true, 1, 0, 1, false)
-}
-
-func TestSubscriptionHtmlPageHidesAwgUrlWhenHwidProtected(t *testing.T) {
-	router, subID := initHwidSubRouter(t, 1, WithSUBAwgPath("/awg/"), WithSUBAwgEnabled(true))
-
-	rec := requestSub(t, router, http.MethodGet, "/sub/"+subID+"?html=1", "", "text/html")
-	if rec.Code != http.StatusOK {
-		t.Fatalf("HTML sub page status = %d, body=%q", rec.Code, rec.Body.String())
-	}
-	if strings.Contains(rec.Body.String(), "/awg/"+subID) {
-		t.Fatalf("HTML sub page exposed AWG download URL despite HWID protection: %s", rec.Body.String())
-	}
 }
 
 // Decoding into a map rather than the service struct keeps the exact field set

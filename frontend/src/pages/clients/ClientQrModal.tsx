@@ -19,13 +19,7 @@ import { LockOutlined } from '@ant-design/icons';
 import { HttpUtil } from '@/utils';
 import type { HappLinkResult } from '@/generated/types';
 import { HappLinkResultSchema } from '@/generated/zod';
-import {
-  awgVersionAtLeast,
-  awgVersionCeiling,
-  isPostQuantumLink,
-  preferPublicHost,
-  resolveShareHost,
-} from '@/lib/xray/inbound-link';
+import { awgVersionAtLeast, awgVersionCeiling, isPostQuantumLink } from '@/lib/xray/inbound-link';
 import type { AwgVersion } from '@/lib/xray/inbound-link';
 import { formatInboundLabel } from '@/lib/inbounds/label';
 import { LinkTags, linkMetaText, displaySubLinks } from '@/lib/xray/link-label';
@@ -390,12 +384,7 @@ function ClientQrModalContent({
             preset,
             conf,
             link: conf ? phobosLink(conf, client.email) : '',
-            ini: conf
-              ? clustermIni(
-                  preset,
-                  resolveShareHost(ib, ib.nodeAddress ?? '', preferPublicHost(host, publicHost)),
-                )
-              : '',
+            ini: conf ? clustermIni(preset, host) : '',
           };
         }),
       )
@@ -515,8 +504,6 @@ function ClientQrModalContent({
     awgConfigs.length > 0 ||
     kernelAwgConfigs.length > 0 ||
     tuicConfigs.length > 0 ||
-    wgoObfsConfigs.length > 0 ||
-    wgosocksLinks.length > 0 ||
     links.length > 0;
 
   // The reset runs during render so the effect only carries the request.
