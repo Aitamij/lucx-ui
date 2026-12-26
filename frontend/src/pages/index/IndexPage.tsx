@@ -73,7 +73,6 @@ export default function IndexPage() {
   }, [messageApi]);
 
   const [accessLogEnable, setAccessLogEnable] = useState(false);
-  const [devChannelEnable, setDevChannelEnable] = useState(false);
   const [panelUpdateInfo, setPanelUpdateInfo] = useState<PanelUpdateInfo>({
     currentVersion: '',
     latestVersion: '',
@@ -114,7 +113,6 @@ export default function IndexPage() {
     ).then((msg) => {
       if (msg?.success && msg.obj) {
         setAccessLogEnable(!!msg.obj.accessLogEnable);
-        setDevChannelEnable(!!msg.obj.devChannelEnable);
       }
     });
     HttpUtil.get<PanelUpdateInfo>('/panel/api/server/getPanelUpdateInfo').then((msg) => {
@@ -146,14 +144,6 @@ export default function IndexPage() {
     await HttpUtil.post('/panel/api/server/restartAwg');
     await refresh();
   }, [refresh]);
-
-  async function handleChannelChange(dev: boolean) {
-    const res = await HttpUtil.post('/panel/api/server/setUpdateChannel', { dev });
-    if (!res?.success) return;
-    setDevChannelEnable(dev);
-    const msg = await HttpUtil.get<PanelUpdateInfo>('/panel/api/server/getPanelUpdateInfo');
-    if (msg?.success && msg.obj) setPanelUpdateInfo(msg.obj);
-  }
 
   async function openConfig() {
     setLoading(true);
@@ -196,7 +186,10 @@ export default function IndexPage() {
       };
     const warm = items.filter((i) => i.value >= USAGE_WARN_PERCENT);
     if (warm.length)
-      return { text: t('pages.index.healthWarm', { list: list(warm) }), color: USAGE_WARN_COLOR };
+      return {
+        text: t('pages.index.healthWarm', { list: list(warm) }),
+        color: USAGE_WARN_COLOR,
+      };
     return null;
   }, [status, t]);
 
@@ -377,8 +370,6 @@ export default function IndexPage() {
           <PanelUpdateModal
             open={panelUpdateOpen}
             info={panelUpdateInfo}
-            devChannelEnable={devChannelEnable}
-            onChannelChange={handleChannelChange}
             onClose={() => setPanelUpdateOpen(false)}
             onBusy={setBusy}
           />

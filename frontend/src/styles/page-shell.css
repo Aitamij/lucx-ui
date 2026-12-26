@@ -8,7 +8,9 @@
   .groups-page,
   .hosts-page,
   .api-docs-page,
-  .sponsors-page
+  .sponsors-page,
+  .tunnels-page,
+  .plugins-page
 ) {
   --bg-page: #e6e8ec;
   --bg-card: #ffffff;
@@ -40,7 +42,9 @@
 .settings-page .content-area,
 .nodes-page .content-area,
 .groups-page .content-area,
-.hosts-page .content-area {
+.hosts-page .content-area,
+.tunnels-page .content-area,
+.plugins-page .content-area {
   padding: 24px;
 }
 
@@ -50,7 +54,9 @@
   .inbounds-page .content-area,
   .nodes-page .content-area,
   .groups-page .content-area,
-  .hosts-page .content-area {
+  .hosts-page .content-area,
+  .tunnels-page .content-area,
+  .plugins-page .content-area {
     padding: 60px 8px 8px;
   }
 
@@ -186,7 +192,7 @@ body.dark .ant-dropdown-menu-item-divider {
 
 @media (max-width: 768px) {
   .masking-page .content-area {
-    padding: 8px;
+    padding: 60px 8px 8px;
   }
 }
 /* END LUCX-HOOK */
@@ -230,7 +236,7 @@ body.dark .ant-dropdown-menu-item-divider {
 @media (max-width: 768px) {
   .scanguard-page .content-area,
   .cleanip-page .content-area {
-    padding: 8px;
+    padding: 60px 8px 8px;
   }
 }
 /* END LUCX-HOOK */

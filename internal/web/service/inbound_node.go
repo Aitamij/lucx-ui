@@ -1721,6 +1721,7 @@ func (s *InboundService) setRemoteTrafficObserved(ctx context.Context, nodeID in
 					Remark:                snapIb.Remark,
 					SubSortIndex:          normalizeSubSortIndex(snapIb.SubSortIndex),
 					ExcludeFromSub:        snapIb.ExcludeFromSub,
+					BalancerOnly:          snapIb.BalancerOnly, // LUCX-HOOK
 					Total:                 snapIb.Total,
 					ExpiryTime:            snapIb.ExpiryTime,
 					Up:                    snapIb.Up,

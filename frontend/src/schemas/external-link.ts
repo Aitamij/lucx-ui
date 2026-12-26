@@ -31,7 +31,9 @@ const CLIENT_DIRECTIVE_OR_SOCKS_SCHEMES = [
 ] as const;
 
 function hasShareScheme(value: string, scheme: string): boolean {
-  return value.startsWith(`${scheme}://`) && value.slice(scheme.length + 3).trim() !== '';
+  return (
+    value.toLowerCase().startsWith(`${scheme}://`) && value.slice(scheme.length + 3).trim() !== ''
+  );
 }
 
 export const ExternalShareLinkValueSchema = z
@@ -73,14 +75,20 @@ export const ExternalLinkInputSchema = z
       row.kind === 'subscription' ? ExternalSubscriptionValueSchema : ExternalShareLinkValueSchema;
     const result = schema.safeParse(row.value);
     if (!result.success)
-      ctx.addIssue({ code: 'custom', path: ['value'], message: result.error.issues[0].message });
+      ctx.addIssue({
+        code: 'custom',
+        path: ['value'],
+        message: result.error.issues[0].message,
+      });
   });
 
 export const ExternalLinkFormSchema = ExternalLinkInputSchema.safeExtend({
   lastFetchAt: z.number(),
   lastFetchError: z.string(),
 });
-export const ExternalLinksFormSchema = z.object({ externalLinks: z.array(ExternalLinkFormSchema) });
+export const ExternalLinksFormSchema = z.object({
+  externalLinks: z.array(ExternalLinkFormSchema),
+});
 export const ExternalLinksAppendSchema = z.object({
   externalLinks: z
     .array(ExternalLinkInputSchema)

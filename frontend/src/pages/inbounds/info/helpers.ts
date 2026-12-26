@@ -34,8 +34,7 @@ export function isSingleCredTunnel(protocol: string): boolean {
     protocol === Protocols.CSQTT ||
     protocol === Protocols.MASTERDNS ||
     protocol === Protocols.OPENFLUX ||
-    protocol === Protocols.OLCRTC ||
-    protocol === Protocols.MRTT
+    protocol === Protocols.OLCRTC
   );
 }
 

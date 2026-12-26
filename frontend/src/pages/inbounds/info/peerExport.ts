@@ -13,7 +13,10 @@ import { peerConfFileName } from './helpers';
 import { infoLinkInput, tunnelInfoOutputs } from './peerLinks';
 import type { InboundInfoModalProps } from './types';
 
-type ExportOptions = Pick<InboundInfoModalProps, 'hosts' | 'nodeAddress' | 'subSettings'>;
+type ExportOptions = Pick<
+  InboundInfoModalProps,
+  'hosts' | 'nodeAddress' | 'subSettings' | 'hostAwgSupport'
+>;
 
 export async function buildInboundPeerArchive(
   id: number,
@@ -55,7 +58,11 @@ export async function buildInboundPeerArchive(
       }
     },
   });
-  const zip = new ZipWriter(writer, { level: 0, useWebWorkers: false, zip64: true });
+  const zip = new ZipWriter(writer, {
+    level: 0,
+    useWebWorkers: false,
+    zip64: true,
+  });
   const encoder = new TextEncoder();
   const linkChunks: BlobPart[] = [];
   let peerOffset = 0;
@@ -95,6 +102,8 @@ export async function buildInboundPeerArchive(
         options.hosts ?? [],
         options.nodeAddress,
         options.subSettings?.publicHost,
+        0,
+        options.hostAwgSupport,
       );
     }
     const output = tunnelInfoOutputs(
@@ -144,11 +153,15 @@ export async function buildInboundPeerArchive(
       throw new Error('Incomplete inbound peer export');
     }
     if (linkChunks.length) {
-      await zip.add('links.txt', new BlobReader(new Blob(linkChunks)), { signal });
+      await zip.add('links.txt', new BlobReader(new Blob(linkChunks)), {
+        signal,
+      });
     }
     signal.throwIfAborted();
     await zip.close();
-    return new Blob([...archiveChunks, buffer.subarray(0, written)], { type: 'application/zip' });
+    return new Blob([...archiveChunks, buffer.subarray(0, written)], {
+      type: 'application/zip',
+    });
   } finally {
     await reader.cancel().catch(() => undefined);
   }

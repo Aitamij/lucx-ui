@@ -1267,7 +1267,7 @@ func validateClientProtocolCredentials(protocol model.Protocol, client model.Cli
 		if client.PublicKey == "" {
 			return common.NewError("wireguard client requires a key")
 		}
-	case model.AWG, model.Naive, model.Olcrtc, model.Qwdtt, model.Csqtt, model.Mrtt, model.Masterdns, model.Aivpn, model.Openflux, model.Mieru, model.TrustTunnel, model.Anytls, model.Tproxy, model.Cover, model.Gateway, model.Wgosocks:
+	case model.AWG, model.Naive, model.Olcrtc, model.Qwdtt, model.Csqtt, model.Mrtt, model.Masterdns, model.Aivpn, model.Openflux, model.Mieru, model.TrustTunnel, model.Anytls, model.Tproxy, model.Cover, model.Gateway, model.Wgosocks, model.Telemt:
 		// LUCX-HOOK: sidecar credentials are derived or optional; email is enough.
 	case model.MTProto:
 		if client.Secret == "" {

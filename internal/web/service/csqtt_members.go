@@ -18,6 +18,7 @@ import (
 	"strconv"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"time"
 
 	"github.com/mhsanaei/3x-ui/v3/internal/database"
@@ -72,16 +73,27 @@ type CsqttMemberService struct {
 }
 
 var csqttMemberSync CsqttMemberService
+var csqttMemberSyncPending atomic.Bool
 
 func GetCsqttMemberService() *CsqttMemberService { return &csqttMemberSync }
 
 // TriggerCsqttMemberSync refreshes members after a committed panel mutation.
 // The periodic job remains the recovery path when the CSQTT API is unavailable.
 func TriggerCsqttMemberSync() {
+	if !csqttMemberSyncPending.CompareAndSwap(false, true) {
+		return // the periodic reconciliation is also the retry path
+	}
+	end, allowed := BeginDatabaseWork()
+	if !allowed {
+		csqttMemberSyncPending.Store(false)
+		return
+	}
 	done := database.BeginBackgroundDB()
 	common.GoRecover("csqtt-member-sync", func() {
+		defer csqttMemberSyncPending.Store(false)
+		defer end()
 		defer done()
-		ctx, cancel := context.WithTimeout(context.Background(), 15*time.Second)
+		ctx, cancel := databaseWorkContext(15 * time.Second)
 		defer cancel()
 		if err := GetCsqttMemberService().SyncAll(ctx); err != nil {
 			logger.Warning("csqtt members immediate sync:", err)
@@ -93,19 +105,15 @@ func (s *CsqttMemberService) SyncAll(ctx context.Context) error {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 
-	var n int64
-	if err := database.GetDB().Model(&model.Inbound{}).Where("protocol = ?", model.Csqtt).Count(&n).Error; err != nil {
-		return err
-	}
-	if n == 0 {
-		return nil
-	}
 	var inbounds []*model.Inbound
-	if err := database.GetDB().Where("protocol = ?", model.Csqtt).Find(&inbounds).Error; err != nil {
+	if err := database.GetDB().WithContext(ctx).Where("protocol = ?", model.Csqtt).Find(&inbounds).Error; err != nil {
 		return err
 	}
 	var firstErr error
 	for _, inbound := range inbounds {
+		if err := ctx.Err(); err != nil {
+			return err
+		}
 		if err := s.syncInbound(ctx, inbound); err != nil {
 			logger.Warning("csqtt members: inbound", inbound.Id, "sync failed:", err)
 			if firstErr == nil {

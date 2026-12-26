@@ -499,7 +499,12 @@ export default function ClientsPage() {
 
   // A filter or sort change returns to page 1 — otherwise an empty result set
   // on a high page number leaves the user staring at "no clients".
-  const [pagedFor, setPagedFor] = useState({ debouncedSearch, filters, sortColumn, sortOrder });
+  const [pagedFor, setPagedFor] = useState({
+    debouncedSearch,
+    filters,
+    sortColumn,
+    sortOrder,
+  });
   if (
     pagedFor.debouncedSearch !== debouncedSearch ||
     pagedFor.filters !== filters ||
@@ -727,12 +732,21 @@ export default function ClientsPage() {
   // LUCX-HOOK: disabling cuts the client off, and on phones the switch sits
   // next to the info and menu buttons: ask first (lucx.342). Enabling stays
   // a single tap.
+  // Info, QR, Edit and Clone open only after a read; every dialog entry point claims
+  // a new turn, so a slower earlier read never opens over or after a newer dialog.
+  const dialogTurn = useRef(0);
+  const claimDialogTurn = useCallback((reusePendingDetails = false) => {
+    if (!reusePendingDetails) pendingDetailReads.current.clear();
+    return ++dialogTurn.current;
+  }, []);
+
   const onToggleEnable = useCallback(
     (row: ClientRecord, next: boolean) => {
       if (next) {
         void applyEnable(row, true);
         return;
       }
+      claimDialogTurn();
       modal.confirm({
         title: t('pages.clients.disableConfirmTitle', { email: row.email }),
         content: t('pages.clients.disableConfirmContent'),
@@ -742,17 +756,9 @@ export default function ClientsPage() {
         onOk: () => applyEnable(row, false),
       });
     },
-    [applyEnable, modal, t],
+    [applyEnable, modal, t, claimDialogTurn],
   );
   // END LUCX-HOOK
-
-  // Info, QR, Edit and Clone open only after a read; every dialog entry point claims
-  // a new turn, so a slower earlier read never opens over or after a newer dialog.
-  const dialogTurn = useRef(0);
-  const claimDialogTurn = useCallback((reusePendingDetails = false) => {
-    if (!reusePendingDetails) pendingDetailReads.current.clear();
-    return ++dialogTurn.current;
-  }, []);
 
   // Edit, Clone and the enable switch keep their own reads, so a strict form read never
   // takes a display result; a settled read only removes its own entry.
@@ -805,7 +811,13 @@ export default function ClientsPage() {
               externalLinks: full.externalLinks,
               tunnelAllowedIPs: full.tunnelAllowedIPs,
             }
-          : { id, mode: 'add', client: null, cloneOf: full.client, attachedIds };
+          : {
+              id,
+              mode: 'add',
+              client: null,
+              cloneOf: full.client,
+              attachedIds,
+            };
 
       intent.active = id;
       setFormSession(nextSession);
@@ -1037,7 +1049,10 @@ export default function ClientsPage() {
           messageApi.warning(
             firstError
               ? `${t('pages.clients.toasts.importedMixed', { ok: created, failed: skipped.length })} — ${firstError}`
-              : t('pages.clients.toasts.importedMixed', { ok: created, failed: skipped.length }),
+              : t('pages.clients.toasts.importedMixed', {
+                  ok: created,
+                  failed: skipped.length,
+                }),
           );
         }
         return true;
@@ -1115,7 +1130,9 @@ export default function ClientsPage() {
     if (emails.length === 0) return;
     claimDialogTurn();
     modal.confirm({
-      title: t('pages.clients.bulkDeleteConfirmTitle', { count: emails.length }),
+      title: t('pages.clients.bulkDeleteConfirmTitle', {
+        count: emails.length,
+      }),
       content: t('pages.clients.bulkDeleteConfirmContent'),
       okText: t('delete'),
       okType: 'danger',
@@ -1306,7 +1323,11 @@ export default function ClientsPage() {
           if (!record.group) return <Typography.Text type="secondary">—</Typography.Text>;
           const isActive = filters.groups.includes(record.group);
           const filterByGroup = () => {
-            if (!isActive) setFilters({ ...filters, groups: [...filters.groups, record.group!] });
+            if (!isActive)
+              setFilters({
+                ...filters,
+                groups: [...filters.groups, record.group!],
+              });
           };
           return (
             <Tag
@@ -1424,6 +1445,7 @@ export default function ClientsPage() {
         title: t('pages.clients.devices'),
         key: 'devices',
         width: widthFor('devices'),
+        onHeaderCell: headerCellFor('devices', t('pages.clients.devices')),
         align: 'center',
         render: (_v, record) => (
           <ClientDevicesCell
@@ -1673,9 +1695,15 @@ export default function ClientsPage() {
                               color="blue"
                               closable
                               onClose={() => setSelectedRowKeys([])}
-                              style={{ marginInlineEnd: 0, padding: '4px 8px', fontSize: 13 }}
+                              style={{
+                                marginInlineEnd: 0,
+                                padding: '4px 8px',
+                                fontSize: 13,
+                              }}
                             >
-                              {t('pages.clients.selectedCount', { count: selectedRowKeys.length })}
+                              {t('pages.clients.selectedCount', {
+                                count: selectedRowKeys.length,
+                              })}
                             </Tag>
                           )}
                           <Dropdown
@@ -1856,7 +1884,10 @@ export default function ClientsPage() {
                         )}
                         {(activeCount > 0 || debouncedSearch.trim().length > 0) && (
                           <span className="filter-count">
-                            {t('pages.clients.showingCount', { shown: filtered, total })}
+                            {t('pages.clients.showingCount', {
+                              shown: filtered,
+                              total,
+                            })}
                           </span>
                         )}
                       </div>
@@ -1998,7 +2029,11 @@ export default function ClientsPage() {
                                 <div>{t('noData')}</div>
                                 {/* LUCX-HOOK: AWG keys = clients on an AmneziaWG inbound */}
                                 <div
-                                  style={{ maxWidth: 420, margin: '8px auto 0', lineHeight: 1.45 }}
+                                  style={{
+                                    maxWidth: 420,
+                                    margin: '8px auto 0',
+                                    lineHeight: 1.45,
+                                  }}
                                 >
                                   {t('pages.clients.awgEmptyHint')}
                                 </div>
@@ -2030,7 +2065,11 @@ export default function ClientsPage() {
                                 <div>{t('noData')}</div>
                                 {/* LUCX-HOOK: AWG keys = clients on an AmneziaWG inbound */}
                                 <div
-                                  style={{ maxWidth: 420, margin: '8px auto 0', lineHeight: 1.45 }}
+                                  style={{
+                                    maxWidth: 420,
+                                    margin: '8px auto 0',
+                                    lineHeight: 1.45,
+                                  }}
                                 >
                                   {t('pages.clients.awgEmptyHint')}
                                 </div>
@@ -2308,7 +2347,11 @@ export default function ClientsPage() {
               const msg = await bulkAddToGroup([...selectedRowKeys], group);
               if (msg?.success) {
                 setSelectedRowKeys([]);
-                return (msg.obj as { affected?: number } | undefined) ?? { affected: 0 };
+                return (
+                  (msg.obj as { affected?: number } | undefined) ?? {
+                    affected: 0,
+                  }
+                );
               }
               return null;
             }}

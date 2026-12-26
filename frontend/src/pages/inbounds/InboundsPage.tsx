@@ -334,7 +334,9 @@ export default function InboundsPage({ summaryMode = false }: { summaryMode?: bo
         if (candidate.id === dbInbound.id) continue;
         if ((candidate.nodeId ?? 0) !== (dbInbound.nodeId ?? 0)) continue;
         if (!['trojan', 'vless'].includes(candidate.protocol)) continue;
-        const candStream = coerceInboundJsonField(candidate.streamSettings) as { network?: string };
+        const candStream = coerceInboundJsonField(candidate.streamSettings) as {
+          network?: string;
+        };
         if (candStream.network !== 'tcp') continue;
         const { fallbacks } = coerceInboundJsonField(candidate.settings);
         if (
@@ -360,7 +362,9 @@ export default function InboundsPage({ summaryMode = false }: { summaryMode?: bo
         if (candidate.id === dbInbound.id) continue;
         if ((candidate.nodeId ?? 0) !== (dbInbound.nodeId ?? 0)) continue;
         if (!['trojan', 'vless'].includes(candidate.protocol)) continue;
-        const candStream = coerceInboundJsonField(candidate.streamSettings) as { network?: string };
+        const candStream = coerceInboundJsonField(candidate.streamSettings) as {
+          network?: string;
+        };
         if (candStream.network !== 'tcp') continue;
         const candSettings = coerceInboundJsonField(candidate.settings) as {
           fallbacks?: { dest?: string }[];
@@ -386,8 +390,7 @@ export default function InboundsPage({ summaryMode = false }: { summaryMode?: bo
         projected.protocol === Protocols.CSQTT ||
         projected.protocol === Protocols.OLCRTC ||
         projected.protocol === Protocols.MASTERDNS ||
-        projected.protocol === Protocols.OPENFLUX ||
-        projected.protocol === Protocols.MRTT;
+        projected.protocol === Protocols.OPENFLUX;
       if (!projected.isWireguard && !isAmneziaWG && !lucxClientExport) {
         let links: string[];
         try {
@@ -458,7 +461,10 @@ export default function InboundsPage({ summaryMode = false }: { summaryMode?: bo
         // Before the status poll resolves, moduleAwg3/31 default to false and
         // would silently strip fields the host actually supports.
         nodeId: statusFetched ? projected.nodeId : undefined,
-        hostAwgSupport: { moduleAwg3: status.awg.moduleAwg3, moduleAwg31: status.awg.moduleAwg31 },
+        hostAwgSupport: {
+          moduleAwg3: status.awg.moduleAwg3,
+          moduleAwg31: status.awg.moduleAwg31,
+        },
       };
       if (lucxClientExport) {
         const content = genInboundLinks(genInput);
@@ -590,7 +596,9 @@ export default function InboundsPage({ summaryMode = false }: { summaryMode?: bo
       value: '',
       json: true,
       confirm: async (value) => {
-        const msg = await HttpUtil.post('/panel/api/inbounds/import', { data: value });
+        const msg = await HttpUtil.post('/panel/api/inbounds/import', {
+          data: value,
+        });
         if (msg?.success) {
           await refresh();
           return true;
@@ -615,7 +623,9 @@ export default function InboundsPage({ summaryMode = false }: { summaryMode?: bo
   const confirmDelete = useCallback(
     (dbInbound: DBInbound) => {
       modal.confirm({
-        title: t('pages.inbounds.deleteConfirmTitle', { remark: dbInbound.remark }),
+        title: t('pages.inbounds.deleteConfirmTitle', {
+          remark: dbInbound.remark,
+        }),
         content: t('pages.inbounds.deleteConfirmContent'),
         okText: t('delete'),
         okType: 'danger',
@@ -638,7 +648,9 @@ export default function InboundsPage({ summaryMode = false }: { summaryMode?: bo
         }
 
         modal.confirm({
-          title: t('pages.inbounds.bulkDeleteConfirmTitle', { count: ids.length }),
+          title: t('pages.inbounds.bulkDeleteConfirmTitle', {
+            count: ids.length,
+          }),
           content: t('pages.inbounds.bulkDeleteConfirmContent'),
           okText: t('delete'),
           okType: 'danger',
@@ -677,7 +689,9 @@ export default function InboundsPage({ summaryMode = false }: { summaryMode?: bo
   const confirmResetTraffic = useCallback(
     (dbInbound: DBInbound) => {
       modal.confirm({
-        title: t('pages.inbounds.resetConfirmTitle', { remark: dbInbound.remark }),
+        title: t('pages.inbounds.resetConfirmTitle', {
+          remark: dbInbound.remark,
+        }),
         content: t('pages.inbounds.resetConfirmContent'),
         okText: t('reset'),
         cancelText: t('cancel'),
@@ -695,7 +709,10 @@ export default function InboundsPage({ summaryMode = false }: { summaryMode?: bo
       const count = clientCount[dbInbound.id]?.clients;
       if (count === undefined || count === 0) return;
       modal.confirm({
-        title: t('pages.inbounds.delAllClientsConfirmTitle', { remark: dbInbound.remark, count }),
+        title: t('pages.inbounds.delAllClientsConfirmTitle', {
+          remark: dbInbound.remark,
+          count,
+        }),
         content: t('pages.inbounds.delAllClientsConfirmContent'),
         okText: t('delete'),
         okType: 'danger',
@@ -722,7 +739,9 @@ export default function InboundsPage({ summaryMode = false }: { summaryMode?: bo
         return;
       }
       modal.confirm({
-        title: t('pages.inbounds.cloneConfirmTitle', { remark: dbInbound.remark }),
+        title: t('pages.inbounds.cloneConfirmTitle', {
+          remark: dbInbound.remark,
+        }),
         content: t('pages.inbounds.cloneConfirmContent'),
         okText: t('pages.inbounds.clone'),
         cancelText: t('cancel'),
@@ -794,8 +813,14 @@ export default function InboundsPage({ summaryMode = false }: { summaryMode?: bo
         key === 'export' &&
         !dbInbound.isWireguard &&
         dbInbound.protocol !== Protocols.AMNEZIAWG &&
-        dbInbound.protocol !== Protocols.AWG;
-      const needsHosts = (key === 'export' && !backendExport) || key === 'showInfo';
+        dbInbound.protocol !== Protocols.AWG &&
+        dbInbound.protocol !== Protocols.QWDTT &&
+        dbInbound.protocol !== Protocols.CSQTT &&
+        dbInbound.protocol !== Protocols.OLCRTC &&
+        dbInbound.protocol !== Protocols.MASTERDNS &&
+        dbInbound.protocol !== Protocols.OPENFLUX;
+      const needsHosts =
+        (key === 'export' && !backendExport) || key === 'showInfo' || key === 'qrcode';
       const needsNodes =
         (needsHosts && dbInbound.nodeId != null) ||
         (key === 'clone' && NODE_ELIGIBLE_PROTOCOLS[dbInbound.protocol]) ||
@@ -956,10 +981,26 @@ export default function InboundsPage({ summaryMode = false }: { summaryMode?: bo
               ) : (
                 <Row gutter={[isMobile ? 8 : 16, 12]}>
                   {[
-                    { label: t('menu.inbounds'), error: refreshError, retry: retryList },
-                    { label: t('menu.settings'), error: defaultsError, retry: retryDefaults },
-                    { label: t('menu.hosts'), error: hostsError, retry: refetchHosts },
-                    { label: t('menu.nodes'), error: nodesError, retry: refetchNodes },
+                    {
+                      label: t('menu.inbounds'),
+                      error: refreshError,
+                      retry: retryList,
+                    },
+                    {
+                      label: t('menu.settings'),
+                      error: defaultsError,
+                      retry: retryDefaults,
+                    },
+                    {
+                      label: t('menu.hosts'),
+                      error: hostsError,
+                      retry: refetchHosts,
+                    },
+                    {
+                      label: t('menu.nodes'),
+                      error: nodesError,
+                      retry: refetchNodes,
+                    },
                   ].map(({ label, error, retry }) =>
                     error ? (
                       <Col key={label} span={24}>
@@ -1068,7 +1109,10 @@ export default function InboundsPage({ summaryMode = false }: { summaryMode?: bo
                       onAddInbound={onAddInbound}
                       onGeneralAction={onGeneralAction}
                       onRowAction={({ key, dbInbound }) =>
-                        onRowAction({ key, dbInbound: dbInbound as unknown as DBInbound })
+                        onRowAction({
+                          key,
+                          dbInbound: dbInbound as unknown as DBInbound,
+                        })
                       }
                       onBulkDelete={confirmBulkDelete}
                     />
@@ -1099,6 +1143,7 @@ export default function InboundsPage({ summaryMode = false }: { summaryMode?: bo
             client={null}
             nodeAddress={qrNodeAddress}
             subSettings={subSettings}
+            hosts={hosts}
           />
         </LazyMount>
         {infoTarget && (

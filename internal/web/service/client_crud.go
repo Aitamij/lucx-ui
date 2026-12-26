@@ -504,7 +504,7 @@ func isTunnelCreateProtocol(protocol model.Protocol) bool {
 // lucxClientSlowPath keeps share-only sidecars and tunnel inbounds off the
 // v3.13 settings-splice batch: those protocols store membership outside clients[].
 func lucxClientSlowPath(protocol model.Protocol) bool {
-	return isTunnelCreateProtocol(protocol) || shareOnlySidecar(protocol)
+	return isTunnelCreateProtocol(protocol) || lucxRuntimeSidecar(protocol)
 }
 
 func isCreateBatchConstraint(err error) bool {
@@ -1758,18 +1758,6 @@ func (s *ClientService) update(inboundSvc *InboundService, id int, updated model
 	}
 	// END LUCX-HOOK
 
-	// LUCX-HOOK: the editor always sends forwardedPorts. Sync from inbound
-	// JSON can miss it (kernel AWG used to skip the settings write), so the
-	// clients page reopened with an empty field. nil = omit (upstream 3.12);
-	// a non-nil value, "" included, is an explicit write ("" withdraws).
-	if updated.ForwardedPorts != nil {
-		if err := database.GetDB().Model(&model.ClientRecord{}).
-			Where("id = ?", id).
-			UpdateColumn("wg_forwarded_ports", *updated.ForwardedPorts).Error; err != nil {
-			return needRestart, err
-		}
-	}
-	// END LUCX-HOOK
 	// nil preserves the stored binding, empty clears it (upstream 3.11).
 	if updated.ClientHostRuleIds != nil {
 		if err := database.GetDB().Model(&model.ClientRecord{}).
@@ -2025,11 +2013,12 @@ func (s *ClientService) updateBatchedNonTunnel(
 			}
 		}
 		recCols := map[string]any{
-			"reverse":    reverseStr,
-			"group_name": strings.TrimSpace(updated.Group),
-			"ad_tag":     updated.AdTag,
-			"enable":     updated.Enable,
-			"updated_at": nowMs,
+			"reverse":       reverseStr,
+			"group_name":    strings.TrimSpace(updated.Group),
+			"ad_tag":        updated.AdTag,
+			"enable":        updated.Enable,
+			"updated_at":    nowMs,
+			"never_log_ips": updated.NeverLogIPs, // LUCX-HOOK
 		}
 		if updated.ForwardedPorts != nil {
 			recCols["wg_forwarded_ports"] = updated.ForwardedPortsSpec()
@@ -2053,6 +2042,12 @@ func (s *ClientService) updateBatchedNonTunnel(
 	if txErr != nil {
 		return false, true, txErr
 	}
+	// LUCX-HOOK: enforce privacy immediately after the batched commit.
+	resetIPPrivacyCache()
+	if updated.NeverLogIPs {
+		ForgetClientIPs(updated.Email)
+	}
+	// END LUCX-HOOK
 	activePlans := make([]updateWritePlan, 0, len(plans))
 	for i := range plans {
 		wp := plans[i]
@@ -2795,7 +2790,6 @@ func (s *ClientService) DetachByEmailMany(inboundSvc *InboundService, email stri
 }
 
 func (s *ClientService) DeleteByEmail(inboundSvc *InboundService, email string, keepTraffic bool) (bool, error) {
-	defer TriggerCsqttMemberSync() // LUCX-HOOK
 	return s.DeleteByEmailContext(context.Background(), inboundSvc, email, keepTraffic)
 }
 

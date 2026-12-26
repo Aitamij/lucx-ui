@@ -1412,6 +1412,7 @@ export const EXAMPLES: Record<string, unknown> = {
     "path": ""
   },
   "InboundSummaryRow": {
+    "balancerOnly": false,
     "counts": {
       "active": 0,
       "depleted": 0,

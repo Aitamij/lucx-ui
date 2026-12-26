@@ -1151,6 +1151,17 @@ func (s *NodeService) MarkNodeDirtyTx(tx *gorm.DB, id int) error {
 		}).Error
 }
 
+// MarkNodeDirtyIfClean schedules a missing sidecar seed without superseding an
+// already pending config delivery. LUCX-HOOK.
+func (s *NodeService) MarkNodeDirtyIfClean(id int) error {
+	return database.GetDB().Model(&model.Node{}).
+		Where("id = ? AND config_dirty = ?", id, false).
+		Updates(map[string]any{
+			"config_dirty":    true,
+			"config_dirty_at": gorm.Expr(database.GreatestExpr("COALESCE(config_dirty_at, 0) + 1", "?"), time.Now().UnixMilli()),
+		}).Error
+}
+
 func (s *NodeService) ClearNodeDirty(id int, dirtyAt int64) error {
 	if id <= 0 {
 		return nil

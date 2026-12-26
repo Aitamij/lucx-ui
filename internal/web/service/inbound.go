@@ -531,7 +531,7 @@ func (s *InboundService) GetInboundOptions(userId int) ([]InboundOption, error) 
 	hints := make(map[int]inboundOptionHints, len(rows))
 	var missing []int
 	for _, r := range rows {
-		if cached, ok := cachedInboundOptionHints(inboundOptionHintsKey{db, r.Id, r.SnapshotRevision}); ok {
+		if cached, ok := cachedInboundOptionHints(inboundOptionHintsKey{db, r.Id, r.SnapshotRevision}); ok && r.Protocol != string(model.AWG) { // LUCX-HOOK: AWG module support is live
 			hints[r.Id] = cached
 		} else {
 			missing = append(missing, r.Id)
@@ -549,7 +549,9 @@ func (s *InboundService) GetInboundOptions(userId int) ([]InboundOption, error) 
 		}
 		for _, r := range full {
 			derived := deriveInboundOptionHints(r.Protocol, r.StreamSettings, r.Settings, r.NodeId == nil)
-			rememberInboundOptionHints(inboundOptionHintsKey{db, r.Id, r.SnapshotRevision}, derived)
+			if r.Protocol != string(model.AWG) { // LUCX-HOOK
+				rememberInboundOptionHints(inboundOptionHintsKey{db, r.Id, r.SnapshotRevision}, derived)
+			}
 			hints[r.Id] = derived
 			r.StreamSettings, r.Settings = "", ""
 			reread[r.Id] = r
@@ -2779,6 +2781,7 @@ func (s *InboundService) UpdateInboundContext(ctx context.Context, inbound *mode
 		oldInbound.Remark = inbound.Remark
 		oldInbound.SubSortIndex = inbound.SubSortIndex
 		oldInbound.ExcludeFromSub = inbound.ExcludeFromSub
+		oldInbound.BalancerOnly = inbound.BalancerOnly // LUCX-HOOK
 		oldInbound.Enable = inbound.Enable
 		oldInbound.ExpiryTime = inbound.ExpiryTime
 		oldInbound.TrafficReset = inbound.TrafficReset

@@ -180,8 +180,8 @@ lucx_fetch_geofiles() {
     done <<'GEO'
 geoip.dat|https://github.com/Loyalsoldier/v2ray-rules-dat/releases/latest/download/geoip.dat
 geosite.dat|https://github.com/Loyalsoldier/v2ray-rules-dat/releases/latest/download/geosite.dat
-geoip_IR.dat|https://github.com/chocolate4u/Iran-v2ray-rules/releases/latest/download/geoip.dat
-geosite_IR.dat|https://github.com/chocolate4u/Iran-v2ray-rules/releases/latest/download/geosite.dat
+geoip_IR.dat|https://github.com/FDeghy/Iran-v2ray-rules/releases/latest/download/geoip.dat
+geosite_IR.dat|https://github.com/FDeghy/Iran-v2ray-rules/releases/latest/download/geosite.dat
 geoip_RU.dat|https://github.com/runetfreedom/russia-v2ray-rules-dat/releases/latest/download/geoip.dat
 geosite_RU.dat|https://github.com/runetfreedom/russia-v2ray-rules-dat/releases/latest/download/geosite.dat
 geoip_ROSCOM.dat|https://github.com/hydraponique/roscomvpn-geoip/releases/latest/download/geoip.dat
@@ -1630,7 +1630,9 @@ setup_ip_certificate() {
 
     # LUCX-HOOK: ACME port prompt: 80 is forwarded by LucX, acme.sh gets a loopback port
     local WebPort=""
+    local use_lucx_acme=0
     if lucx_acme_available; then
+        use_lucx_acme=1
         lucx_acme_prompt_port WebPort || return 1
     else
         # Choose port for HTTP-01 listener (default 80, prompt override)
@@ -1683,7 +1685,7 @@ setup_ip_certificate() {
         echo -e "${green}Including IPv6 address: ${ipv6}${plain}"
     fi
 
-    if lucx_acme_available; then
+    if (( use_lucx_acme )); then
         # Issue certificate with shortlived profile
         echo -e "${green}Issuing IP certificate for ${ipv4}...${plain}"
         ~/.acme.sh/acme.sh --set-default-ca --server letsencrypt --force > /dev/null 2>&1
@@ -2937,7 +2939,7 @@ install_x-ui() {
             echo -e "${red}Downloaded x-ui release archive is empty${plain}"
             exit 1
         fi
-        verify_release_checksum "https://github.com/AlexeyLCP/lucx-ui/releases/download/${tag_version}/x-ui-linux-$(arch).tar.gz" "${archive}" "${tag_version}" || exit 1
+        verify_release_checksum "https://github.com/AlexeyLCP/lucx-ui/releases/download/${tag_version}/x-ui-linux-$(arch).tar.gz" "${archive}" "latest" || exit 1
     else
         tag_version=$1
         # The rolling dev channel ships under a fixed, non-semver tag that is

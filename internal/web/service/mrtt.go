@@ -10,6 +10,7 @@ import (
 	"context"
 	"os"
 	"path/filepath"
+	"sync/atomic"
 	"time"
 
 	"github.com/mhsanaei/3x-ui/v3/internal/database"
@@ -23,11 +24,23 @@ import (
 // committed panel mutation. The periodic reconcile remains the recovery path
 // (and the expirations' enforcer — disabled/expired clients must disappear
 // from the file even with no new mutations).
+var mrttDesiredSyncPending atomic.Bool
+
 func TriggerMrttDesiredSync() {
+	if !mrttDesiredSyncPending.CompareAndSwap(false, true) {
+		return
+	}
+	end, allowed := BeginDatabaseWork()
+	if !allowed {
+		mrttDesiredSyncPending.Store(false)
+		return
+	}
 	done := database.BeginBackgroundDB()
 	common.GoRecover("mrtt-desired-sync", func() {
+		defer mrttDesiredSyncPending.Store(false)
+		defer end()
 		defer done()
-		ctx, cancel := context.WithTimeout(context.Background(), 15*time.Second)
+		ctx, cancel := databaseWorkContext(15 * time.Second)
 		defer cancel()
 		if err := SyncMrttDesired(ctx); err != nil {
 			logger.Warning("mrtt desired immediate sync:", err)
@@ -39,23 +52,22 @@ func TriggerMrttDesiredSync() {
 // attached clients. The server polls the file every 3s, so membership
 // changes converge without a process restart.
 func SyncMrttDesired(ctx context.Context) error {
-	secret, err := (&SettingService{}).GetSecret()
-	if err != nil || len(secret) == 0 {
-		return err
-	}
-	var n int64
-	if err := database.GetDB().WithContext(ctx).Model(&model.Inbound{}).Where("protocol = ?", model.Mrtt).Count(&n).Error; err != nil {
-		return err
-	}
-	if n == 0 {
-		return nil
-	}
 	var inbounds []*model.Inbound
 	if err := database.GetDB().WithContext(ctx).Where("protocol = ?", model.Mrtt).Find(&inbounds).Error; err != nil {
 		return err
 	}
+	if len(inbounds) == 0 {
+		return nil
+	}
+	secret, err := (&SettingService{}).GetSecret()
+	if err != nil || len(secret) == 0 {
+		return err
+	}
 	var firstErr error
 	for _, ib := range inbounds {
+		if err := ctx.Err(); err != nil {
+			return err
+		}
 		if ib == nil || ib.NodeID != nil {
 			continue
 		}

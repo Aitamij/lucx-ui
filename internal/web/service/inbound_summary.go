@@ -81,7 +81,7 @@ func (s *InboundService) GetInboundSummaries(ctx context.Context, userID int) ([
 					onlineSets[effectiveGUID] = online
 				}
 			}
-			counts, onlineCount, next := inboundsummary.ObserveIndexed(ib.Enable, inboundSummaryMemberships(ib.Settings), trafficByInbound[ib.Id], online, now.UnixMilli(), settings.expireDiff, settings.trafficDiff)
+			counts, onlineCount, next := inboundsummary.ObserveIndexed(ib.Enable, inboundSummaryMemberships(ib.Settings, ib.Protocol == model.Wgosocks), trafficByInbound[ib.Id], online, now.UnixMilli(), settings.expireDiff, settings.trafficDiff)
 			row.Counts, row.OnlineAttribution, row.NextRefreshAt = counts, attribution, next
 			if includeOnline {
 				row.Online = new(onlineCount)
@@ -125,7 +125,7 @@ func readInboundSummarySettings(db *gorm.DB) (inboundSummarySettings, error) {
 }
 
 func inboundSummaryPresence(guid string) (map[string][]string, map[string][]string) {
-	process := currentXrayProcess()
+	process := onlineProcess() // LUCX-HOOK
 	if process == nil {
 		return nil, nil
 	}
@@ -146,7 +146,7 @@ func inboundSummaryTracksClients(protocol model.Protocol) bool {
 		model.MTProto, model.AmneziaWG, model.TUIC, model.MASQUE,
 		model.AWG, model.Naive, model.Mieru, model.TrustTunnel, model.Anytls,
 		model.Olcrtc, model.Qwdtt, model.Csqtt, model.Mrtt, model.Masterdns,
-		model.Openflux, model.Tproxy, model.Cover, model.Gateway, model.Wgosocks,
+		model.Openflux, model.Tproxy, model.Wgosocks,
 		model.Telemt, model.Aivpn:
 		return true
 	default:
@@ -154,13 +154,13 @@ func inboundSummaryTracksClients(protocol model.Protocol) bool {
 	}
 }
 
-func inboundSummaryMemberships(settings string) []inboundsummary.Membership {
+func inboundSummaryMemberships(settings string, defaultEnabled ...bool) []inboundsummary.Membership {
 	rawSettings := []byte(settings)
 	var typed struct {
 		Clients []inboundsummary.Membership `json:"clients"`
 	}
 	// A zero entry can be null or a real object that still contributes to the total.
-	if err := json.Unmarshal(rawSettings, &typed); err == nil && !slices.Contains(typed.Clients, inboundsummary.Membership{}) {
+	if err := json.Unmarshal(rawSettings, &typed); err == nil && !(len(defaultEnabled) > 0 && defaultEnabled[0]) && !slices.Contains(typed.Clients, inboundsummary.Membership{}) {
 		return typed.Clients
 	}
 	// Decode ambiguous entries individually and preserve legacy enable values.
@@ -172,14 +172,14 @@ func inboundSummaryMemberships(settings string) []inboundsummary.Membership {
 	}
 	members := make([]inboundsummary.Membership, 0, len(projection.Clients))
 	for _, raw := range projection.Clients {
-		if member, ok := decodeSummaryMembership(raw); ok {
+		if member, ok := decodeSummaryMembership(raw, defaultEnabled...); ok {
 			members = append(members, member)
 		}
 	}
 	return members
 }
 
-func decodeSummaryMembership(raw json.RawMessage) (inboundsummary.Membership, bool) {
+func decodeSummaryMembership(raw json.RawMessage, defaultEnabled ...bool) (inboundsummary.Membership, bool) {
 	// Slim settings discard non-object members; a malformed email still counts in the total.
 	if len(raw) == 0 || raw[0] != '{' {
 		return inboundsummary.Membership{}, false
@@ -192,7 +192,7 @@ func decodeSummaryMembership(raw json.RawMessage) (inboundsummary.Membership, bo
 	enabled := true
 	switch value := fields.Enabled.(type) {
 	case nil:
-		enabled = false
+		enabled = len(defaultEnabled) > 0 && defaultEnabled[0]
 	case bool:
 		enabled = value
 	case float64:
@@ -227,7 +227,8 @@ func inboundSummaryMetadata(ib *model.Inbound) inboundsummary.Row {
 		ID: ib.Id, Remark: ib.Remark, Enable: ib.Enable, Port: ib.Port, Protocol: string(ib.Protocol),
 		Tag: ib.Tag, Listen: ib.Listen, SubSortIndex: ib.SubSortIndex,
 		TrafficReset: ib.TrafficReset, TrafficResetDay: ib.TrafficResetDay, LastResetTime: ib.LastTrafficResetTime,
-		ExcludeFromSub: ib.ExcludeFromSub, ShareAddrStrategy: ib.ShareAddrStrategy, ShareAddr: ib.ShareAddr,
+		ExcludeFromSub: ib.ExcludeFromSub, BalancerOnly: ib.BalancerOnly, // LUCX-HOOK
+		ShareAddrStrategy: ib.ShareAddrStrategy, ShareAddr: ib.ShareAddr,
 		NodeID: ib.NodeID, OriginNodeGUID: ib.OriginNodeGuid, Up: ib.Up, Down: ib.Down, Total: ib.Total,
 		ExpiryTime: ib.ExpiryTime, OnlineAttribution: "unsupported",
 	}

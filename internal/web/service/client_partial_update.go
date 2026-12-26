@@ -115,6 +115,11 @@ func fillAbsentClientFields(rec *model.ClientRecord, updated *model.Client, limi
 	if !keys.has("reverse") {
 		updated.Reverse = stored.Reverse
 	}
+	// LUCX-HOOK: partial updates preserve the client privacy policy.
+	if !keys.has("neverLogIps") {
+		updated.NeverLogIPs = stored.NeverLogIPs
+	}
+	// END LUCX-HOOK
 	if !keys.has("limitHwid") {
 		*limitHwid = rec.LimitHwid
 	}

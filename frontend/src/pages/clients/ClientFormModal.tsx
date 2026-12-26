@@ -281,6 +281,7 @@ function clientPolicySeed(source: ClientRecord, attachedIds: number[]) {
     trafficResetDay: Number(source.trafficResetDay) || 1,
     limitIp: source.limitIp || 0,
     limitHwid: source.limitHwid || 0,
+    neverLogIps: !!source.neverLogIps, // LUCX-HOOK
     wgDeviceLimit: source.wgDeviceLimit || 5,
     group: source.group || '',
     comment: source.comment || '',
@@ -320,8 +321,14 @@ export default function ClientFormModal({
 
   const methods = useForm<Values>({ defaultValues: EMPTY });
   const inboundIds = useWatch({ control: methods.control, name: 'inboundIds' });
-  const delayedStart = useWatch({ control: methods.control, name: 'delayedStart' });
-  const delayedDays = useWatch({ control: methods.control, name: 'delayedDays' });
+  const delayedStart = useWatch({
+    control: methods.control,
+    name: 'delayedStart',
+  });
+  const delayedDays = useWatch({
+    control: methods.control,
+    name: 'delayedDays',
+  });
   const expiryDate = useWatch({ control: methods.control, name: 'expiryDate' });
   const enable = useWatch({ control: methods.control, name: 'enable' });
   const flow = useWatch({ control: methods.control, name: 'flow' });
@@ -329,15 +336,24 @@ export default function ClientFormModal({
   const secret = useWatch({ control: methods.control, name: 'secret' });
   const email = useWatch({ control: methods.control, name: 'email' });
   const uuid = useWatch({ control: methods.control, name: 'uuid' });
-  const trafficReset = useWatch({ control: methods.control, name: 'trafficReset' });
+  const trafficReset = useWatch({
+    control: methods.control,
+    name: 'trafficReset',
+  });
   const password = useWatch({ control: methods.control, name: 'password' });
   const subId = useWatch({ control: methods.control, name: 'subId' });
   const limitHwid = useWatch({ control: methods.control, name: 'limitHwid' });
   const auth = useWatch({ control: methods.control, name: 'auth' });
-  const wgPrivateKey = useWatch({ control: methods.control, name: 'wgPrivateKey' });
+  const wgPrivateKey = useWatch({
+    control: methods.control,
+    name: 'wgPrivateKey',
+  });
   const limitIp = useWatch({ control: methods.control, name: 'limitIp' });
   // LUCX-HOOK: "Never log IPs" warning visibility (lucx.342)
-  const neverLogIps = useWatch({ control: methods.control, name: 'neverLogIps' });
+  const neverLogIps = useWatch({
+    control: methods.control,
+    name: 'neverLogIps',
+  });
   // END LUCX-HOOK
 
   const [submitting, setSubmitting] = useState(false);
@@ -662,7 +678,10 @@ export default function ClientFormModal({
   // Host options cover selected inbounds only; bound disabled hosts stay
   // visible with a suffix so open+save never silently drops them.
   const { hosts: rawHostRules } = useRawHostsQuery();
-  const clientHostRuleIds = useWatch({ control: methods.control, name: 'clientHostRuleIds' });
+  const clientHostRuleIds = useWatch({
+    control: methods.control,
+    name: 'clientHostRuleIds',
+  });
   const hostRuleOptions = useMemo(() => {
     const selected = new Set(inboundIds || []);
     const bound = new Set(clientHostRuleIds || []);
@@ -680,7 +699,10 @@ export default function ClientFormModal({
         options.push({ value: id, label: base });
         seen.add(id);
       } else if (bound.has(id)) {
-        options.push({ value: id, label: t('pages.clients.hostRuleDisabled', { label: base }) });
+        options.push({
+          value: id,
+          label: t('pages.clients.hostRuleDisabled', { label: base }),
+        });
         seen.add(id);
       }
     }
@@ -1010,7 +1032,11 @@ export default function ClientFormModal({
       } else {
         msg = await save(
           { client: clientPayload, inboundIds: values.inboundIds },
-          { isEdit: false, email: clientPayload.email as string, externalLinks },
+          {
+            isEdit: false,
+            email: clientPayload.email as string,
+            externalLinks,
+          },
         );
       }
       if (msg?.success) close();
@@ -1552,7 +1578,10 @@ export default function ClientFormModal({
                           value={flow || ''}
                           options={[
                             { value: '', label: t('none') },
-                            ...FLOW_OPTIONS.map((k) => ({ value: k, label: k })),
+                            ...FLOW_OPTIONS.map((k) => ({
+                              value: k,
+                              label: k,
+                            })),
                           ]}
                           onChange={(v) => methods.setValue('flow', v)}
                         />
@@ -1560,7 +1589,10 @@ export default function ClientFormModal({
                       {showSecurity && (
                         <FormField name="security" label={t('pages.clients.vmessSecurity')}>
                           <Select
-                            options={VMESS_SECURITY_OPTIONS.map((k) => ({ value: k, label: k }))}
+                            options={VMESS_SECURITY_OPTIONS.map((k) => ({
+                              value: k,
+                              label: k,
+                            }))}
                           />
                         </FormField>
                       )}
@@ -1812,7 +1844,13 @@ export default function ClientFormModal({
                 {entry.ip}
                 {entry.time ? ` (${entry.time})` : ''}
                 {entry.node ? (
-                  <span style={{ marginInlineStart: 6, opacity: 0.85, fontWeight: 600 }}>
+                  <span
+                    style={{
+                      marginInlineStart: 6,
+                      opacity: 0.85,
+                      fontWeight: 600,
+                    }}
+                  >
                     @ {entry.node}
                   </span>
                 ) : null}

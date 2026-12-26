@@ -1298,6 +1298,7 @@ export const InboundSummaryFallbackSchema = z.object({
 export type InboundSummaryFallback = z.infer<typeof InboundSummaryFallbackSchema>;
 
 export const InboundSummaryRowSchema = z.object({
+  balancerOnly: z.boolean(),
   counts: z.lazy(() => InboundSummaryCountsSchema),
   down: z.number().int(),
   enable: z.boolean(),

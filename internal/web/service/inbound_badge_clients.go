@@ -104,7 +104,7 @@ func (s *InboundService) readInboundBadgePage(db *gorm.DB, ib *model.Inbound, q 
 	if err != nil {
 		return inboundBadgeRows{}, err
 	}
-	if bytes.Contains(onlineJSON, []byte(`\u0000`)) {
+	if bytes.Contains(onlineJSON, []byte(`\u0000`)) || ib.Protocol == model.Wgosocks { // LUCX-HOOK: nil enable is true
 		return s.legacyInboundBadgePage(db, ib, q, online, now, freshSince, expires, quota)
 	}
 	members, onlineSource := sqliteBadgeMembers, "SELECT value AS email FROM json_each(?)"
@@ -117,6 +117,14 @@ func (s *InboundService) readInboundBadgePage(db *gorm.DB, ib *model.Inbound, q 
 		collation = ` COLLATE "C"`
 		digest = "ENCODE(SHA256(CONVERT_TO(COALESCE(STRING_AGG(OCTET_LENGTH(email)::text || ':' || email, '' ORDER BY pos), ''), 'UTF8')), 'hex')"
 	}
+	// LUCX-HOOK: share-only membership is relational, not in settings.clients.
+	if shareOnlySidecar(ib.Protocol) {
+		members = `SELECT clients.id AS pos, clients.email, clients.comment, clients.enable AS enabled
+			FROM client_inbounds JOIN clients ON clients.id = client_inbounds.client_id
+			JOIN inbounds ON inbounds.id = client_inbounds.inbound_id
+			WHERE inbounds.id = ? AND inbounds.user_id = ?`
+	}
+	// END LUCX-HOOK
 	var records []struct {
 		Email       *string
 		Comment     string
@@ -244,6 +252,15 @@ func (s *InboundService) legacyInboundBadgePage(db *gorm.DB, ib *model.Inbound, 
 	if err := db.Model(&model.Inbound{}).Select("settings").Where("id = ? AND user_id = ?", ib.Id, ib.UserId).Take(&projection).Error; err != nil {
 		return inboundBadgeRows{}, err
 	}
+	if shareOnlySidecar(ib.Protocol) { // LUCX-HOOK
+		var rows []shareOnlySlimClient
+		if err := db.Table("client_inbounds").Select("clients.email, clients.enable, clients.comment").
+			Joins("JOIN clients ON clients.id = client_inbounds.client_id").Where("client_inbounds.inbound_id = ?", ib.Id).
+			Order("clients.id").Scan(&rows).Error; err != nil {
+			return inboundBadgeRows{}, err
+		}
+		projection.Settings = mergeShareOnlySlimClients(projection.Settings, rows)
+	}
 	var settings struct {
 		Clients json.RawMessage `json:"clients"`
 	}
@@ -277,7 +294,7 @@ func (s *InboundService) legacyInboundBadgePage(db *gorm.DB, ib *model.Inbound, 
 		if err := dec.Decode(&raw); err != nil {
 			return inboundBadgeRows{}, err
 		}
-		member, valid := decodeSummaryMembership(raw)
+		member, valid := decodeSummaryMembership(raw, ib.Protocol == model.Wgosocks)
 		if !valid {
 			continue
 		}

@@ -5185,6 +5185,10 @@ export const SCHEMAS: Record<string, unknown> = {
   "InboundSummaryRow": {
     "description": "InboundSummaryRow is independent of the full inbound settings model.\nOnline is nil when an observation is not available or complete.",
     "properties": {
+      "balancerOnly": {
+        "description": "LUCX-HOOK",
+        "type": "boolean"
+      },
       "counts": {
         "$ref": "#/components/schemas/InboundSummaryCounts"
       },
@@ -5296,6 +5300,7 @@ export const SCHEMAS: Record<string, unknown> = {
       }
     },
     "required": [
+      "balancerOnly",
       "counts",
       "down",
       "enable",

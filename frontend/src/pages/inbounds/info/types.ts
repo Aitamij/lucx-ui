@@ -53,6 +53,7 @@ export interface InboundInfo {
 
 export interface DBInboundLike {
   id: number;
+  nodeId?: number | null;
   address: string;
   port: number;
   listen: string;
@@ -90,5 +91,6 @@ export interface InboundInfoModalProps {
   nodeAddress?: string;
   subSettings?: SubSettings;
   hosts?: HostRecord[];
+  hostAwgSupport?: { moduleAwg3: boolean; moduleAwg31: boolean };
   lastOnlineMap?: Record<string, number>;
 }

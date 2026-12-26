@@ -47,6 +47,7 @@ export default function InboundInfoModal({
   nodeAddress = '',
   subSettings,
   hosts = EMPTY_HOSTS,
+  hostAwgSupport,
   lastOnlineMap = {},
 }: InboundInfoModalProps) {
   const { t } = useTranslation();
@@ -130,6 +131,7 @@ export default function InboundInfoModal({
     nodeAddress: typeof nodeAddress;
     subSettings: typeof subSettings;
     hosts: typeof hosts;
+    hostAwgSupport: typeof hostAwgSupport;
     ipLimitEnable: typeof ipLimitEnable;
   } | null>(null);
   if (
@@ -142,6 +144,7 @@ export default function InboundInfoModal({
       syncedProps.nodeAddress !== nodeAddress ||
       syncedProps.subSettings !== subSettings ||
       syncedProps.hosts !== hosts ||
+      syncedProps.hostAwgSupport !== hostAwgSupport ||
       syncedProps.ipLimitEnable !== ipLimitEnable)
   ) {
     setSyncedProps({
@@ -151,6 +154,7 @@ export default function InboundInfoModal({
       nodeAddress,
       subSettings,
       hosts,
+      hostAwgSupport,
       ipLimitEnable,
     });
     const info = buildInboundInfo(dbInbound);
@@ -169,7 +173,14 @@ export default function InboundInfoModal({
       : null;
     setClientStats(stats);
 
-    const input = infoLinkInput(dbInbound, hosts, nodeAddress, subSettings?.publicHost, peerOffset);
+    const input = infoLinkInput(
+      dbInbound,
+      hosts,
+      nodeAddress,
+      subSettings?.publicHost,
+      peerOffset,
+      hostAwgSupport,
+    );
     const outputs = tunnelInfoOutputs(input);
     setPeerConfigs(outputs.configs);
     setPeerLinks(outputs.links);
@@ -1092,7 +1103,9 @@ export default function InboundInfoModal({
             ) => (
               <Fragment key={`${peer.publicKey || peer.email || 'peer'}-${peerOffset + idx}`}>
                 <Divider>
-                  {t('pages.inbounds.info.peerNumber', { n: peerOffset + idx + 1 })}
+                  {t('pages.inbounds.info.peerNumber', {
+                    n: peerOffset + idx + 1,
+                  })}
                 </Divider>
                 <dl className="info-list info-list-block">
                   <div className="info-row">
@@ -1136,7 +1149,9 @@ export default function InboundInfoModal({
                       <div key={`wg-cfg-${j}`} className="link-panel">
                         <div className="link-panel-header">
                           <Tag>
-                            {t('pages.inbounds.info.peerNumberConfig', { n: peerOffset + idx + 1 })}
+                            {t('pages.inbounds.info.peerNumberConfig', {
+                              n: peerOffset + idx + 1,
+                            })}
                           </Tag>
                           <Tooltip title={t('copy')}>
                             <Button
@@ -1198,7 +1213,9 @@ export default function InboundInfoModal({
                       <div key={`awg-cfg-${j}`} className="link-panel">
                         <div className="link-panel-header">
                           <Tag>
-                            {t('pages.inbounds.info.peerNumberConfig', { n: peerOffset + idx + 1 })}
+                            {t('pages.inbounds.info.peerNumberConfig', {
+                              n: peerOffset + idx + 1,
+                            })}
                           </Tag>
                           <Tooltip title={t('copy')}>
                             <Button
@@ -1276,9 +1293,17 @@ export default function InboundInfoModal({
 
   const tabItems = [];
   if (showClientTab) {
-    tabItems.push({ key: 'client', label: t('pages.inbounds.client'), children: clientTab });
+    tabItems.push({
+      key: 'client',
+      label: t('pages.inbounds.client'),
+      children: clientTab,
+    });
   }
-  tabItems.push({ key: 'inbound', label: t('pages.xray.rules.inbound'), children: inboundTab });
+  tabItems.push({
+    key: 'inbound',
+    label: t('pages.xray.rules.inbound'),
+    children: inboundTab,
+  });
 
   return (
     <Modal

@@ -1935,6 +1935,7 @@ type InboundConfigPushRequest struct {
 	TrafficReset          *string `protobuf:"bytes,17,opt,name=traffic_reset,json=trafficReset,proto3,oneof" json:"traffic_reset,omitempty"`
 	TrafficResetDay       *int32  `protobuf:"varint,18,opt,name=traffic_reset_day,json=trafficResetDay,proto3,oneof" json:"traffic_reset_day,omitempty"`
 	PreserveClientTraffic *bool   `protobuf:"varint,19,opt,name=preserve_client_traffic,json=preserveClientTraffic,proto3,oneof" json:"preserve_client_traffic,omitempty"`
+	BalancerOnly          *bool   `protobuf:"varint,20,opt,name=balancer_only,json=balancerOnly,proto3,oneof" json:"balancer_only,omitempty"` // LUCX-HOOK
 	unknownFields         protoimpl.UnknownFields
 	sizeCache             protoimpl.SizeCache
 }
@@ -2098,6 +2099,13 @@ func (x *InboundConfigPushRequest) GetTrafficResetDay() int32 {
 func (x *InboundConfigPushRequest) GetPreserveClientTraffic() bool {
 	if x != nil && x.PreserveClientTraffic != nil {
 		return *x.PreserveClientTraffic
+	}
+	return false
+}
+
+func (x *InboundConfigPushRequest) GetBalancerOnly() bool {
+	if x != nil && x.BalancerOnly != nil {
+		return *x.BalancerOnly
 	}
 	return false
 }
@@ -6533,7 +6541,7 @@ const file_node_wire_proto_rawDesc = "" +
 	"\x0e_online_emailsB\x0e\n" +
 	"\f_online_treeB\x16\n" +
 	"\x14_active_inbound_treeB\x12\n" +
-	"\x10_last_online_map\"\xda\x05\n" +
+	"\x10_last_online_map\"\x96\x06\n" +
 	"\x18InboundConfigPushRequest\x12\x14\n" +
 	"\x05total\x18\x01 \x01(\x03R\x05total\x12\x16\n" +
 	"\x06remark\x18\x02 \x01(\tR\x06remark\x12$\n" +
@@ -6556,10 +6564,12 @@ const file_node_wire_proto_rawDesc = "" +
 	"\fdisable_flow\x18\x10 \x01(\bR\vdisableFlow\x12(\n" +
 	"\rtraffic_reset\x18\x11 \x01(\tH\x00R\ftrafficReset\x88\x01\x01\x12/\n" +
 	"\x11traffic_reset_day\x18\x12 \x01(\x05H\x01R\x0ftrafficResetDay\x88\x01\x01\x12;\n" +
-	"\x17preserve_client_traffic\x18\x13 \x01(\bH\x02R\x15preserveClientTraffic\x88\x01\x01B\x10\n" +
+	"\x17preserve_client_traffic\x18\x13 \x01(\bH\x02R\x15preserveClientTraffic\x88\x01\x01\x12(\n" +
+	"\rbalancer_only\x18\x14 \x01(\bH\x03R\fbalancerOnly\x88\x01\x01B\x10\n" +
 	"\x0e_traffic_resetB\x14\n" +
 	"\x12_traffic_reset_dayB\x1a\n" +
-	"\x18_preserve_client_traffic\";\n" +
+	"\x18_preserve_client_trafficB\x10\n" +
+	"\x0e_balancer_only\";\n" +
 	"\x13SubSortIndexRequest\x12$\n" +
 	"\x0esub_sort_index\x18\x01 \x01(\x03R\fsubSortIndex\"p\n" +
 	"\x14GuardedRemarkRequest\x12\x10\n" +

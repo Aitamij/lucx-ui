@@ -814,7 +814,7 @@ before_show_menu() {
     show_menu
 }
 
-install() {
+install_panel() {
     if [[ "$(lucx_install_source)" == "yandex" ]]; then
         lucx_run_from_dist install.sh
     else
@@ -2670,9 +2670,6 @@ ssl_cert_issue_for_ip() {
             ;;
     esac
 
-    # LUCX-HOOK: keep the caller destination; acme.sh --installcert needs the directory.
-    mkdir -p "$certPath"
-    # END LUCX-HOOK
 
     # Build domain arguments
     local domain_args="-d ${server_ip}"
@@ -2683,7 +2680,9 @@ ssl_cert_issue_for_ip() {
 
     # LUCX-HOOK: ACME port prompt: 80 is forwarded by LucX, acme.sh gets a loopback port
     local WebPort=""
+    local use_lucx_acme=0
     if lucx_acme_available; then
+        use_lucx_acme=1
         lucx_acme_prompt_port WebPort || return 1
     else
         # Choose port for HTTP-01 listener (default 80, allow override)
@@ -2728,7 +2727,8 @@ ssl_cert_issue_for_ip() {
     # Reload command - restarts panel after renewal
     local reloadCmd="systemctl restart x-ui 2>/dev/null || rc-service x-ui restart 2>/dev/null"
 
-    if lucx_acme_available; then
+    if (( use_lucx_acme )); then
+        mkdir -p "$certPath" || return 1
         # issue the certificate for IP with shortlived profile
         ~/.acme.sh/acme.sh --set-default-ca --server letsencrypt --force
         # LUCX-HOOK: loopback listener + :80 forward hooks from lucx_acme_prompt_port
@@ -2771,6 +2771,7 @@ ssl_cert_issue_for_ip() {
             return 1
         fi
     fi
+    chmod 600 "${certPath}/privkey.pem" && chmod 644 "${certPath}/fullchain.pem" || return 1
     LOGI "Certificate files installed and verified successfully"
     ~/.acme.sh/acme.sh --upgrade --auto-upgrade > /dev/null 2>&1
 
@@ -2785,7 +2786,11 @@ ssl_cert_issue_for_ip() {
             LOGI "Panel paths set for IP: $server_ip"
             LOGI "  - Certificate File: $webCertFile"
             LOGI "  - Private Key File: $webKeyFile"
-            LOGI "  - Validity: ~6 days (auto-renews via the x-ui IP certificate job)"
+            if (( use_lucx_acme )); then
+                LOGI "  - Validity: ~6 days (auto-renews via acme.sh)"
+            else
+                LOGI "  - Validity: ~6 days (auto-renews via the x-ui IP certificate job)"
+            fi
             echo -e "${green}Access URL: https://${server_ip}:${existing_port}${existing_webBasePath}${plain}"
             if [[ -n "$ipv6_addr" ]]; then
                 echo -e "${green}IPv6 access URL: https://[${ipv6_addr}]:${existing_port}${existing_webBasePath}${plain}"

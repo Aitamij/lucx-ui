@@ -1198,6 +1198,7 @@ export interface InboundSummaryFallback {
 }
 
 export interface InboundSummaryRow {
+  balancerOnly: boolean;
   counts: InboundSummaryCounts;
   down: number;
   enable: boolean;

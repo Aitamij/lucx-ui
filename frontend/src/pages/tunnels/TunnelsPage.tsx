@@ -79,14 +79,20 @@ const PROBE_BADGE: Record<
   { status: 'success' | 'warning' | 'processing' | 'default'; key: string }
 > = {
   running: { status: 'success', key: 'pages.tunnels.naive.status.running' },
-  unresponsive: { status: 'warning', key: 'pages.tunnels.naive.status.unresponsive' },
-  starting: { status: 'processing', key: 'pages.tunnels.naive.status.starting' },
+  unresponsive: {
+    status: 'warning',
+    key: 'pages.tunnels.naive.status.unresponsive',
+  },
+  starting: {
+    status: 'processing',
+    key: 'pages.tunnels.naive.status.starting',
+  },
   stopped: { status: 'default', key: 'pages.tunnels.naive.status.stopped' },
 };
 
 export default function TunnelsPage() {
   const { t } = useTranslation();
-  const { antdThemeConfig } = useTheme();
+  const { isDark, isUltra, antdThemeConfig } = useTheme();
   const queryClient = useQueryClient();
   const [messageApi, messageContextHolder] = message.useMessage();
 
@@ -111,7 +117,10 @@ export default function TunnelsPage() {
 
   const useRaw = useWatch({ control: form.control, name: 'useRawConfig' });
   const useAcme = useWatch({ control: form.control, name: 'useAcme' });
-  const routeThroughXray = useWatch({ control: form.control, name: 'routeThroughXray' });
+  const routeThroughXray = useWatch({
+    control: form.control,
+    name: 'routeThroughXray',
+  });
   const { data: outboundTags } = useOutboundTags();
 
   const [logsOpen, setLogsOpen] = useState(false);
@@ -199,7 +208,7 @@ export default function TunnelsPage() {
 
   return (
     <ConfigProvider theme={antdThemeConfig}>
-      <Layout className="page-shell">
+      <Layout className={`tunnels-page${isDark ? ' is-dark' : ''}${isUltra ? ' is-ultra' : ''}`}>
         <AppSidebar />
         <Layout className="content-shell">
           <Layout.Content id="content-layout" className="content-area">

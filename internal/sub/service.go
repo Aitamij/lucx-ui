@@ -510,7 +510,7 @@ func handImportLinkFilter() *subLinkFilter {
 // Telegram takes the MTProto link, WireGuard apps and routers take the .conf.
 func importedByHand(protocol model.Protocol) bool {
 	return protocol == model.MTProto || protocol == model.WireGuard || protocol == model.AmneziaWG ||
-		protocol == model.AWG || protocol == model.Telemt || protocol == model.Tproxy
+		protocol == model.AWG || protocol == model.Telemt || protocol == model.Tproxy || protocol == model.Wgosocks
 }
 
 // omitOwner records, once, the owner of a config the page leaves out.

@@ -16,8 +16,9 @@ import (
 // outbound importer cannot turn an opaque sidecar URI into a fake template row.
 func ParseExternalLink(raw string) (*ParseResult, error) {
 	trimmed := strings.TrimSpace(raw)
-	if res, err := ParseLink(trimmed); err == nil {
-		return res, nil
+	res, err := ParseLink(trimmed)
+	if err == nil || err.Error() != "unsupported link scheme" {
+		return res, err
 	}
 	return parseLucxOpaqueShareLink(trimmed)
 }

@@ -14,7 +14,6 @@ import {
   rawOutboundToFormValues,
 } from '@/lib/xray/outbound-form-adapter';
 import { parseJsonObject } from '@/lib/xray/json-error';
-import { parseXrayOutboundLink } from '@/lib/xray/outbound-link-parser';
 import XDriveForm from '@/lib/xray/forms/transport/XDriveForm';
 import { XHttpChunkSizeSchema, XMUX_FRESH_DEFAULTS } from '@/schemas/protocols/stream/xhttp';
 import { OutboundFormBaseSchema, type OutboundFormValues } from '@/schemas/forms/outbound-form';
@@ -114,7 +113,9 @@ export default function OutboundFormModal({
     linkImport.current = null;
     setImporting(false);
   }, []);
-  const methods = useForm<OutboundFormValues>({ defaultValues: buildAddModeValues() });
+  const methods = useForm<OutboundFormValues>({
+    defaultValues: buildAddModeValues(),
+  });
   const [activeKey, setActiveKey] = useState('1');
   const [formSession, setFormSession] = useState(0);
   const [jsonText, setJsonText] = useState('');
@@ -130,23 +131,40 @@ export default function OutboundFormModal({
 
   const tag = (useWatch({ control: methods.control, name: 'tag' }) ?? '') as string;
   const protocol = (useWatch({ control: methods.control, name: 'protocol' }) ?? 'vless') as string;
-  const network = (useWatch({ control: methods.control, name: 'streamSettings.network' }) ??
-    '') as string;
-  const security = (useWatch({ control: methods.control, name: 'streamSettings.security' }) ??
-    'none') as string;
-  const storedFlow = (useWatch({ control: methods.control, name: 'settings.flow' }) ??
-    '') as string;
-  const encryption = useWatch({ control: methods.control, name: 'settings.encryption' }) as
-    | string
-    | undefined;
-  const reverseTag = useWatch({ control: methods.control, name: 'settings.reverseTag' });
-  const wgSecretKey = useWatch({ control: methods.control, name: 'settings.secretKey' }) as
-    | string
-    | undefined;
+  const network = (useWatch({
+    control: methods.control,
+    name: 'streamSettings.network',
+  }) ?? '') as string;
+  const security = (useWatch({
+    control: methods.control,
+    name: 'streamSettings.security',
+  }) ?? 'none') as string;
+  const storedFlow = (useWatch({
+    control: methods.control,
+    name: 'settings.flow',
+  }) ?? '') as string;
+  const encryption = useWatch({
+    control: methods.control,
+    name: 'settings.encryption',
+  }) as string | undefined;
+  const reverseTag = useWatch({
+    control: methods.control,
+    name: 'settings.reverseTag',
+  });
+  const wgSecretKey = useWatch({
+    control: methods.control,
+    name: 'settings.secretKey',
+  }) as string | undefined;
 
   const streamAllowed = protocol !== 'openvpn' && canEnableStream({ protocol });
-  const tlsAllowed = canEnableOutboundTls({ protocol, streamSettings: { network, security } });
-  const realityAllowed = canEnableReality({ protocol, streamSettings: { network, security } });
+  const tlsAllowed = canEnableOutboundTls({
+    protocol,
+    streamSettings: { network, security },
+  });
+  const realityAllowed = canEnableReality({
+    protocol,
+    streamSettings: { network, security },
+  });
   const tlsFlowAllowed = canEnableTlsFlow({
     protocol,
     settings: { encryption },
@@ -163,18 +181,15 @@ export default function OutboundFormModal({
     const request = new AbortController();
     linkImport.current = request;
     setImporting(true);
-    const result = await parseOutboundLink(link, { signal: request.signal, includeProxy: true });
+    const result = await parseOutboundLink(link, {
+      signal: request.signal,
+      includeProxy: true,
+    });
     if (request.signal.aborted) return;
     linkImport.current = null;
     setImporting(false);
     if (result.ok) {
       applyImportedOutbound(result.outbound);
-      return;
-    }
-    // LUCX-HOOK: opaque sidecar schemes the server parser may not yet dispatch.
-    const lucxParsed = await parseXrayOutboundLink(link);
-    if (lucxParsed && isSupportedOutboundProtocol(lucxParsed.protocol)) {
-      applyImportedOutbound(lucxParsed);
       return;
     }
     messageApi.error(result.error);
@@ -327,7 +342,9 @@ export default function OutboundFormModal({
     const existing = methods.getValues('streamSettings.xhttpSettings.xmux');
     const hasValues = existing && typeof existing === 'object' && Object.keys(existing).length > 0;
     if (hasValues) return;
-    methods.setValue('streamSettings.xhttpSettings.xmux', { ...XMUX_FRESH_DEFAULTS });
+    methods.setValue('streamSettings.xhttpSettings.xmux', {
+      ...XMUX_FRESH_DEFAULTS,
+    });
   }
 
   const duplicateTag = useMemo(() => {
@@ -551,7 +568,9 @@ export default function OutboundFormModal({
                       <FormField
                         label={t('protocol')}
                         name="protocol"
-                        rules={{ validate: rhfZodValidate(OutboundFormBaseSchema.shape.tag) }}
+                        rules={{
+                          validate: rhfZodValidate(OutboundFormBaseSchema.shape.tag),
+                        }}
                       >
                         <Select
                           id="protocol"
@@ -565,7 +584,9 @@ export default function OutboundFormModal({
                       <Controller
                         control={methods.control}
                         name="tag"
-                        rules={{ required: 'pages.xray.outboundForm.tagRequired' }}
+                        rules={{
+                          required: 'pages.xray.outboundForm.tagRequired',
+                        }}
                         render={({ field, fieldState }) => {
                           const errorMessage = fieldState.error?.message
                             ? t(fieldState.error.message, {

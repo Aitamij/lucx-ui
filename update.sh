@@ -329,26 +329,6 @@ setup_fail2ban() {
 # script as a plain child instead, and that child inherits the sandbox and then
 # cannot write anything this update needs. Say so once, up front, instead of
 # dying partway through with "Failed to download x-ui".
-normalize_xui_folder() {
-    local folder="$1" parent name resolved
-    while [[ "$folder" == */ && "$folder" != "/" ]]; do folder="${folder%/}"; done
-    [[ "$folder" == /* && "$folder" != "/" ]] || return 1
-    name="${folder##*/}"
-    [[ "$name" != "." && "$name" != ".." ]] || return 1
-    parent="${folder%/*}"
-    parent="$(cd -- "${parent:-/}" && pwd -P)" || return 1
-    folder="${parent%/}/${name}"
-    if [[ -d "$folder" ]]; then
-        resolved="$(cd -- "$folder" && pwd -P)" || return 1
-        [[ "$resolved" != "/" ]] || return 1
-    fi
-    printf '%s\n' "$folder"
-}
-
-is_nonempty_regular_file() {
-    [[ ! -L "$1" && -f "$1" && -s "$1" ]]
-}
-
 is_legacy_checksum_tag() {
     [[ "$1" =~ ^v?([0-9]{1,6})\.([0-9]{1,6})(\.[0-9]{1,6})?([.-][0-9A-Za-z.-]+)?$ ]] &&
         (( 10#${BASH_REMATCH[1]} < 3 || (10#${BASH_REMATCH[1]} == 3 && 10#${BASH_REMATCH[2]} < 8) ))

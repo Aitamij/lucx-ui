@@ -18,6 +18,9 @@ function exportPage(peerOffset: number, totalPeers = 2, protocol = 'wireguard') 
       remark: 'edge',
       settings: {
         secretKey: serverKey,
+        privateKey: serverKey,
+        awgVersion: '3',
+        headerProtectionKey: 'example-key',
         server: { publicKey: serverKey, h1: '10-20' },
         clients: [
           {
@@ -61,7 +64,7 @@ function mockExport(pages: unknown[]) {
 
 afterEach(() => vi.unstubAllGlobals());
 
-it.each(['wireguard', 'amneziawg'])(
+it.each(['wireguard', 'amneziawg', 'awg'])(
   'archives ordered %s peer configurations and links for every host',
   async (protocol) => {
     const fetch = mockExport([exportPage(0, 2, protocol), exportPage(1, 2, protocol)]);
@@ -93,6 +96,13 @@ it.each(['wireguard', 'amneziawg'])(
       expect(links).toHaveLength(4);
       if (protocol === 'wireguard') {
         expect(new URL(links[3]!).hash).toBe('#edge-B-2');
+      } else if (protocol === 'awg') {
+        const link = new URL(links[3]!);
+        expect(link.protocol).toBe('amneziawg:');
+        expect(link.hostname).toBe('edge-b.example.test');
+        expect(link.port).toBe('5443');
+        expect(link.searchParams.get('address')).toBe('10.8.0.3/32');
+        expect(link.hash).toBe('#edge-B-2');
       } else {
         expect(await vpnConfFromLink(links[3]!)).toBe(result[3]);
       }

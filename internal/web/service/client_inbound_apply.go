@@ -28,8 +28,8 @@ func endDroppedClientSessions(inbound *model.Inbound) bool {
 	if inbound != nil && inbound.NodeID == nil && (inbound.Protocol != model.MTProto || mtprotoRoutesThroughXray(inbound)) {
 		xrayState.noteConfigChange()
 	}
-	on := restartAfterClientRemoval()
-	if on && removalLeavesXraySessions(inbound) {
+	on := removalLeavesXraySessions(inbound) && restartAfterClientRemoval()
+	if on {
 		markSessionDropPending()
 	}
 	return on

@@ -1086,20 +1086,21 @@ func (a *SUBController) serveClashBody(c *gin.Context, rawDownload bool, legacy 
 func (a *SUBController) subAwgs(c *gin.Context) {
 	rawDownload := strings.EqualFold(c.Query("view"), "raw") ||
 		strings.Contains(strings.ToLower(c.GetHeader("Accept")), "text/html")
-	if !a.serveAwgBody(c, rawDownload) {
+	observation := a.fetchCursors.observe(c.Param("subid"))
+	if !a.serveAwgBody(c, rawDownload, observation) {
 		writeSubError(c, nil)
 		return
 	}
-	a.recordSubscriptionFetch(c, a.fetchCursors.observe(c.Param("subid")))
+	a.recordSubscriptionFetch(c, observation)
 }
 
-func (a *SUBController) serveAwgBody(c *gin.Context, forceDownload bool) bool {
+func (a *SUBController) serveAwgBody(c *gin.Context, forceDownload bool, observation *subscriptionFetchObservation) bool {
 	subId := c.Param("subid")
 	scheme, _, hostWithPort, _ := a.subService.ResolveRequest(c)
 	host := a.subService.AwgEndpointHost(c)
 	format := c.Query("format") // "" | conf | vpn
 	inboundId, _ := strconv.Atoi(strings.TrimSpace(c.Query("inboundId")))
-	body, header, err := a.subAwgService.GetAwg(subId, host, format, inboundId)
+	body, header, err := a.subAwgService.GetAwg(subId, host, format, inboundId, observation)
 	if err != nil {
 		writeSubError(c, err)
 		return true

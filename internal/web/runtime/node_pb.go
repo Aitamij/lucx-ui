@@ -210,6 +210,7 @@ func InboundConfigPushToProto(ib *model.Inbound, remoteNodeID int) *nodepb.Inbou
 	}
 	preserve := ib.PreservesClientTraffic()
 	req := &nodepb.InboundConfigPushRequest{
+		BalancerOnly:          ptrBool(ib.BalancerOnly), // LUCX-HOOK
 		Total:                 ib.Total,
 		Remark:                ib.Remark,
 		SubSortIndex:          int64(ib.SubSortIndex),
@@ -259,6 +260,9 @@ func InboundConfigPushFromProto(pb *nodepb.InboundConfigPushRequest, dst *model.
 	dst.ShareAddrStrategy = pb.ShareAddrStrategy
 	dst.ShareAddr = pb.ShareAddr
 	dst.DisableFlow = pb.DisableFlow
+	if pb.BalancerOnly != nil { // LUCX-HOOK
+		dst.BalancerOnly = *pb.BalancerOnly
+	}
 	if pb.TrafficReset != nil {
 		dst.TrafficReset = *pb.TrafficReset
 	}

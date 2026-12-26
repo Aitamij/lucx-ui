@@ -11,6 +11,8 @@ import {
   genWireguardPeerLinks,
   preferPublicHost,
   resolveAddr,
+  tunnelEndpoints,
+  tunnelPeerRemark,
 } from '@/lib/xray/inbound-link';
 import type { AwgInboundSettings } from '@/schemas/protocols/inbound/awg';
 
@@ -22,6 +24,7 @@ export function infoLinkInput(
   nodeAddress = '',
   publicHost = '',
   peerOffset = 0,
+  hostAwgSupport?: GenWireguardFanoutInput['hostAwgSupport'],
 ): GenWireguardFanoutInput | undefined {
   const baseInbound = inboundFromDb(dbInbound);
   if (hostLinksClosed(baseInbound, dbInbound.id, hosts)) return undefined;
@@ -32,46 +35,48 @@ export function infoLinkInput(
     hostOverride: nodeAddress,
     fallbackHostname,
     peerOffset,
+    nodeId: dbInbound.nodeId,
+    hostAwgSupport,
   };
 }
 
-function awgPeerOutputs(input: GenWireguardFanoutInput) {
+export function awgPeerOutputs(input: GenWireguardFanoutInput) {
   const settings = input.inbound.settings as AwgInboundSettings;
   const clients = settings.clients ?? [];
   const offset = input.peerOffset ?? 0;
-  const address = resolveAddr(input.inbound, input.hostOverride ?? '', input.fallbackHostname);
-  const configs: string[][] = [];
-  const links: string[][] = [];
-  for (let i = 0; i < clients.length; i++) {
-    const peerIndex = offset + i;
-    configs.push([
-      genAwgConfig({
-        settings,
-        address,
-        port: input.inbound.port,
-        remark: input.remark,
-        peerIndex,
-      }),
-    ]);
-    links.push([
-      genAwgLink({
-        settings,
-        address,
-        port: input.inbound.port,
-        remark: input.remark,
-        peerIndex,
-      }),
-    ]);
-  }
-  return { configs, links };
+  const endpoints = tunnelEndpoints(
+    input.inbound,
+    resolveAddr(input.inbound, input.hostOverride ?? '', input.fallbackHostname),
+  );
+  const render = (gen: typeof genAwgConfig) =>
+    clients.map((client, i) =>
+      endpoints.map((endpoint) =>
+        gen({
+          settings,
+          address: endpoint.address,
+          port: endpoint.port,
+          remark: tunnelPeerRemark(input.remark ?? '', endpoint.remark, offset + i, client),
+          peerIndex: i,
+          nodeId: input.nodeId,
+          hostAwgSupport: input.hostAwgSupport,
+        }),
+      ),
+    );
+  return { configs: render(genAwgConfig), links: render(genAwgLink) };
 }
 
 export function tunnelInfoOutputs(input?: GenWireguardFanoutInput) {
   switch (input?.inbound.protocol) {
     case 'wireguard':
-      return { configs: genWireguardPeerConfigs(input), links: genWireguardPeerLinks(input) };
+      return {
+        configs: genWireguardPeerConfigs(input),
+        links: genWireguardPeerLinks(input),
+      };
     case 'amneziawg':
-      return { configs: genAmneziaWGPeerConfigs(input), links: genAmneziaWGPeerLinks(input) };
+      return {
+        configs: genAmneziaWGPeerConfigs(input),
+        links: genAmneziaWGPeerLinks(input),
+      };
     case 'awg':
       return awgPeerOutputs(input);
     default:

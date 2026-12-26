@@ -363,7 +363,15 @@ export default function RuleFormModal({
       }
     }
     methods.setValue('user', users.join(','), { shouldDirty: true });
-    methods.setValue('sourceIP', sources.join(','), { shouldDirty: true });
+    const previousSources = clientPick.filter((v) => v.startsWith('src:')).map((v) => v.slice(4));
+    const currentSources = csv(methods.getValues('sourceIP'));
+    const keptSources = currentSources.filter(
+      (v) => !previousSources.includes(v) || sources.includes(v),
+    );
+    const addedSources = sources.filter((v) => !previousSources.includes(v));
+    methods.setValue('sourceIP', [...new Set([...keptSources, ...addedSources])].join(','), {
+      shouldDirty: true,
+    });
     if (!shared) {
       const existing = (methods.getValues('inboundTag') as string[] | undefined) || [];
       const merged = [...new Set([...existing, ...inboundFromPick.filter(Boolean)])];
@@ -653,6 +661,8 @@ export default function RuleFormModal({
 
             <Form.Item
               htmlFor="clientPick"
+              validateStatus={methods.formState.errors.user ? 'error' : undefined}
+              help={methods.formState.errors.user?.message}
               label={
                 <Tooltip title={t('pages.xray.ruleForm.clientPickHint')}>
                   {t('pages.xray.ruleForm.user')} <QuestionCircleOutlined aria-hidden="true" />
@@ -667,7 +677,6 @@ export default function RuleFormModal({
                 tagRender={selectTagRender}
                 showSearch
                 allowClear
-                virtual={false}
                 value={clientPick}
                 onChange={applyClientPick}
                 optionFilterProp="label"

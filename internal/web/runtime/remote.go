@@ -1536,10 +1536,19 @@ func (r *Remote) UpdateUser(ctx context.Context, ib *model.Inbound, oldEmail str
 	}
 	path := "panel/api/clients/update/" + url.PathEscape(oldEmail) +
 		"?inboundIds=" + strconv.Itoa(id)
-	var body any = payload
+	// LUCX-HOOK: UpdateUser is a full update, including explicit zero/false.
+	var body any = struct {
+		model.Client
+		LimitHwid   int  `json:"limitHwid"`
+		NeverLogIPs bool `json:"neverLogIps"`
+	}{payload, payload.LimitHwid, payload.NeverLogIPs}
 	if r.nodeSupportsProtobuf() {
-		body = &nodepb.ClientUpdateRequest{Client: ClientToProto(payload)}
+		client := ClientToProto(payload)
+		client.LimitHwid = ptrInt32(payload.LimitHwid)
+		client.NeverLogIps = ptrBool(payload.NeverLogIPs)
+		body = &nodepb.ClientUpdateRequest{Client: client}
 	}
+	// END LUCX-HOOK
 	env, err := r.do(ctx, http.MethodPost, path, body)
 	return remoteClientApplyResult(env, err)
 }
@@ -1925,6 +1934,7 @@ func wireInbound(ib *model.Inbound, remoteNodeID int) url.Values {
 	v.Set("remark", ib.Remark)
 	v.Set("subSortIndex", strconv.Itoa(ib.SubSortIndex))
 	v.Set("excludeFromSub", strconv.FormatBool(ib.ExcludeFromSub))
+	v.Set("balancerOnly", strconv.FormatBool(ib.BalancerOnly)) // LUCX-HOOK
 	v.Set("enable", strconv.FormatBool(ib.Enable))
 	v.Set("expiryTime", strconv.FormatInt(ib.ExpiryTime, 10))
 	v.Set("listen", ib.Listen)

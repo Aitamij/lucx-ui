@@ -1011,11 +1011,17 @@ func (s *XrayService) buildXrayConfig(db *gorm.DB, requireComplete, redactOpenVP
 	if awgOuts, err := (&AwgOutboundService{}).GetOutboundsDB(db); err == nil {
 		injectAwgOutbounds(xrayConfig, awgOuts)
 	} else {
+		if requireComplete {
+			return nil, fmt.Errorf("awg outbound: read enabled outbounds failed: %w", err)
+		}
 		logger.Warning("awg outbound: read enabled outbounds failed:", err)
 	}
 	if scOuts, err := (&SidecarOutboundService{}).GetOutboundsDB(db); err == nil {
 		injectSidecarOutbounds(xrayConfig, scOuts)
 	} else {
+		if requireComplete {
+			return nil, fmt.Errorf("sidecar outbound: read enabled outbounds failed: %w", err)
+		}
 		logger.Warning("sidecar outbound: read enabled outbounds failed:", err)
 	}
 	// END LUCX-HOOK
@@ -1152,6 +1158,9 @@ func (s *XrayService) buildXrayConfig(db *gorm.DB, requireComplete, redactOpenVP
 		if naiveCfg, err := (&TunnelService{}).loadNaiveConfig(db); err == nil {
 			injectTunnelEgress(xrayConfig, naiveCfg)
 		} else {
+			if requireComplete {
+				return nil, fmt.Errorf("tunnel egress: load naive config failed: %w", err)
+			}
 			logger.Warning("tunnel egress: load naive config failed:", err)
 		}
 	}

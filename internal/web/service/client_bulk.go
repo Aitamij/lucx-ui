@@ -2456,8 +2456,8 @@ func (s *ClientService) bulkCreate(inboundSvc *InboundService, payloads []Client
 			continue
 		}
 		tunnelN := countAwgOrWireguard(bulkTargets)
-		for i, ib := range bulkTargets {
-			ibId := prep[idx].inboundIds[i]
+		perInbound := make([]model.Client, 0, len(bulkTargets))
+		for _, ib := range bulkTargets {
 			c := prep[idx].client
 			if e := s.fillProtocolDefaults(&c, ib); e != nil {
 				failed[idx] = true
@@ -2469,14 +2469,18 @@ func (s *ClientService) bulkCreate(inboundSvc *InboundService, payloads []Client
 			c = clientWithInboundFlow(c, ib)
 			clearBroadcastTunnelIP(&c, ib.Protocol, tunnelN)
 			clearForeignTunnelFields(&c, ib.Protocol)
+			perInbound = append(perInbound, c)
+		}
+		if !ok {
+			continue
+		}
+		for i, c := range perInbound {
+			ibId := prep[idx].inboundIds[i]
 			if _, seen := byInbound[ibId]; !seen {
 				inboundOrder = append(inboundOrder, ibId)
 			}
 			byInbound[ibId] = append(byInbound[ibId], c)
 			idxByInbound[ibId] = append(idxByInbound[ibId], idx)
-		}
-		if !ok {
-			continue
 		}
 	}
 
@@ -2582,6 +2586,8 @@ func (s *ClientService) BulkSetEnable(inboundSvc *InboundService, emails []strin
 }
 
 func (s *ClientService) bulkSetEnable(inboundSvc *InboundService, emails []string, scope *GroupBulkScope, enable bool) (BulkSetEnableResult, bool, error) {
+	defer TriggerCsqttMemberSync() // LUCX-HOOK
+	defer TriggerMrttDesiredSync() // LUCX-HOOK
 	result := BulkSetEnableResult{}
 
 	cleanEmails := trimmedUniqueEmails(emails)
@@ -2795,6 +2801,12 @@ func (s *ClientService) bulkSetEnableBatchedLocal(
 				continue
 			}
 
+			// LUCX-HOOK: membership is stored in client_inbounds; the record update below
+			// applies the enabled state without creating a settings.clients array.
+			if shareOnlySidecar(oldInbound.Protocol) {
+				continue
+			}
+			// END LUCX-HOOK
 			var (
 				cipher        string
 				changed       []changedClient
@@ -3047,6 +3059,12 @@ func (s *ClientService) bulkSetEnableBatchedLocal(
 				out.needRestart = true
 				return out
 			}
+			// LUCX-HOOK: apply committed sidecar membership via its manager.
+			if lucxRuntimeSidecar(ep.inbound.Protocol) || isKernelWireguardInbound(ep.inbound) {
+				applyBulkSidecarUnlocked(inboundSvc, ep.inbound.Id, ep.inbound.Protocol)
+				return out
+			}
+			// END LUCX-HOOK
 			switch ep.inbound.Protocol {
 			case model.MTProto:
 				inboundSvc.applyLocalMtproto(ep.inbound.Id)
@@ -3119,6 +3137,10 @@ type bulkSetEnableInboundResult struct {
 
 func applyBulkSidecar(inboundSvc *InboundService, inboundId int, protocol model.Protocol) {
 	defer lockInbound(inboundId).Unlock()
+	applyBulkSidecarUnlocked(inboundSvc, inboundId, protocol)
+}
+
+func applyBulkSidecarUnlocked(inboundSvc *InboundService, inboundId int, protocol model.Protocol) {
 	switch protocol {
 	case model.MTProto:
 		inboundSvc.applyLocalMtproto(inboundId)
@@ -3126,6 +3148,25 @@ func applyBulkSidecar(inboundSvc *InboundService, inboundId int, protocol model.
 		inboundSvc.applyLocalAmneziaWG(inboundId)
 	case model.TUIC:
 		inboundSvc.applyLocalTuic(inboundId)
+	// LUCX-HOOK
+	case model.AWG:
+		inboundSvc.applyLocalAwg(inboundId)
+	case model.Naive:
+		inboundSvc.applyLocalNaive(inboundId)
+	case model.WireGuard:
+		inboundSvc.applyLocalKernelWireguard(inboundId)
+	default:
+		if !lucxRuntimeSidecar(protocol) || shareOnlySidecar(protocol) {
+			return
+		}
+		ib, err := inboundSvc.GetInbound(inboundId)
+		if err == nil && ib.Enable {
+			err = applyLocalScopedDetach(context.Background(), ib, ib, nil)
+		}
+		if err != nil {
+			logger.Warning("sidecar client apply failed:", err)
+		}
+		// END LUCX-HOOK
 	}
 }
 
@@ -3143,6 +3184,21 @@ func (s *ClientService) bulkSetEnableInboundClients(inboundSvc *InboundService, 
 		return res
 	}
 
+	// LUCX-HOOK: in a scoped or remote operation validate relational membership
+	// and mark the node dirty without rewriting the absent clients array.
+	if shareOnlySidecar(oldInbound.Protocol) {
+		err := mutation.commit(oldInbound, nodeClientDelta, func(tx *gorm.DB) error {
+			_, err := scope.inboundRecords(tx, inboundId, emails)
+			return err
+		})
+		if err != nil {
+			for _, email := range emails {
+				res.perEmailSkipped[email] = err.Error()
+			}
+		}
+		return res
+	}
+	// END LUCX-HOOK
 	var settings map[string]any
 	if err := json.Unmarshal([]byte(oldInbound.Settings), &settings); err != nil {
 		s.recordClientNodeFailure(oldInbound.NodeID, &err)
@@ -3271,7 +3327,7 @@ func (s *ClientService) bulkSetEnableInboundClients(inboundSvc *InboundService, 
 				}
 			}
 			res.needRestart = true
-		} else if servedOutsideXray(oldInbound.Protocol) {
+		} else if servedOutsideXray(oldInbound.Protocol) || lucxRuntimeSidecar(oldInbound.Protocol) || isKernelWireguardInbound(oldInbound) { // LUCX-HOOK
 			res.sidecar = oldInbound.Protocol
 		} else if enable {
 			addOps := make([]runtime.UserAddOp, len(changed))

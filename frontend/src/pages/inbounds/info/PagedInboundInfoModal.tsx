@@ -5,6 +5,7 @@ import { Alert, Button, Pagination, Space, Spin, message } from 'antd';
 import { DownloadOutlined } from '@ant-design/icons';
 
 import { INBOUND_PEER_PAGE_SIZE, fetchInboundInfo } from '@/api/inboundInfo';
+import { useStatusQuery } from '@/api/queries/useStatusQuery';
 import { keys } from '@/api/queryKeys';
 import { allHostsExcluded } from '@/lib/hosts/host-link';
 import { DBInbound, type DBInboundInit } from '@/models/dbinbound';
@@ -23,6 +24,14 @@ export default function PagedInboundInfoModal({
   ...props
 }: PagedInboundInfoModalProps) {
   const { t } = useTranslation();
+  const { status } = useStatusQuery();
+  const hostAwgSupport = useMemo(
+    () => ({
+      moduleAwg3: status.awg.moduleAwg3,
+      moduleAwg31: status.awg.moduleAwg31,
+    }),
+    [status.awg.moduleAwg3, status.awg.moduleAwg31],
+  );
   const [page, setPage] = useState(1);
   const [exporting, setExporting] = useState(false);
   const exportRequest = useRef<AbortController | null>(null);
@@ -54,7 +63,11 @@ export default function PagedInboundInfoModal({
     setExporting(true);
     try {
       const { buildInboundPeerArchive, saveInboundPeerArchive } = await import('./peerExport');
-      const archive = await buildInboundPeerArchive(inboundID, props, controller.signal);
+      const archive = await buildInboundPeerArchive(
+        inboundID,
+        { ...props, hostAwgSupport },
+        controller.signal,
+      );
       if (!controller.signal.aborted) saveInboundPeerArchive(archive, inboundID);
     } catch {
       if (!controller.signal.aborted) messages.error(t('somethingWentWrong'));
@@ -107,6 +120,7 @@ export default function PagedInboundInfoModal({
     <InboundInfoModal
       {...props}
       dbInbound={inbound}
+      hostAwgSupport={hostAwgSupport}
       peerOffset={data?.peerOffset}
       peerTools={peerTools}
       feedback={feedback}

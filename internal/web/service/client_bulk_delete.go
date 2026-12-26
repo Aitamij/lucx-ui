@@ -93,6 +93,8 @@ func bulkDeleteVersion(row *model.ClientRecord) clientRecordVersion {
 }
 
 func (s *ClientService) bulkDelete(inboundSvc *InboundService, emails []string, scope *GroupBulkScope, keepTraffic bool) (BulkDeleteResult, bool, error) {
+	defer TriggerCsqttMemberSync() // LUCX-HOOK
+	defer TriggerMrttDesiredSync() // LUCX-HOOK
 	result := BulkDeleteResult{}
 	emails = trimmedUniqueEmails(emails)
 	if len(emails) == 0 {
@@ -307,14 +309,6 @@ func (s *ClientService) bulkDelInboundClients(inboundSvc *InboundService, inboun
 	if err != nil {
 		return fail(err)
 	}
-	// LUCX-HOOK: share-only sidecars keep clients in client_inbounds, not settings.
-	if shareOnlySidecar(inbound.Protocol) {
-		if delErr := s.detachShareOnlyClient(inboundSvc, inboundID, emails, keepTraffic); delErr != nil {
-			return fail(delErr)
-		}
-		return res
-	}
-	// END LUCX-HOOK
 
 	var pending []model.NodePendingClientDelete
 	var removeEmails []string
@@ -408,6 +402,10 @@ func (s *ClientService) bulkDelInboundClients(inboundSvc *InboundService, inboun
 	// The per-node dirty generation and pending-delete ticket protect the
 	// committed detach during delivery. Only a final delete tombstones the email.
 	if inbound.NodeID == nil {
+		if lucxRuntimeSidecar(inbound.Protocol) || isKernelWireguardInbound(inbound) { // LUCX-HOOK
+			applyBulkSidecarUnlocked(inboundSvc, inboundID, inbound.Protocol)
+			return res
+		}
 		if len(removeEmails) > 0 {
 			rt, err := inboundSvc.runtimeFor(inbound)
 			if err != nil {

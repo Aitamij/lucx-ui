@@ -1558,6 +1558,7 @@ export function getInboundClients(inbound: Inbound): ClientShape[] | null {
     case 'mtproto':
       return (inbound.settings.clients ?? []) as ClientShape[];
     case 'tuic':
+    case 'masque':
       return (inbound.settings.clients ?? []) as ClientShape[];
     case 'shadowsocks':
       return (inbound.settings.clients ?? []) as ClientShape[];
@@ -1651,7 +1652,12 @@ export function genLink(input: GenLinkInput): string {
         externalProxy,
       });
     case 'mtproto':
-      return genMtprotoLink({ inbound, address, port, clientSecret: client.secret ?? '' });
+      return genMtprotoLink({
+        inbound,
+        address,
+        port,
+        clientSecret: client.secret ?? '',
+      });
     case 'tuic':
       return genTuicLink({
         inbound,
@@ -1662,6 +1668,27 @@ export function genLink(input: GenLinkInput): string {
         clientPassword: client.password ?? '',
         externalProxy,
       });
+    case 'masque': {
+      if (!client.email || !client.password || !address || !port) return '';
+      const params = new URLSearchParams({ type: 'masque' });
+      const stream = inbound.streamSettings;
+      if (stream) {
+        writeTlsParams(stream, params);
+        if (stream.network === 'masque' && stream.masqueSettings.path) {
+          params.set('path', stream.masqueSettings.path);
+        }
+        applyFinalMaskToParams(stream.finalmask, params);
+      }
+      applyExternalProxyTLSParams(externalProxy, params, 'tls');
+      if (externalProxy?.allowInsecure) params.set('allowInsecure', '1');
+      const offered = (params.get('alpn') ?? '').split(/[, ]+/);
+      params.set('alpn', offered.includes('h2') && !offered.includes('h3') ? 'h2' : 'h3');
+      const credentials = btoa(
+        String.fromCharCode(...new TextEncoder().encode(`${client.email}:${client.password}`)),
+      );
+      params.set('headers', JSON.stringify({ Authorization: `Basic ${credentials}` }));
+      return `masque://${formatUrlHost(address)}:${port}?${params.toString().replaceAll('+', '%20')}#${encodeURIComponent(remark)}`;
+    }
     case 'qwdtt':
       return genQwdttLink({ inbound, address, remark });
     case 'csqtt':
@@ -1710,7 +1737,14 @@ export function genAllLinks(input: GenAllLinksInput): GenAllLinksEntry[] {
   const externals = inbound.streamSettings?.externalProxy;
   if (!externals || externals.length === 0) {
     const r = composeRemark('');
-    const link = genLink({ inbound, address: addr, port, forceTls: 'same', remark: r, client });
+    const link = genLink({
+      inbound,
+      address: addr,
+      port,
+      forceTls: 'same',
+      remark: r,
+      client,
+    });
     // XDRIVE keeps the empty entry (no share URI). Other empty links stay dropped
     // so a sidecar with no URI does not emit a blank QR row (lucx.109).
     if (!link && !hasNoLinkFormat(inbound)) return [];
@@ -1767,7 +1801,13 @@ export function genInboundLinks(input: GenInboundLinksInput): string {
   if (clients && (clients.length > 0 || inbound.protocol !== 'shadowsocks')) {
     const links: string[] = [];
     for (const client of clients) {
-      const entries = genAllLinks({ inbound, remark, client, hostOverride, fallbackHostname });
+      const entries = genAllLinks({
+        inbound,
+        remark,
+        client,
+        hostOverride,
+        fallbackHostname,
+      });
       for (const e of entries) links.push(e.link);
     }
     return links.join('\r\n');
@@ -1782,10 +1822,20 @@ export function genInboundLinks(input: GenInboundLinksInput): string {
     });
   }
   if (inbound.protocol === 'wireguard') {
-    return genWireguardConfigs({ inbound, remark, hostOverride, fallbackHostname });
+    return genWireguardConfigs({
+      inbound,
+      remark,
+      hostOverride,
+      fallbackHostname,
+    });
   }
   if (inbound.protocol === 'amneziawg') {
-    return genAmneziaWGConfigs({ inbound, remark, hostOverride, fallbackHostname });
+    return genAmneziaWGConfigs({
+      inbound,
+      remark,
+      hostOverride,
+      fallbackHostname,
+    });
   }
   // LUCX-HOOK: AWG — render per-client .conf blocks (same path as WireGuard).
   if (inbound.protocol === 'awg') {
@@ -1850,7 +1900,11 @@ export function genTproxyLink(input: { inbound: Inbound }): string {
 
 export function genAnytlsLink(input: GenAnytlsLinkInput): string {
   if (input.inbound.protocol !== 'anytls') return '';
-  const s = input.inbound.settings as { port?: number; password?: string; sni?: string };
+  const s = input.inbound.settings as {
+    port?: number;
+    password?: string;
+    sni?: string;
+  };
   const pass = (s.password ?? '').trim();
   const sni = (s.sni ?? '').trim();
   if (!pass || !sni) return '';
@@ -2032,6 +2086,8 @@ export function genOlcrtcLink(input: GenOlcrtcLinkInput): string {
 // legacy genWireguardLinks / genWireguardConfigs exactly.
 export interface GenWireguardFanoutInput {
   inbound: Inbound;
+  nodeId?: number | null; // LUCX-HOOK
+  hostAwgSupport?: GenAwgLinkInput['hostAwgSupport'];
   remark?: string;
   peerOffset?: number;
   hostOverride?: string;
@@ -2053,18 +2109,22 @@ function wgRenderPeers(settings: WireguardInboundSettings): WireguardInboundPeer
 
 // Hosts reach wireguard/amneziawg as externalProxy entries (withHostEndpoints);
 // with none, every peer is advertised on the inbound's own address.
-function tunnelEndpoints(
+export function tunnelEndpoints(
   inbound: Inbound,
   addr: string,
 ): Array<{ address: string; port: number; remark: string }> {
   const externals = inbound.streamSettings?.externalProxy;
   if (Array.isArray(externals) && externals.length > 0) {
-    return externals.map((ep) => ({ address: ep.dest, port: ep.port, remark: ep.remark ?? '' }));
+    return externals.map((ep) => ({
+      address: ep.dest,
+      port: ep.port,
+      remark: ep.remark ?? '',
+    }));
   }
   return [{ address: addr, port: inbound.port, remark: '' }];
 }
 
-function tunnelPeerRemark(
+export function tunnelPeerRemark(
   remark: string,
   endpointRemark: string,
   index: number,
@@ -2177,7 +2237,12 @@ function awgPeerShape(c: AwgInboundSettings['clients'][number]): WireguardInboun
 // version higher than the server's breaks the handshake on must-match fields.
 export type AwgVersion = '1.5' | '2' | '3' | '3.1';
 
-const AWG_VERSION_ORDER: Record<AwgVersion, number> = { '1.5': 1, '2': 2, '3': 3, '3.1': 4 };
+const AWG_VERSION_ORDER: Record<AwgVersion, number> = {
+  '1.5': 1,
+  '2': 2,
+  '3': 3,
+  '3.1': 4,
+};
 
 // awgVersionCeiling normalizes a stored awgVersion to one of the known
 // values, defaulting to '2' (the safe, universally-accepted version) for

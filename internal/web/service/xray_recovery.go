@@ -221,6 +221,12 @@ func (s *XrayService) restoreAdditiveXrayConfig(candidate *xrayRecoveryCandidate
 		return nil, fmt.Errorf("restore Xray: %w", err)
 	}
 	panelOpenVPN.Apply(prior.OpenVPN)
+	// LUCX-HOOK: the restored core owns newly-created TUN devices.
+	s.ensureAwgRouting()
+	s.ensureQwdttRouting()
+	s.ensureCsqttRouting()
+	s.ensureTproxyRouting()
+	// END LUCX-HOOK
 	return restored, publishTuicRelayReadiness(prior)
 }
 

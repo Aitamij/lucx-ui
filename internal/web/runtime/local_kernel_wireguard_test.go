@@ -23,3 +23,16 @@ func TestKernelWireguardPeerEditsDoNotCallXrayAPI(t *testing.T) {
 		t.Fatalf("peer removal tried Xray API: %v", err)
 	}
 }
+
+func TestBatchSidecarRemovalsDoNotUseXrayAPI(t *testing.T) {
+	local := NewLocal(LocalDeps{APIPort: func() int { return 0 }})
+	for _, protocol := range []model.Protocol{model.AWG, model.Naive, model.Mieru, model.TrustTunnel, model.Anytls, model.Mrtt, model.Telemt, model.Wgosocks, model.Csqtt, model.Qwdtt} {
+		t.Run(string(protocol), func(t *testing.T) {
+			for _, err := range local.RemoveUsers(context.Background(), &model.Inbound{Protocol: protocol, Tag: "sidecar"}, []string{"one@test", "two@test"}) {
+				if err != nil {
+					t.Fatal(err)
+				}
+			}
+		})
+	}
+}

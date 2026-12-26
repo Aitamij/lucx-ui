@@ -14,6 +14,7 @@ const HIDEABLE_CLIENT_COLUMNS = [
   'statusSpeed',
   'traffic',
   'remaining',
+  'devices',
 ] as const;
 
 export type HideableClientColumn = (typeof HIDEABLE_CLIENT_COLUMNS)[number];

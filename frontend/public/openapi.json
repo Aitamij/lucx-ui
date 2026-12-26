@@ -5211,6 +5211,10 @@
       "InboundSummaryRow": {
         "description": "InboundSummaryRow is independent of the full inbound settings model.\nOnline is nil when an observation is not available or complete.",
         "properties": {
+          "balancerOnly": {
+            "description": "LUCX-HOOK",
+            "type": "boolean"
+          },
           "counts": {
             "$ref": "#/components/schemas/InboundSummaryCounts"
           },
@@ -5322,6 +5326,7 @@
           }
         },
         "required": [
+          "balancerOnly",
           "counts",
           "down",
           "enable",
@@ -9857,6 +9862,7 @@
                   "success": true,
                   "obj": [
                     {
+                      "balancerOnly": false,
                       "counts": {
                         "active": 0,
                         "depleted": 0,
