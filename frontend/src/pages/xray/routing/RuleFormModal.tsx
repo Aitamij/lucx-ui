@@ -1,6 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { useQuery } from '@tanstack/react-query';
 import {
   Alert,
   AutoComplete,
@@ -21,9 +20,10 @@ import { InputAddon } from '@/components/ui';
 import { GeoTokenInput } from '@/components/geodata';
 import { FormField } from '@/components/form/rhf';
 import { useInboundOptions } from '@/api/queries/useInboundOptions';
-import { HttpUtil } from '@/utils';
+import { useRoutingClientOptions } from '@/api/queries/useClientOptions';
 import { RuleFormSchema, type RuleFormValues } from '@/schemas/xray';
-import type { ClientRecord, InboundOption } from '@/schemas/client';
+import type { InboundOption } from '@/schemas/client';
+import type { RoutingClientSuggestion } from '@/generated/zod';
 import {
   arrJoin,
   buildRemarkByTag,
@@ -134,7 +134,10 @@ function singleHostIps(allowedIPs: string | undefined): string[] {
   return out;
 }
 
-function clientProtocols(c: ClientRecord, byId: Map<number, InboundOption>): Set<string> {
+function clientProtocols(
+  c: RoutingClientSuggestion,
+  byId: Map<number, InboundOption>,
+): Set<string> {
   const s = new Set<string>();
   for (const id of c.inboundIds || []) {
     const p = byId.get(id)?.protocol;
@@ -150,7 +153,10 @@ type ClientOpt = {
   token: string;
 };
 
-function buildClientOptions(clients: ClientRecord[], inbounds: InboundOption[]): ClientOpt[] {
+function buildClientOptions(
+  clients: RoutingClientSuggestion[],
+  inbounds: InboundOption[],
+): ClientOpt[] {
   const byId = new Map(inbounds.map((i) => [i.id, i]));
   const opts: ClientOpt[] = [];
   for (const c of clients) {
@@ -229,7 +235,7 @@ function buildClientOptions(clients: ClientRecord[], inbounds: InboundOption[]):
     }
   }
   opts.sort((a, b) => a.label.localeCompare(b.label));
-  return opts;
+  return [...new Map(opts.map((option) => [option.value, option])).values()];
 }
 
 function seedClientPick(user: string, sourceIP: string): string[] {
@@ -265,22 +271,16 @@ export default function RuleFormModal({
   const isEdit = rule != null;
   const initialMatchersRef = useRef<MatcherSnapshot | null>(null);
   const [clientPick, setClientPick] = useState<string[]>([]);
+  const [clientSearch, setClientSearch] = useState('');
+  const [pickedLabels, setPickedLabels] = useState<Map<string, string>>(() => new Map());
 
   const { data: inboundOptions } = useInboundOptions();
   const inboundList = useMemo(() => inboundOptions ?? [], [inboundOptions]);
   const remarkByTag = useMemo(() => buildRemarkByTag(inboundList), [inboundList]);
 
-  const { data: clients = [] } = useQuery({
-    queryKey: ['routing', 'clientPickList'],
-    queryFn: async () => {
-      const msg = await HttpUtil.get<ClientRecord[]>('/panel/api/clients/list', undefined, {
-        silent: true,
-      });
-      return (msg?.success && Array.isArray(msg.obj) ? msg.obj : []) as ClientRecord[];
-    },
-    enabled: open,
-    staleTime: 30_000,
-  });
+  const { data: clients = [], isFetching: loadingClients } = useRoutingClientOptions(
+    open ? clientSearch.trim() : null,
+  );
 
   const clientOptions = useMemo(
     () => buildClientOptions(clients, inboundList),
@@ -295,6 +295,8 @@ export default function RuleFormModal({
 
   useEffect(() => {
     if (!open) return;
+    setClientSearch('');
+    setPickedLabels(new Map());
     if (rule) {
       const domainRaw = resolveEffectiveRuleDomain(rule);
       const sourceRaw = resolveEffectiveRuleSource(rule);
@@ -343,6 +345,17 @@ export default function RuleFormModal({
 
   function applyClientPick(values: string[]) {
     setClientPick(values);
+    setClientSearch('');
+    // Remote search replaces the option list. Preserve labels for selected
+    // tokens even when those clients are outside the current result page.
+    setPickedLabels((previous) => {
+      const labels = new Map<string, string>();
+      for (const value of values) {
+        const label = clientOptByValue.get(value)?.label ?? previous.get(value);
+        if (label) labels.set(value, label);
+      }
+      return labels;
+    });
     const users: string[] = [];
     const sources: string[] = [];
     const inboundFromPick: string[] = [];
@@ -675,18 +688,18 @@ export default function RuleFormModal({
                 aria-label={t('pages.xray.ruleForm.user')}
                 mode="tags"
                 tagRender={selectTagRender}
-                showSearch
+                labelRender={({ value, label }) => pickedLabels.get(String(value)) ?? label}
+                showSearch={{
+                  searchValue: clientSearch,
+                  onSearch: setClientSearch,
+                  filterOption: false,
+                }}
+                loading={loadingClients}
                 allowClear
                 value={clientPick}
                 onChange={applyClientPick}
-                optionFilterProp="label"
                 placeholder={t('pages.xray.ruleForm.clientPickPlaceholder')}
                 options={clientOptions}
-                filterOption={(input, option) =>
-                  String(option?.label ?? '')
-                    .toLowerCase()
-                    .includes(input.toLowerCase())
-                }
               />
             </Form.Item>
             <Alert

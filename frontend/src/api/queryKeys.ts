@@ -51,6 +51,8 @@ export const keys = {
     list: (params: unknown) => ['clients', 'list', params] as const,
     all: () => ['clients', 'all'] as const,
     userSuggestions: (search: string | null) => ['clients', 'userSuggestions', search] as const,
+    routingSuggestions: (search: string | null) =>
+      ['clients', 'routingSuggestions', search] as const,
     onlines: () => ['clients', 'onlines'] as const,
     onlinesByGuid: () => ['clients', 'onlinesByGuid'] as const,
     activeInbounds: () => ['clients', 'activeInbounds'] as const,

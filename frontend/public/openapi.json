@@ -7530,6 +7530,49 @@
         ],
         "type": "object"
       },
+      "RoutingClientSuggestion": {
+        "description": "LUCX-HOOK: routing rules can match AWG/WG tunnel addresses and Naive inbound\ntags as well as Xray users. Only the fields needed to build those options\nare exposed, using the same bounded search as the upstream email picker.",
+        "properties": {
+          "allowedIPs": {
+            "example": "10.8.0.2/32",
+            "type": "string"
+          },
+          "email": {
+            "example": "alice@example.com",
+            "type": "string"
+          },
+          "inboundIds": {
+            "example": [
+              3,
+              5
+            ],
+            "items": {
+              "type": "integer"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "allowedIPs",
+          "email",
+          "inboundIds"
+        ],
+        "type": "object"
+      },
+      "RoutingClientSuggestions": {
+        "properties": {
+          "clients": {
+            "items": {
+              "$ref": "#/components/schemas/RoutingClientSuggestion"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "clients"
+        ],
+        "type": "object"
+      },
       "ServerSettings": {
         "description": "ServerSettings is the \"server\" block of an AmneziaWG inbound's Settings\nJSON: the interface-level configuration shared by every client/peer. The\nlisten port is deliberately not duplicated here — it lives on the inbound\nrow itself (Inbound.Port), like every other protocol.",
         "properties": {
@@ -20425,6 +20468,64 @@
                     "emails": [
                       "alice@example.com",
                       "bob@example.com"
+                    ]
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/panel/api/clients/routingSuggestions": {
+      "get": {
+        "tags": [
+          "Clients"
+        ],
+        "summary": "Return up to 50 clients with tunnel IPs and inbound IDs for routing rules.",
+        "operationId": "get_panel_api_clients_routingSuggestions",
+        "parameters": [
+          {
+            "name": "search",
+            "in": "query",
+            "required": false,
+            "description": "Optional case-insensitive email, tunnel address, inbound tag or protocol substring.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "msg": {
+                      "type": "string"
+                    },
+                    "obj": {
+                      "$ref": "#/components/schemas/RoutingClientSuggestions"
+                    }
+                  }
+                },
+                "example": {
+                  "success": true,
+                  "obj": {
+                    "clients": [
+                      {
+                        "allowedIPs": "10.8.0.2/32",
+                        "email": "alice@example.com",
+                        "inboundIds": [
+                          3,
+                          5
+                        ]
+                      }
                     ]
                   }
                 }

@@ -58,9 +58,9 @@ describe('RuleFormModal numeric fields and IPv6 host CIDR (#37)', () => {
       if (String(url).includes('inbounds/options')) {
         return new Msg(true, '', [{ id: 1, protocol: 'awg', tag: 'awg-1' }]);
       }
-      return new Msg(true, '', [
-        { id: 1, email: 'v6peer', inboundIds: [1], allowedIPs: '10.8.0.2, fd86::2' },
-      ]);
+      return new Msg(true, '', {
+        clients: [{ email: 'v6peer', inboundIds: [1], allowedIPs: '10.8.0.2, fd86::2' }],
+      });
     });
     const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
 
@@ -82,7 +82,7 @@ describe('RuleFormModal numeric fields and IPv6 host CIDR (#37)', () => {
     );
 
     await waitFor(() =>
-      expect(queryClient.getQueryData(['routing', 'clientPickList'])).toHaveLength(1),
+      expect(queryClient.getQueryData(['clients', 'routingSuggestions', ''])).toHaveLength(1),
     );
     await waitFor(() => expect(queryClient.getQueryData(['inbounds', 'options'])).toBeTruthy());
 

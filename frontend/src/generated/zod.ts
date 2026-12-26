@@ -1849,6 +1849,18 @@ export const RemoteInboundOptionSchema = z.object({
 });
 export type RemoteInboundOption = z.infer<typeof RemoteInboundOptionSchema>;
 
+export const RoutingClientSuggestionSchema = z.object({
+  allowedIPs: z.string(),
+  email: z.string(),
+  inboundIds: z.array(z.number().int()),
+});
+export type RoutingClientSuggestion = z.infer<typeof RoutingClientSuggestionSchema>;
+
+export const RoutingClientSuggestionsSchema = z.object({
+  clients: z.array(z.lazy(() => RoutingClientSuggestionSchema)),
+});
+export type RoutingClientSuggestions = z.infer<typeof RoutingClientSuggestionsSchema>;
+
 export const ServerSettingsSchema = z.object({
   clientAllowedIPs: z.string().optional(),
   contentPaddingAddition: z.string().optional(),

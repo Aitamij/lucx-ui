@@ -15,7 +15,8 @@ update and subscription stream sanitization fixes were backported with LucX hook
 
 Regression coverage includes partial privacy policy writes, batched sidecar
 removals, mixed share-only/VLESS enable and delete, badge membership, virtualized
-routing picker search, and paged AWG ZIP export. OpenAPI and node protobuf artifacts
+routing picker search backed by a 50-client server response (email, tunnel IPs,
+protocols and inbound tags), and paged AWG ZIP export. OpenAPI and node protobuf artifacts
 were regenerated. Existing client credentials and peer addresses are preserved.
 
 ## lucx.432 - csqtt: panel behind the site (webPath), custom login, port-46002 firewall switch

@@ -151,6 +151,8 @@ func run(root, outDir string) error {
 				"ClientRenewalPreview",
 				"ClientPageResponse",
 				"ClientEmailSuggestions",
+				"RoutingClientSuggestion",
+				"RoutingClientSuggestions",
 				"ClientSubLinkIdentity",
 				"AttachCandidate",
 				"AttachCandidatePage",

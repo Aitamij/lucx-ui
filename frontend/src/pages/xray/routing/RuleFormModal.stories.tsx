@@ -67,17 +67,22 @@ type Story = StoryObj<typeof meta>;
 function largeCatalog(size: number): Story {
   const requests: Array<{ path: string; search: string; count: number }> = [];
   const target = `client-${size}@test`;
-  const legacyList = '/panel/api/clients/list';
+  const endpoint = '/panel/api/clients/routingSuggestions';
 
   return {
     beforeEach: () => {
       requests.length = 0;
       const get = HttpUtil.get;
       const fixture = Array.from({ length: size }, (_, index) => `client-${index + 1}@test`);
-      HttpUtil.get = async <T,>(path: string) => {
-        if (path === legacyList) {
-          requests.push({ path, search: '', count: size });
-          return new Msg<T>(true, '', fixture.map((email) => ({ email })) as T);
+      HttpUtil.get = async <T,>(path: string, params?: unknown) => {
+        if (path === endpoint) {
+          const search = String((params as { search?: string })?.search ?? '');
+          const clients = fixture
+            .filter((email) => email.includes(search))
+            .slice(0, 50)
+            .map((email) => ({ email, allowedIPs: '', inboundIds: [] }));
+          requests.push({ path, search, count: clients.length });
+          return new Msg<T>(true, '', { clients } as T);
         }
         return new Msg<T>(true, '', [] as T);
       };
@@ -89,9 +94,7 @@ function largeCatalog(size: number): Story {
       const screen = within(canvasElement.ownerDocument.body);
       const dialog = await screen.findByRole('dialog');
       const picker = within(dialog).getByRole('combobox', { name: 'User' });
-      await waitFor(() =>
-        expect(requests).toEqual([{ path: legacyList, search: '', count: size }]),
-      );
+      await waitFor(() => expect(requests).toEqual([{ path: endpoint, search: '', count: 50 }]));
       await userEvent.click(picker);
 
       const search = target.replace('client-', '');
@@ -110,7 +113,10 @@ function largeCatalog(size: number): Story {
           outboundTag: 'direct',
         }),
       );
-      await expect(requests.every(({ path }) => path === legacyList)).toBe(true);
+      await expect(requests.every(({ path, count }) => path === endpoint && count <= 50)).toBe(
+        true,
+      );
+      await expect(requests).toContainEqual({ path: endpoint, search, count: 1 });
       await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
     },
   };

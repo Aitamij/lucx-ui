@@ -3,7 +3,7 @@ import { skipToken, useQuery } from '@tanstack/react-query';
 import { HttpUtil } from '@/utils';
 import { parseMsg } from '@/utils/zodValidate';
 import { keys } from '@/api/queryKeys';
-import { ClientEmailSuggestionsSchema } from '@/generated/zod';
+import { ClientEmailSuggestionsSchema, RoutingClientSuggestionsSchema } from '@/generated/zod';
 
 const suggestionsSchema = ClientEmailSuggestionsSchema.extend({
   emails: ClientEmailSuggestionsSchema.shape.emails.max(50),
@@ -42,6 +42,37 @@ export function useClientOptions(search: string | null) {
   return useQuery({
     queryKey: keys.clients.userSuggestions(search),
     queryFn: search === null ? skipToken : ({ signal }) => fetchClientOptions(search, signal),
+    staleTime: 30_000,
+    gcTime: 60_000,
+    retry: false,
+  });
+}
+
+// LUCX-HOOK: the routing picker also needs the tunnel IPs and inbound memberships.
+const routingSuggestionsSchema = RoutingClientSuggestionsSchema.extend({
+  clients: RoutingClientSuggestionsSchema.shape.clients.max(50),
+});
+
+async function fetchRoutingClientOptions(search: string, signal: AbortSignal) {
+  if (search) await waitForTyping(signal);
+  const msg = await HttpUtil.get(
+    '/panel/api/clients/routingSuggestions',
+    { search },
+    { signal, silent: true },
+  );
+  if (!msg.success || msg.obj == null)
+    throw new Error(msg.msg || 'Failed to load routing suggestions');
+  return (
+    parseMsg(msg, routingSuggestionsSchema, 'clients/routingSuggestions', { strict: true }).obj
+      ?.clients ?? []
+  );
+}
+
+export function useRoutingClientOptions(search: string | null) {
+  return useQuery({
+    queryKey: keys.clients.routingSuggestions(search),
+    queryFn:
+      search === null ? skipToken : ({ signal }) => fetchRoutingClientOptions(search, signal),
     staleTime: 30_000,
     gcTime: 60_000,
     retry: false,

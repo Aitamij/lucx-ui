@@ -7504,6 +7504,49 @@ export const SCHEMAS: Record<string, unknown> = {
     ],
     "type": "object"
   },
+  "RoutingClientSuggestion": {
+    "description": "LUCX-HOOK: routing rules can match AWG/WG tunnel addresses and Naive inbound\ntags as well as Xray users. Only the fields needed to build those options\nare exposed, using the same bounded search as the upstream email picker.",
+    "properties": {
+      "allowedIPs": {
+        "example": "10.8.0.2/32",
+        "type": "string"
+      },
+      "email": {
+        "example": "alice@example.com",
+        "type": "string"
+      },
+      "inboundIds": {
+        "example": [
+          3,
+          5
+        ],
+        "items": {
+          "type": "integer"
+        },
+        "type": "array"
+      }
+    },
+    "required": [
+      "allowedIPs",
+      "email",
+      "inboundIds"
+    ],
+    "type": "object"
+  },
+  "RoutingClientSuggestions": {
+    "properties": {
+      "clients": {
+        "items": {
+          "$ref": "#/components/schemas/RoutingClientSuggestion"
+        },
+        "type": "array"
+      }
+    },
+    "required": [
+      "clients"
+    ],
+    "type": "object"
+  },
   "ServerSettings": {
     "description": "ServerSettings is the \"server\" block of an AmneziaWG inbound's Settings\nJSON: the interface-level configuration shared by every client/peer. The\nlisten port is deliberately not duplicated here — it lives on the inbound\nrow itself (Inbound.Port), like every other protocol.",
     "properties": {

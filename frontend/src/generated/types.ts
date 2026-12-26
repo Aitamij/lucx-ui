@@ -1703,6 +1703,16 @@ export interface RemoteInboundOption {
   tag: string;
 }
 
+export interface RoutingClientSuggestion {
+  allowedIPs: string;
+  email: string;
+  inboundIds: number[];
+}
+
+export interface RoutingClientSuggestions {
+  clients: RoutingClientSuggestion[];
+}
+
 export interface ServerSettings {
   clientAllowedIPs?: string;
   contentPaddingAddition?: string;

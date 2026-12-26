@@ -10,16 +10,15 @@ import { HttpUtil, Msg } from '@/utils';
 import { chooseSelectOption, listSelectOptions, renderWithProviders } from './test-utils';
 
 function mockUserSuggestions(...emails: string[]) {
-  return vi.spyOn(HttpUtil, 'get').mockImplementation(async (path) => {
-    if (path === '/panel/api/clients/list') {
-      return new Msg(
-        true,
-        '',
-        emails.map((email, i) => ({ id: i + 1, email })),
-      );
-    }
-    if (path === '/panel/api/clients/userSuggestions') {
-      return new Msg(true, '', { emails });
+  return vi.spyOn(HttpUtil, 'get').mockImplementation(async (path, params) => {
+    if (path === '/panel/api/clients/routingSuggestions') {
+      const search = String((params as { search?: string })?.search ?? '');
+      return new Msg(true, '', {
+        clients: emails
+          .filter((email) => email.includes(search))
+          .slice(0, 50)
+          .map((email) => ({ email, allowedIPs: '', inboundIds: [] })),
+      });
     }
     return new Msg(true, '', []);
   });
@@ -74,12 +73,17 @@ describe('RuleFormModal edit preserves unsurfaced fields', () => {
     );
 
     await waitFor(() =>
-      expect(get).toHaveBeenCalledWith('/panel/api/clients/list', undefined, {
-        silent: true,
-      }),
+      expect(get).toHaveBeenCalledWith(
+        '/panel/api/clients/routingSuggestions',
+        { search: '' },
+        {
+          signal: expect.any(AbortSignal),
+          silent: true,
+        },
+      ),
     );
     await waitFor(() =>
-      expect(queryClient.getQueryData(['routing', 'clientPickList'])).toHaveLength(2),
+      expect(queryClient.getQueryData(['clients', 'routingSuggestions', ''])).toHaveLength(2),
     );
     chooseSelectOption('clientPick', 'alice@example.com · xray');
     chooseSelectOption('clientPick', 'bob@example.com · xray');
@@ -91,17 +95,22 @@ describe('RuleFormModal edit preserves unsurfaced fields', () => {
   });
 
   it('keeps distinct AWG clients searchable in the virtualized picker', async () => {
-    const clients = Array.from({ length: 40 }, (_, i) => ({
+    const clients = Array.from({ length: 120 }, (_, i) => ({
       id: i + 1,
       email: `peer_${String(i + 1).padStart(2, '0')}`,
       inboundIds: [1],
       allowedIPs: `10.200.2.${i + 1}/32`,
     }));
-    vi.spyOn(HttpUtil, 'get').mockImplementation(async (url) => {
+    vi.spyOn(HttpUtil, 'get').mockImplementation(async (url, params) => {
       if (String(url).includes('inbounds/options')) {
         return new Msg(true, '', [{ id: 1, protocol: 'awg', tag: 'awg-1' }]);
       }
-      return new Msg(true, '', clients);
+      const search = String((params as { search?: string })?.search ?? '');
+      return new Msg(true, '', {
+        clients: clients
+          .filter((c) => c.email.includes(search) || c.allowedIPs.includes(search))
+          .slice(0, 50),
+      });
     });
     const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
 
@@ -119,19 +128,22 @@ describe('RuleFormModal edit preserves unsurfaced fields', () => {
     );
 
     await waitFor(() =>
-      expect(queryClient.getQueryData(['routing', 'clientPickList'])).toHaveLength(40),
+      expect(queryClient.getQueryData(['clients', 'routingSuggestions', ''])).toHaveLength(50),
     );
     await waitFor(() => expect(queryClient.getQueryData(['inbounds', 'options'])).toBeTruthy());
 
     const labels = listSelectOptions('clientPick');
     expect(new Set(labels).size).toBe(labels.length);
-    expect(labels.length).toBeLessThan(40);
+    expect(labels.length).toBeLessThan(50);
     expect(labels).toContain('peer_01 · AWG · 10.200.2.1/32');
     const picker = document.getElementById('clientPick') as HTMLInputElement;
-    fireEvent.change(picker, { target: { value: 'peer_40' } });
+    fireEvent.change(picker, { target: { value: '10.200.2.120' } });
     await waitFor(() =>
-      expect(listSelectOptions('clientPick')).toContain('peer_40 · AWG · 10.200.2.40/32'),
+      expect(
+        queryClient.getQueryData(['clients', 'routingSuggestions', '10.200.2.120']),
+      ).toHaveLength(1),
     );
+    expect(listSelectOptions('clientPick')).toContain('peer_120 · AWG · 10.200.2.120/32');
   });
 
   it('does not seed inbound tags into the picker and never rewrites them (separate field)', async () => {
@@ -189,7 +201,7 @@ describe('RuleFormModal edit preserves unsurfaced fields', () => {
 
     await waitFor(() => expect(screen.getByText('user:removed@example.com')).toBeTruthy());
     await waitFor(() =>
-      expect(queryClient.getQueryData(['routing', 'clientPickList'])).toHaveLength(1),
+      expect(queryClient.getQueryData(['clients', 'routingSuggestions', ''])).toHaveLength(1),
     );
     chooseSelectOption('clientPick', 'removed@example.com · xray');
     fireEvent.click(screen.getByRole('button', { name: 'Save Changes' }));

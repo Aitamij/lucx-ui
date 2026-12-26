@@ -59,7 +59,24 @@ func (m *kernelJobManager) RevokeDisallowed(ib *model.Inbound) error {
 	return nil
 }
 func (m *kernelJobManager) CollectTraffic() []kernelwg.Usage { return m.usage }
+
+// The cron job publishes a process-wide speed snapshot. Keep the fake clock
+// and peers from leaking into shuffled Xray traffic/presence tests.
+func isolateKernelWireguardSpeed(t *testing.T) {
+	t.Helper()
+	kernelWGSpeed.Lock()
+	previous := kernelWGSpeed.snapshot
+	kernelWGSpeed.snapshot = awgSpeedSnapshot{}
+	kernelWGSpeed.Unlock()
+	t.Cleanup(func() {
+		kernelWGSpeed.Lock()
+		kernelWGSpeed.snapshot = previous
+		kernelWGSpeed.Unlock()
+	})
+}
+
 func TestKernelWireguardJobRetriesPersistenceWithoutInflatingSpeed(t *testing.T) {
+	isolateKernelWireguardSpeed(t)
 	logger.InitLogger(logging.ERROR)
 	now := time.Now()
 	store := &kernelJobStore{fail: true}
@@ -87,6 +104,7 @@ func TestKernelWireguardJobRetriesPersistenceWithoutInflatingSpeed(t *testing.T)
 }
 
 func TestKernelWireguardJobPreservesMalformedInbound(t *testing.T) {
+	isolateKernelWireguardSpeed(t)
 	logger.InitLogger(logging.ERROR)
 	store := &kernelJobStore{rows: []*model.Inbound{{Id: 7, Protocol: model.WireGuard, Enable: true, Settings: `{"kernel":true,"secretKey":"invalid"}`}}}
 	manager := &kernelJobManager{}
@@ -113,6 +131,7 @@ func obfsKernelInbound(id int) *model.Inbound {
 }
 
 func TestKernelWireguardJobReconcilesWgo(t *testing.T) {
+	isolateKernelWireguardSpeed(t)
 	store := &kernelJobStore{rows: []*model.Inbound{obfsKernelInbound(3)}}
 	manager := &kernelJobManager{}
 	wgo := &kernelJobWgo{}

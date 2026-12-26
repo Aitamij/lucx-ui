@@ -2027,6 +2027,26 @@ export const EXAMPLES: Record<string, unknown> = {
     "remark": "VLESS-443",
     "tag": "in-443"
   },
+  "RoutingClientSuggestion": {
+    "allowedIPs": "10.8.0.2/32",
+    "email": "alice@example.com",
+    "inboundIds": [
+      3,
+      5
+    ]
+  },
+  "RoutingClientSuggestions": {
+    "clients": [
+      {
+        "allowedIPs": "10.8.0.2/32",
+        "email": "alice@example.com",
+        "inboundIds": [
+          3,
+          5
+        ]
+      }
+    ]
+  },
   "ServerSettings": {
     "clientAllowedIPs": "",
     "contentPaddingAddition": "",

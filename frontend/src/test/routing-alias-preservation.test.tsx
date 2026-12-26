@@ -116,7 +116,8 @@ describe('RoutingTab + useXraySetting end-to-end alias and unknown-field preserv
       if (path === '/panel/api/setting/getDefaultJsonConfig') {
         return new Msg(true, '', defaultJsonConfig);
       }
-      if (path === '/panel/api/clients/userSuggestions') return new Msg(true, '', { emails: [] });
+      if (path === '/panel/api/clients/routingSuggestions')
+        return new Msg(true, '', { clients: [] });
       return new Msg(true, '', []);
     });
 
