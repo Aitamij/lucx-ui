@@ -123,3 +123,20 @@ func TestPostgresAutoMaintenanceOlderSettingsPayloadPreservesValues(t *testing.T
 		t.Fatalf("legacy update changed maintenance settings: %+v", stored)
 	}
 }
+
+func fullSettingsPayload(t *testing.T, settingService *service.SettingService) map[string]any {
+	t.Helper()
+	base, err := settingService.GetAllSetting()
+	if err != nil {
+		t.Fatalf("GetAllSetting: %v", err)
+	}
+	raw, err := json.Marshal(base)
+	if err != nil {
+		t.Fatalf("marshal settings: %v", err)
+	}
+	body := map[string]any{}
+	if err := json.Unmarshal(raw, &body); err != nil {
+		t.Fatalf("unmarshal settings payload: %v", err)
+	}
+	return body
+}

@@ -1,4 +1,6 @@
 import { useMemo, useState } from 'react';
+import { useQuery } from '@tanstack/react-query';
+import { fetchInboundLinks } from '@/api/shareLinks';
 import { useTranslation } from 'react-i18next';
 import { Collapse, Modal } from 'antd';
 import type { CollapseProps } from 'antd';
@@ -60,7 +62,7 @@ export default function QrCodeModal({
 }: QrCodeModalProps) {
   const { t } = useTranslation();
   const { status } = useStatusQuery();
-  const [links, setLinks] = useState<{ remark?: string; link: string }[]>([]);
+  const [localLinks, setLinks] = useState<{ remark?: string; link: string }[]>([]);
   const [wireguardConfigs, setWireguardConfigs] = useState<string[][]>([]);
   const [wireguardLinks, setWireguardLinks] = useState<string[][]>([]);
   const [amneziawgConfigs, setAmneziawgConfigs] = useState<string[][]>([]);
@@ -80,6 +82,8 @@ export default function QrCodeModal({
     nodeAddress: typeof nodeAddress;
     subSettings: typeof subSettings;
     hosts: typeof hosts;
+    moduleAwg3: boolean;
+    moduleAwg31: boolean;
   } | null>(null);
   if (
     open &&
@@ -89,9 +93,19 @@ export default function QrCodeModal({
       syncedProps.client !== client ||
       syncedProps.nodeAddress !== nodeAddress ||
       syncedProps.subSettings !== subSettings ||
-      syncedProps.hosts !== hosts)
+      syncedProps.hosts !== hosts ||
+      syncedProps.moduleAwg3 !== status.awg.moduleAwg3 ||
+      syncedProps.moduleAwg31 !== status.awg.moduleAwg31)
   ) {
-    setSyncedProps({ dbInbound, client, nodeAddress, subSettings, hosts });
+    setSyncedProps({
+      dbInbound,
+      client,
+      nodeAddress,
+      subSettings,
+      hosts,
+      moduleAwg3: status.awg.moduleAwg3,
+      moduleAwg31: status.awg.moduleAwg31,
+    });
     const fallbackHostname = preferPublicHost(
       window.location.hostname,
       subSettings?.publicHost ?? '',
@@ -192,6 +206,22 @@ export default function QrCodeModal({
     setSubAwgLink(L.amnezia);
     setSubAwgVpnLink(L.amneziaVpn);
   }
+
+  const serverRendered =
+    dbInbound?.protocol === Protocols.MRTT || dbInbound?.protocol === Protocols.MASQUE;
+  const serverLinks = useQuery({
+    queryKey: ['inbound-share-links', dbInbound?.id, client?.email],
+    queryFn: () => fetchInboundLinks(dbInbound!.id!, client?.email),
+    enabled: open && serverRendered && !!dbInbound?.id,
+    gcTime: 0,
+  });
+  const links = useMemo(
+    () =>
+      serverRendered
+        ? (serverLinks.data ?? []).map((link) => ({ link, remark: dbInbound?.remark }))
+        : localLinks,
+    [serverRendered, serverLinks.data, dbInbound?.remark, localLinks],
+  );
 
   const qrItems = useMemo<QrItem[]>(() => {
     const items: QrItem[] = [];

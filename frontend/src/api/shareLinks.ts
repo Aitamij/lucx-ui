@@ -9,8 +9,12 @@ const ShareLinksSchema = z.array(z.string()).nullable();
 
 // Silent: the caller reports a failure once, a rejected response shape included. Only a
 // refusal carries the server's reason; an unreadable reply leaves the caller its own message.
-export async function fetchInboundLinks(inboundId: number): Promise<string[]> {
-  const msg = await HttpUtil.get(INBOUND_LINKS_PATH, { inboundId }, { silent: true });
+export async function fetchInboundLinks(inboundId: number, email?: string): Promise<string[]> {
+  const msg = await HttpUtil.get(
+    INBOUND_LINKS_PATH,
+    { inboundId, ...(email ? { email } : {}) },
+    { silent: true },
+  );
   if (!msg.success) throw new Error(msg.msg);
   const links = ShareLinksSchema.safeParse(msg.obj);
   if (!links.success) {

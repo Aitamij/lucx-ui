@@ -740,7 +740,7 @@ func TestUpdateXrayUnscheduledGeodata(t *testing.T) {
 		geoSrv := httptest.NewServer(mux)
 		t.Cleanup(geoSrv.Close)
 		origAllowlist := geofileAllowlist
-		geofileAllowlist = map[string]geofileEntry{"geoip_IR.dat": {geoSrv.URL + "/ir", "geoip.dat", "geoip_IR.dat"}}
+		geofileAllowlist = map[string]geofileEntry{"geoip_IR.dat": {geoSrv.URL + "/ir", "geoip.dat", "geoip_IR.dat", ""}}
 		t.Cleanup(func() { geofileAllowlist = origAllowlist })
 
 		xrayReleaseServer(t, "v26.10.21", xrayReleaseZip(t, legacy))
@@ -782,7 +782,7 @@ func TestUpdateXrayUnscheduledGeodata(t *testing.T) {
 		}))
 		t.Cleanup(srv.Close)
 		origAllowlist := geofileAllowlist
-		geofileAllowlist = map[string]geofileEntry{"geoip_IR.dat": {srv.URL + "/ir", "geoip.dat", "geoip_IR.dat"}}
+		geofileAllowlist = map[string]geofileEntry{"geoip_IR.dat": {srv.URL + "/ir", "geoip.dat", "geoip_IR.dat", ""}}
 		t.Cleanup(func() { geofileAllowlist = origAllowlist })
 
 		xrayReleaseServer(t, "v26.12.22", xrayReleaseZip(t, modern))
@@ -807,7 +807,7 @@ func TestUpdateXrayUnscheduledGeodata(t *testing.T) {
 		}))
 		t.Cleanup(srv.Close)
 		origAllowlist := geofileAllowlist
-		geofileAllowlist = map[string]geofileEntry{"geoip_IR.dat": {srv.URL + "/ir", "geoip.dat", "geoip_IR.dat"}}
+		geofileAllowlist = map[string]geofileEntry{"geoip_IR.dat": {srv.URL + "/ir", "geoip.dat", "geoip_IR.dat", ""}}
 		t.Cleanup(func() { geofileAllowlist = origAllowlist })
 
 		xrayReleaseServer(t, "v26.10.21", xrayReleaseZip(t, unknown))
@@ -906,8 +906,8 @@ func TestUpdateXrayUnscheduledGeodata(t *testing.T) {
 			t.Cleanup(geoSrv.Close)
 			origAllowlist := geofileAllowlist
 			geofileAllowlist = map[string]geofileEntry{
-				"geoip_IR.dat": {geoSrv.URL + "/ir", "geoip.dat", "geoip_IR.dat"},
-				"geoip_RU.dat": {geoSrv.URL + "/ru", "geoip.dat", "geoip_RU.dat"},
+				"geoip_IR.dat": {geoSrv.URL + "/ir", "geoip.dat", "geoip_IR.dat", ""},
+				"geoip_RU.dat": {geoSrv.URL + "/ru", "geoip.dat", "geoip_RU.dat", ""},
 			}
 			t.Cleanup(func() { geofileAllowlist = origAllowlist })
 
@@ -1042,8 +1042,8 @@ func TestUpdateXrayUnscheduledGeodata(t *testing.T) {
 				t.Cleanup(geoSrv.Close)
 				origAllowlist := geofileAllowlist
 				geofileAllowlist = map[string]geofileEntry{
-					"geoip_IR.dat": {geoSrv.URL + "/ir", "geoip.dat", "geoip_IR.dat"},
-					"geoip_RU.dat": {geoSrv.URL + "/ru", "geoip.dat", "geoip_RU.dat"},
+					"geoip_IR.dat": {geoSrv.URL + "/ir", "geoip.dat", "geoip_IR.dat", ""},
+					"geoip_RU.dat": {geoSrv.URL + "/ru", "geoip.dat", "geoip_RU.dat", ""},
 				}
 				t.Cleanup(func() { geofileAllowlist = origAllowlist })
 
@@ -1183,8 +1183,8 @@ func TestUpdateXrayUnscheduledGeodata(t *testing.T) {
 			t.Cleanup(geoSrv.Close)
 			origAllowlist := geofileAllowlist
 			geofileAllowlist = map[string]geofileEntry{
-				"geoip_IR.dat": {geoSrv.URL + "/ir", "geoip.dat", "geoip_IR.dat"},
-				"geoip_RU.dat": {geoSrv.URL + "/ru", "geoip.dat", "geoip_RU.dat"},
+				"geoip_IR.dat": {geoSrv.URL + "/ir", "geoip.dat", "geoip_IR.dat", ""},
+				"geoip_RU.dat": {geoSrv.URL + "/ru", "geoip.dat", "geoip_RU.dat", ""},
 			}
 			t.Cleanup(func() { geofileAllowlist = origAllowlist })
 
@@ -1561,8 +1561,8 @@ func TestPrepareAndCheckStagedXrayGuards(t *testing.T) {
 			t.Cleanup(srv.Close)
 			origAllowlist := geofileAllowlist
 			geofileAllowlist = map[string]geofileEntry{
-				"geoip_IR.dat": {srv.URL + "/ir", "geoip.dat", "geoip_IR.dat"},
-				"geoip_RU.dat": {srv.URL + "/ru", "geoip.dat", "geoip_RU.dat"},
+				"geoip_IR.dat": {srv.URL + "/ir", "geoip.dat", "geoip_IR.dat", ""},
+				"geoip_RU.dat": {srv.URL + "/ru", "geoip.dat", "geoip_RU.dat", ""},
 			}
 			t.Cleanup(func() { geofileAllowlist = origAllowlist })
 

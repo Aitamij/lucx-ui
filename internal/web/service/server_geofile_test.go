@@ -987,77 +987,6 @@ func TestCandidateDependenciesFollowUnscheduledGeodataOnACoreThatStatsIt(t *test
 	}
 }
 
-// serveGeoipIR makes upstream the only source of geoip_IR.dat and returns its release.
-func serveGeoipIR(t *testing.T, upstream fakeUpstream) (release func()) {
-	t.Helper()
-	upstream.repo = "ir"
-	srv, _, release := heldGeofileServer(t, []fakeUpstream{upstream})
-	original := geofileAllowlist
-	geofileAllowlist = map[string]geofileEntry{"geoip_IR.dat": {srv.URL + "/ir", "geoip.dat", "geoip_IR.dat", ""}}
-	t.Cleanup(func() { geofileAllowlist = original })
-	return release
-}
-
-type geofileOnDemand struct {
-	svc       *XrayService
-	binFolder string
-	launches  string
-	// routeOnGeofile makes the config name geoip_IR.dat; release lets a held download finish.
-	routeOnGeofile func()
-	release        func()
-}
-
-// geofileOnDemandFixture is a panel without geoip_IR.dat on disk and a fake core that
-// appends a line to launches on every start.
-func geofileOnDemandFixture(t *testing.T, upstream fakeUpstream) geofileOnDemand {
-	t.Helper()
-	if runtime.GOOS == "windows" {
-		t.Skip("shell stand-in requires POSIX /bin/sh")
-	}
-	launches := filepath.Join(t.TempDir(), "launches")
-	svc, _ := setupStageBReadinessFixture(t, testxray.CoreScriptWithPreStart("26.10.21", true, fmt.Sprintf("echo x >> %q", launches)))
-	unsetXrayAssetLocation(t)
-	// Another test's failed download would otherwise word this one's first refusal.
-	clear(xrayGeofileFetches.failures)
-	t.Cleanup(func() { clear(xrayGeofileFetches.failures) })
-
-	release := serveGeoipIR(t, upstream)
-
-	routeOnGeofile := func() {
-		t.Helper()
-		settings := SettingService{}
-		template, err := settings.GetXrayConfigTemplate()
-		if err != nil {
-			t.Fatal(err)
-		}
-		routed := strings.Replace(template, `"rules":[`, `"rules":[{"type":"field","ip":["`+geofileRule+`"],"outboundTag":"direct"},`, 1)
-		if routed == template {
-			t.Fatal("the fixture template has no routing rules to extend")
-		}
-		if err := settings.saveSetting("xrayTemplateConfig", routed); err != nil {
-			t.Fatal(err)
-		}
-	}
-	// Registered last, so they run first: a download must not outlive the fixture it restarts.
-	t.Cleanup(xrayGeofileFetches.running.Wait)
-	t.Cleanup(release)
-	return geofileOnDemand{svc: svc, binFolder: config.GetBinFolderPath(), launches: launches, routeOnGeofile: routeOnGeofile, release: release}
-}
-
-const (
-	geofileRule    = "ext:geoip_IR.dat:ir"
-	geofileWaiting = "config refused: downloading geo database geoip_IR.dat, which the config uses"
-)
-
-func coreLaunches(t *testing.T, launches string) int {
-	t.Helper()
-	raw, err := os.ReadFile(launches)
-	if err != nil && !os.IsNotExist(err) {
-		t.Fatal(err)
-	}
-	return strings.Count(string(raw), "x")
-}
-
 func scheduleGeoipIR(t *testing.T) {
 	t.Helper()
 	setTemplateGeodata(t, scheduledGeoipIR)
@@ -1785,7 +1714,7 @@ func TestRestartXrayLegacyUnscheduledGeodata(t *testing.T) {
 		}))
 		t.Cleanup(srv.Close)
 		origAllowlist := geofileAllowlist
-		geofileAllowlist = map[string]geofileEntry{"geoip_IR.dat": {srv.URL + "/ir", "geoip.dat", "geoip_IR.dat"}}
+		geofileAllowlist = map[string]geofileEntry{"geoip_IR.dat": {srv.URL + "/ir", "geoip.dat", "geoip_IR.dat", ""}}
 		t.Cleanup(func() { geofileAllowlist = origAllowlist })
 
 		writeTemplateGeodata(t, unscheduledGeoipIR)
@@ -1924,7 +1853,7 @@ func TestRealCoreStartsWithScheduledAndModernUnscheduledGeodata(t *testing.T) {
 		}))
 		t.Cleanup(srv.Close)
 		origAllowlist := geofileAllowlist
-		geofileAllowlist = map[string]geofileEntry{"geoip_IR.dat": {srv.URL + "/ir", "geoip.dat", "geoip_IR.dat"}}
+		geofileAllowlist = map[string]geofileEntry{"geoip_IR.dat": {srv.URL + "/ir", "geoip.dat", "geoip_IR.dat", ""}}
 		t.Cleanup(func() { geofileAllowlist = origAllowlist })
 
 		for _, rawGeodata := range []string{unscheduledGeoipIR, nullCronGeoipIR} {

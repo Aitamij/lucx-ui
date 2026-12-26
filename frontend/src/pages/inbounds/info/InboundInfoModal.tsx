@@ -1,4 +1,6 @@
 import { Fragment, useCallback, useEffect, useMemo, useState } from 'react';
+import { useQuery } from '@tanstack/react-query';
+import { fetchInboundLinks } from '@/api/shareLinks';
 import { useTranslation } from 'react-i18next';
 import { Button, Divider, Modal, Spin, Tabs, Tag, Tooltip } from 'antd';
 import { CopyOutlined, SyncOutlined, DeleteOutlined, DownloadOutlined } from '@ant-design/icons';
@@ -58,7 +60,7 @@ export default function InboundInfoModal({
   const [clientStats, setClientStats] = useState<ClientStats | null>(null);
   const [peerConfigs, setPeerConfigs] = useState<string[][]>([]);
   const [peerLinks, setPeerLinks] = useState<string[][]>([]);
-  const [links, setLinks] = useState<{ remark?: string; link: string }[]>([]);
+  const [localLinks, setLinks] = useState<{ remark?: string; link: string }[]>([]);
   const [subLink, setSubLink] = useState('');
   const [subJsonLink, setSubJsonLink] = useState('');
   const [subClashLink, setSubClashLink] = useState('');
@@ -211,6 +213,18 @@ export default function InboundInfoModal({
     setClientIpsArray([]);
     setClientIpsText('');
   }
+
+  const serverRendered =
+    dbInbound?.protocol === Protocols.MRTT || dbInbound?.protocol === Protocols.MASQUE;
+  const serverLinks = useQuery({
+    queryKey: ['inbound-share-links', dbInbound?.id, clientSettings?.email],
+    queryFn: () => fetchInboundLinks(dbInbound!.id, clientSettings?.email),
+    enabled: open && serverRendered && !!dbInbound?.id && !!clientSettings?.email,
+    gcTime: 0,
+  });
+  const links = serverRendered
+    ? (serverLinks.data ?? []).map((link) => ({ link, remark: dbInbound?.remark }))
+    : localLinks;
 
   useEffect(() => {
     if (!open || !ipLimitEnable || !(clientSettings?.limitIp && clientSettings.limitIp > 0)) return;
