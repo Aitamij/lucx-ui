@@ -90,7 +90,7 @@ describe('RuleFormModal edit preserves unsurfaced fields', () => {
     );
   });
 
-  it('keeps every AWG client distinct in the picker (no virtual-list reuse)', async () => {
+  it('keeps distinct AWG clients searchable in the virtualized picker', async () => {
     const clients = Array.from({ length: 40 }, (_, i) => ({
       id: i + 1,
       email: `peer_${String(i + 1).padStart(2, '0')}`,
@@ -124,10 +124,14 @@ describe('RuleFormModal edit preserves unsurfaced fields', () => {
     await waitFor(() => expect(queryClient.getQueryData(['inbounds', 'options'])).toBeTruthy());
 
     const labels = listSelectOptions('clientPick');
-    expect(document.querySelector('.rc-virtual-list')).toBeNull();
-    expect(new Set(labels).size).toBe(40);
+    expect(new Set(labels).size).toBe(labels.length);
+    expect(labels.length).toBeLessThan(40);
     expect(labels).toContain('peer_01 · AWG · 10.200.2.1/32');
-    expect(labels).toContain('peer_40 · AWG · 10.200.2.40/32');
+    const picker = document.getElementById('clientPick') as HTMLInputElement;
+    fireEvent.change(picker, { target: { value: 'peer_40' } });
+    await waitFor(() =>
+      expect(listSelectOptions('clientPick')).toContain('peer_40 · AWG · 10.200.2.40/32'),
+    );
   });
 
   it('does not seed inbound tags into the picker and never rewrites them (separate field)', async () => {

@@ -901,8 +901,8 @@ func (s *ClientService) addInboundClientWithCreated(inboundSvc *InboundService, 
 			if nErr != nil {
 				return nErr
 			}
-			if normalized {
-				oldSettings["clients"] = append(append([]any(nil), oldClients...), interfaceClients...)
+			if normalized && !shareOnlySidecar(oldInbound.Protocol) {
+				oldSettings["clients"] = append(append([]any(nil), txOldClients...), interfaceClients...)
 				updatedSettings, mErr := json.MarshalIndent(oldSettings, "", "  ")
 				if mErr != nil {
 					return mErr
