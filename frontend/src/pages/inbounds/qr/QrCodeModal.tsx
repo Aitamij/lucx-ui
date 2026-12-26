@@ -61,7 +61,7 @@ export default function QrCodeModal({
   hosts = EMPTY_HOSTS,
 }: QrCodeModalProps) {
   const { t } = useTranslation();
-  const { status } = useStatusQuery();
+  const { status, fetched: statusFetched } = useStatusQuery();
   const [localLinks, setLinks] = useState<{ remark?: string; link: string }[]>([]);
   const [wireguardConfigs, setWireguardConfigs] = useState<string[][]>([]);
   const [wireguardLinks, setWireguardLinks] = useState<string[][]>([]);
@@ -82,6 +82,7 @@ export default function QrCodeModal({
     nodeAddress: typeof nodeAddress;
     subSettings: typeof subSettings;
     hosts: typeof hosts;
+    statusFetched: boolean;
     moduleAwg3: boolean;
     moduleAwg31: boolean;
   } | null>(null);
@@ -94,6 +95,7 @@ export default function QrCodeModal({
       syncedProps.nodeAddress !== nodeAddress ||
       syncedProps.subSettings !== subSettings ||
       syncedProps.hosts !== hosts ||
+      syncedProps.statusFetched !== statusFetched ||
       syncedProps.moduleAwg3 !== status.awg.moduleAwg3 ||
       syncedProps.moduleAwg31 !== status.awg.moduleAwg31)
   ) {
@@ -103,6 +105,7 @@ export default function QrCodeModal({
       nodeAddress,
       subSettings,
       hosts,
+      statusFetched,
       moduleAwg3: status.awg.moduleAwg3,
       moduleAwg31: status.awg.moduleAwg31,
     });
@@ -172,7 +175,7 @@ export default function QrCodeModal({
         remark: peerRemark,
         hostOverride: nodeAddress,
         fallbackHostname,
-        nodeId: dbInbound.nodeId,
+        nodeId: statusFetched ? dbInbound.nodeId : undefined,
         hostAwgSupport: {
           moduleAwg3: status.awg.moduleAwg3,
           moduleAwg31: status.awg.moduleAwg31,

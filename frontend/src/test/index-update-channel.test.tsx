@@ -38,7 +38,7 @@ beforeEach(() => {
       return {
         success: true,
         obj: {
-          channel: 'dev',
+          channel: 'stable',
           currentVersion: '3.13.0',
           latestVersion: '3.13.0',
           updateAvailable: false,
@@ -57,7 +57,7 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-it('loads the saved update channel into the panel update modal', async () => {
+it('uses the stable LucX update channel despite a legacy dev setting', async () => {
   renderWithProviders(<IndexPage />);
 
   await waitFor(() => {
@@ -66,11 +66,7 @@ it('loads the saved update channel into the panel update modal', async () => {
 
   fireEvent.click(screen.getByRole('button', { name: 'v3.13.0' }));
 
-  const channel = await screen.findByRole('switch', { name: 'Dev channel' });
-  expect(channel.getAttribute('aria-checked')).toBe('true');
-
-  fireEvent.click(channel);
-  await waitFor(() => {
-    expect(post).toHaveBeenCalledWith('/panel/api/server/setUpdateChannel', { dev: false });
-  });
+  await screen.findByRole('dialog');
+  expect(screen.queryByRole('switch', { name: 'Dev channel' })).toBeNull();
+  expect(post).not.toHaveBeenCalledWith('/panel/api/server/setUpdateChannel', expect.anything());
 });

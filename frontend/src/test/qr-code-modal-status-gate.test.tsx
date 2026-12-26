@@ -5,22 +5,22 @@ import QrCodeModal from '@/pages/inbounds/qr/QrCodeModal';
 import { Status } from '@/models/status';
 import type { AwgInboundSettings } from '@/schemas/protocols/inbound/awg';
 
-const { statusHook, genAwgConfigsSpy } = vi.hoisted(() => ({
+const { statusHook, awgPeerOutputsSpy } = vi.hoisted(() => ({
   statusHook: vi.fn(),
-  genAwgConfigsSpy: vi.fn(),
+  awgPeerOutputsSpy: vi.fn(),
 }));
 
 vi.mock('@/api/queries/useStatusQuery', () => ({
   useStatusQuery: statusHook,
 }));
 
-vi.mock('@/lib/xray/inbound-link', async (importOriginal) => {
-  const actual = await importOriginal<typeof import('@/lib/xray/inbound-link')>();
+vi.mock('@/pages/inbounds/info/peerLinks', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('@/pages/inbounds/info/peerLinks')>();
   return {
     ...actual,
-    genAwgConfigs: (input: Parameters<typeof actual.genAwgConfigs>[0]) => {
-      genAwgConfigsSpy(input);
-      return actual.genAwgConfigs(input);
+    awgPeerOutputs: (input: Parameters<typeof actual.awgPeerOutputs>[0]) => {
+      awgPeerOutputsSpy(input);
+      return actual.awgPeerOutputs(input);
     },
   };
 });
@@ -113,8 +113,8 @@ describe('QrCodeModal AWG host-capability gate', () => {
       refresh: async () => {},
     });
     renderWithProviders(<QrCodeModal open onClose={() => {}} dbInbound={localAwgDbInbound()} />);
-    expect(genAwgConfigsSpy).toHaveBeenCalledTimes(1);
-    expect(genAwgConfigsSpy.mock.calls[0][0].nodeId).toBeUndefined();
+    expect(awgPeerOutputsSpy).toHaveBeenCalledTimes(1);
+    expect(awgPeerOutputsSpy.mock.calls[0][0].nodeId).toBeUndefined();
   });
 
   it('gates on the real host capability once status has resolved', () => {
@@ -125,6 +125,6 @@ describe('QrCodeModal AWG host-capability gate', () => {
       refresh: async () => {},
     });
     renderWithProviders(<QrCodeModal open onClose={() => {}} dbInbound={localAwgDbInbound()} />);
-    expect(genAwgConfigsSpy.mock.calls[0][0].nodeId).toBeNull();
+    expect(awgPeerOutputsSpy.mock.calls[0][0].nodeId).toBeNull();
   });
 });

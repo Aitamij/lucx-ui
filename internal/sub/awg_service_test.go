@@ -58,9 +58,13 @@ func TestGetAwg_HostEndpoints(t *testing.T) {
 		seedHostedClient(t)
 		seedHost(t, &model.Host{InboundId: ib.Id, SortOrder: 1, Remark: "A", Address: "a.cdn.com", Port: 443})
 		seedHost(t, &model.Host{InboundId: ib.Id, SortOrder: 2, Remark: "B", Address: "b.cdn.com", Port: 8443})
-		body, _, err := NewSubAwgService(NewSubService("")).GetAwg(subID, "req.example.com", "", 0)
+		observation := (&subscriptionFetchCursors{}).observe(subID)
+		body, _, err := NewSubAwgService(NewSubService("")).GetAwg(subID, "req.example.com", "", 0, observation)
 		if err != nil {
 			t.Fatalf("GetAwg: %v", err)
+		}
+		if len(observation.identities) != 1 {
+			t.Fatalf("AWG fetch identities = %v, want one", observation.identities)
 		}
 		for _, want := range []string{"Endpoint = a.cdn.com:443", "Endpoint = b.cdn.com:8443", "# awg-h - A", "# awg-h - B"} {
 			if !strings.Contains(body, want) {
