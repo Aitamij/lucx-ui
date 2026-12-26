@@ -887,7 +887,7 @@ func (s *ClientService) UpdateInboundClient(inboundSvc *InboundService, data *mo
 		newClientId = clients[0].Email
 	case "hysteria":
 		newClientId = clients[0].Auth
-	case "wireguard", "amneziawg", "awg", "naive", "olcrtc", "qwdtt", "csqtt", "mrtt", "masterdns", "aivpn", "openflux", "mieru", "trusttunnel", "anytls", "tproxy", "cover", "gateway":
+	case "wireguard", "amneziawg", "awg", "naive", "olcrtc", "qwdtt", "csqtt", "mrtt", "masterdns", "aivpn", "openflux", "mieru", "trusttunnel", "anytls", "tproxy", "cover", "gateway", "wgosocks", "telemt":
 		newClientId = clients[0].Email
 	case "mtproto":
 		newClientId = clients[0].Email
@@ -1065,6 +1065,15 @@ func (s *ClientService) UpdateInboundClient(inboundSvc *InboundService, data *mo
 					newMap["forwardedPorts"] = clients[0].ForwardedPortsSpec()
 				}
 			}
+			// LUCX-HOOK: preserve wgosocks RFC 1929 login across partial or direct edits.
+			if oldInbound.Protocol == model.Wgosocks && oldClientMap != nil {
+				if login, ok2 := oldClientMap["login"].(string); ok2 && strings.TrimSpace(login) != "" {
+					if cur, _ := newMap["login"].(string); strings.TrimSpace(cur) == "" {
+						newMap["login"] = login
+					}
+				}
+			}
+			// END LUCX-HOOK
 			// Withdrawn forwards are stored as no spec at all, whatever the protocol.
 			if clients[0].ForwardedPortsSpec() == "" {
 				delete(newMap, "forwardedPorts")

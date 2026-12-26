@@ -320,6 +320,9 @@ func (s *ClientService) Create(inboundSvc *InboundService, payload *ClientCreate
 	adds := make([]*model.Inbound, 0, len(createTargets))
 	for _, inbound := range createTargets {
 		per := client
+		if inbound.Protocol != model.Wgosocks {
+			per.Login = ""
+		}
 		clearBroadcastTunnelIP(&per, inbound.Protocol, tunnelN)
 		clearForeignTunnelFields(&per, inbound.Protocol)
 		if ips, ok := client.AllowedIPsByInbound[inbound.Id]; ok {
@@ -555,6 +558,34 @@ func (s *ClientService) fillProtocolDefaultsAgainstExisting(c *model.Client, ib 
 			c.Secret = model.GenerateFakeTLSSecret(telemtDomainFromSettings(ib.Settings))
 		}
 	case model.Wgosocks:
+		if strings.TrimSpace(c.Login) == "" {
+			matchEmail := c.Email
+			if len(identityEmail) > 0 && strings.TrimSpace(identityEmail[0]) != "" {
+				matchEmail = identityEmail[0]
+			}
+			for _, prev := range existing {
+				if strings.EqualFold(prev.Email, matchEmail) && strings.TrimSpace(prev.Login) != "" {
+					c.Login = prev.Login
+					break
+				}
+			}
+			if strings.TrimSpace(c.Login) == "" && ib != nil && ib.Settings != "" {
+				var parsed struct {
+					Clients []struct {
+						Email string `json:"email"`
+						Login string `json:"login"`
+					} `json:"clients"`
+				}
+				if json.Unmarshal([]byte(ib.Settings), &parsed) == nil {
+					for _, prev := range parsed.Clients {
+						if strings.EqualFold(prev.Email, matchEmail) && strings.TrimSpace(prev.Login) != "" {
+							c.Login = prev.Login
+							break
+						}
+					}
+				}
+			}
+		}
 		if strings.TrimSpace(c.Login) == "" {
 			c.Login = tunnel.MintWgosocksSecret(8)
 		}
@@ -935,10 +966,27 @@ func (s *ClientService) update(inboundSvc *InboundService, id int, updated model
 		if existing.Email == "" {
 			continue
 		}
-		if err := s.fillProtocolDefaultsAgainstExisting(&updated, inbound, existingClientsByInbound[ibId], existing.Email); err != nil {
+		clientForInbound := updated
+		if err := s.fillProtocolDefaultsAgainstExisting(&clientForInbound, inbound, existingClientsByInbound[ibId], existing.Email); err != nil {
 			return false, err
 		}
-		clientForInbound := updated
+		// Propagate freshly minted shared credentials to subsequent inbounds
+		// without leaking a wgosocks per-inbound RFC 1929 login across inbounds.
+		if updated.ID == "" {
+			updated.ID = clientForInbound.ID
+		}
+		if updated.Password == "" {
+			updated.Password = clientForInbound.Password
+		}
+		if updated.Auth == "" {
+			updated.Auth = clientForInbound.Auth
+		}
+		if updated.Secret == "" {
+			updated.Secret = clientForInbound.Secret
+		}
+		if updated.PreSharedKey == "" {
+			updated.PreSharedKey = clientForInbound.PreSharedKey
+		}
 		if inbound.Protocol == model.WireGuard && tunnelCount > 1 {
 			clientForInbound.WireguardDevices = nil
 		}
