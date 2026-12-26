@@ -104,8 +104,14 @@ func TriggerCsqttMemberSync() {
 }
 
 func (s *CsqttMemberService) SyncAll(ctx context.Context) error {
-	s.mu.Lock()
+	// The periodic job and mutation-triggered job share one bounded sync. Do
+	// not queue a second worker while the first is waiting for the remote API.
+	if !s.mu.TryLock() {
+		return nil
+	}
 	defer s.mu.Unlock()
+	ctx, cancel := context.WithTimeout(ctx, 15*time.Second)
+	defer cancel()
 
 	// An absent sidecar must not cause a large inbound-settings read on
 	// ordinary client mutations. Only fetch settings for existing members.

@@ -343,7 +343,9 @@ func (s *InboundService) GetInboundsSlim(userId int) ([]*model.Inbound, error) {
 	// math may see the cross-panel totals a master pushed.
 	s.overlayInboundsClientStats(db, inbounds)
 	for _, ib := range inbounds {
-		ib.Settings = slimSettingsClients(ib.Settings)
+		if !shareOnlySidecar(ib.Protocol) { // LUCX-HOOK: relational membership is projected below.
+			ib.Settings = slimSettingsClients(ib.Settings)
+		}
 	}
 	// LUCX-HOOK: share-only sidecars keep clients in client_inbounds, not settings.
 	s.injectShareOnlySlimClients(db, inbounds)
