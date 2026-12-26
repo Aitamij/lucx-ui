@@ -1237,6 +1237,14 @@ func (s *ClientService) bulkAdjustInboundClients(
 				rt, push, _, perr := inboundSvc.nodePushPlan(oldInbound)
 				if perr != nil {
 					logger.Warning("BulkAdjust: node runtime lookup failed:", perr)
+				} else if txErr := mutation.commit(oldInbound, nodeClientDelta, func(tx *gorm.DB) error {
+					return nil
+				}); txErr != nil {
+					s.recordClientNodeFailure(oldInbound.NodeID, &txErr)
+					for email := range wantedEmails {
+						res.perEmailSkipped[email] = txErr.Error()
+					}
+					return res
 				} else if push {
 					nowMs := time.Now().Unix() * 1000
 					mutation.push(s, rt, oldInbound, func(ctx context.Context, batch *nodeClientBatch) bool {
@@ -1362,6 +1370,14 @@ func (s *ClientService) bulkAdjustInboundClients(
 				rt, push, _, perr := inboundSvc.nodePushPlan(oldInbound)
 				if perr != nil {
 					logger.Warning("BulkAdjust: node runtime lookup failed:", perr)
+				} else if txErr := mutation.commit(oldInbound, nodeClientDelta, func(tx *gorm.DB) error {
+					return nil
+				}); txErr != nil {
+					s.recordClientNodeFailure(oldInbound.NodeID, &txErr)
+					for email := range foundEmails {
+						res.perEmailSkipped[email] = txErr.Error()
+					}
+					return res
 				} else if push {
 					mutation.push(s, rt, oldInbound, func(ctx context.Context, batch *nodeClientBatch) bool {
 						for email := range foundEmails {

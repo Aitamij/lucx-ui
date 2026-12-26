@@ -1382,6 +1382,12 @@ func (s *ClientService) updateInboundClient(inboundSvc *InboundService, data *mo
 			if perr != nil {
 				return false, perr
 			}
+			if txErr := mutation.commit(oldInbound, nodeClientDelta, func(tx *gorm.DB) error {
+				return nil
+			}); txErr != nil {
+				s.recordClientNodeFailure(oldInbound.NodeID, &txErr)
+				return false, txErr
+			}
 			if push {
 				mutation.push(s, rt, oldInbound, func(ctx context.Context, batch *nodeClientBatch) bool {
 					return batch.acknowledge(rt.UpdateUser(ctx, oldInbound, oldEmail, clients[0]))

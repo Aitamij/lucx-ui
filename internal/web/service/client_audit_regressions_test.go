@@ -3,6 +3,7 @@ package service
 import (
 	"encoding/json"
 	"testing"
+	"time"
 
 	"github.com/mhsanaei/3x-ui/v3/internal/database"
 	"github.com/mhsanaei/3x-ui/v3/internal/database/model"
@@ -141,7 +142,12 @@ func TestWgosocksAndTelemtClientUpdatesAndBulkOps(t *testing.T) {
 	// Seed client records + mappings.
 	wgoRec := &model.ClientRecord{Email: "wgo@x", Password: "pw1", SubID: "sub-wgo", Enable: true}
 	telemtRec := &model.ClientRecord{Email: "telemt@x", Secret: "0123456789abcdef0123456789abcdef", SubID: "sub-telemt", Enable: true}
-	csqttRec := &model.ClientRecord{Email: "csqtt@x", SubID: "sub-csqtt", Enable: true}
+	csqttRec := &model.ClientRecord{
+		Email:      "csqtt@x",
+		SubID:      "sub-csqtt",
+		Enable:     true,
+		ExpiryTime: time.Now().Add(48 * time.Hour).UnixMilli(),
+	}
 	for _, rec := range []*model.ClientRecord{wgoRec, telemtRec, csqttRec} {
 		if err := db.Create(rec).Error; err != nil {
 			t.Fatalf("create record %s: %v", rec.Email, err)

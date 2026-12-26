@@ -256,13 +256,13 @@ func (s *ClientService) CreateWithContext(ctx context.Context, inboundSvc *Inbou
 	// A repeated id adds nothing but another copy of the client held through the fan-out.
 	payload.InboundIds = uniqueInts(payload.InboundIds)
 	client := payload.Client
-	// LUCX-HOOK: keep LimitHwid aligned between payload.LimitHwid and client.LimitHwid
-	// so both JSON and direct Go callers push the intended limit to remote nodes.
+	// LUCX-HOOK: reconcile LimitHwid from either payload.LimitHwid or client.LimitHwid,
+	// then keep client.LimitHwid=0 during inbound writes so a partial create failure
+	// leaves clients.limit_hwid untouched; stamp it onto remote create pushes only after saveErr == nil.
 	if payload.LimitHwid == 0 && client.LimitHwid != 0 {
 		payload.LimitHwid = client.LimitHwid
-	} else {
-		client.LimitHwid = payload.LimitHwid
 	}
+	client.LimitHwid = 0
 	if strings.TrimSpace(client.Email) == "" {
 		return false, common.NewError("client email is required")
 	}
@@ -409,6 +409,9 @@ func (s *ClientService) CreateWithContext(ctx context.Context, inboundSvc *Inbou
 	}
 	if saveErr == nil && (payload.LimitHwid > 0 || (emailTaken && existing.LimitHwid != payload.LimitHwid)) {
 		saveErr = s.setClientLimitHwidByEmail(client.Email, payload.LimitHwid)
+	}
+	if saveErr == nil && payload.LimitHwid > 0 {
+		stampQueuedCreateLimitHwid(pushes, payload.LimitHwid)
 	}
 	// LUCX-HOOK: AWG/WG links store an empty flow_override, so settleRecordFlows
 	// would clear the Vision the editor round-trips on clients.flow.
