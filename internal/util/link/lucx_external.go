@@ -16,6 +16,10 @@ import (
 // outbound importer cannot turn an opaque sidecar URI into a fake template row.
 func ParseExternalLink(raw string) (*ParseResult, error) {
 	trimmed := strings.TrimSpace(raw)
+	// External AWG links may also be opaque keys consumed by another app.
+	if strings.HasPrefix(trimmed, "awg://") || strings.HasPrefix(trimmed, "amneziawg://") {
+		return parseLucxOpaqueShareLink(trimmed)
+	}
 	res, err := ParseLink(trimmed)
 	if err == nil || err.Error() != "unsupported link scheme" {
 		return res, err

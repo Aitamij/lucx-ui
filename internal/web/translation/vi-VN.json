@@ -356,7 +356,6 @@
       "awgRestartPopover": "AWG interfaces restarted",
       "logLines": "Số dòng",
       "timeRange": "Khoảng thời gian",
-      "devChannel": "Kênh phát triển",
       "devChannelWarning": "Bản dev bám theo từng commit trên main và không phải bản ổn định — không có hạ cấp tự động.",
       "currentCommit": "Commit hiện tại",
       "latestCommit": "Commit mới nhất",

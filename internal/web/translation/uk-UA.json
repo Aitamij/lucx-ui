@@ -356,7 +356,6 @@
       "awgRestartPopover": "AWG interfaces restarted",
       "logLines": "Кількість рядків",
       "timeRange": "Часовий діапазон",
-      "devChannel": "Канал розробки",
       "devChannelWarning": "Збірки розробки відстежують кожен коміт у main і не є стабільними релізами — автоматичного відкату немає.",
       "currentCommit": "Поточний коміт",
       "latestCommit": "Останній коміт",

@@ -356,7 +356,6 @@
       "awgRestartPopover": "AWG interfaces restarted",
       "logLines": "Number of lines",
       "timeRange": "Time range",
-      "devChannel": "Dev channel",
       "devChannelWarning": "Dev builds track every commit on main and aren't stable releases — there is no automatic downgrade.",
       "currentCommit": "Current commit",
       "latestCommit": "Latest commit",

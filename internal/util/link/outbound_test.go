@@ -949,3 +949,16 @@ func TestParseLinkRejectsDeeplyNestedJSON(t *testing.T) {
 		t.Fatalf("a real download stream with a finalmask was refused: %v", err)
 	}
 }
+
+func TestParseAmneziaWGURL(t *testing.T) {
+	res, err := ParseLink("amneziawg://private@vpn.example.com:51820?address=10.8.0.2%2F32&publickey=public&jc=4&h1=1-5&keepalive=20#vpn")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if res.Outbound["protocol"] != "amneziawg" || res.Outbound["tag"] != "vpn" {
+		t.Fatalf("outbound: %+v", res.Outbound)
+	}
+	if _, err := ParseLink("awg://missing@vpn.example.com:51820"); err == nil {
+		t.Fatal("accepted link without required client settings")
+	}
+}

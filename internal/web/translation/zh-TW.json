@@ -356,7 +356,6 @@
       "awgRestartPopover": "AWG interfaces restarted",
       "logLines": "行數",
       "timeRange": "時間範圍",
-      "devChannel": "開發通道",
       "devChannelWarning": "開發版會追蹤 main 的每次提交，並非穩定版本，且無法自動降級。",
       "currentCommit": "目前提交",
       "latestCommit": "最新提交",

@@ -194,6 +194,8 @@ func parseLinkByScheme(link string, inflateBudget *int) (*ParseResult, error) {
 		return parseWireguard(link)
 	case strings.HasPrefix(link, "masque://"):
 		return parseMasque(link)
+	case strings.HasPrefix(link, "awg://"), strings.HasPrefix(link, "amneziawg://"):
+		return parseAmneziaWGURL(link) // LUCX-HOOK
 	case strings.HasPrefix(link, "vpn://"):
 		return parseAmneziaVPN(link, inflateBudget)
 	default:
@@ -789,6 +791,54 @@ func parseWireguard(link string) (*ParseResult, error) {
 }
 
 // --- amneziawg (vpn://) ---
+
+// LUCX-HOOK: LucX's AWG client links use a URL with the client private key in
+// userinfo. Normalize its known fields through the same parser as vpn://.
+func parseAmneziaWGURL(link string) (*ParseResult, error) {
+	u, remark, err := parseShareURL(link)
+	if err != nil {
+		return nil, err
+	}
+	params := u.Query()
+	if u.User == nil || u.User.Username() == "" || u.Hostname() == "" || u.Port() == "" || params.Get("publickey") == "" || params.Get("address") == "" {
+		return nil, fmt.Errorf("amneziawg link lacks private key, public key, address or endpoint")
+	}
+	var conf strings.Builder
+	write := func(key, value string) error {
+		if value == "" {
+			return nil
+		}
+		if strings.ContainsAny(value, "\r\n") {
+			return fmt.Errorf("invalid amneziawg %s", key)
+		}
+		fmt.Fprintf(&conf, "%s = %s\n", key, value)
+		return nil
+	}
+	conf.WriteString("[Interface]\n")
+	if err := write("privatekey", u.User.Username()); err != nil {
+		return nil, err
+	}
+	for _, key := range []string{"address", "dns", "mtu", "jc", "jmin", "jmax", "s1", "s2", "s3", "s4", "h1", "h2", "h3", "h4", "i1", "i2", "i3", "i4", "i5", "headerprotectionkey", "contentpaddingaddition", "rekeyaftertime", "rekeytimeout", "rejectaftertime", "keepalivetimeout", "maxhandshakeattempts", "randomtrailers", "disablecookies"} {
+		if err := write(key, params.Get(key)); err != nil {
+			return nil, err
+		}
+	}
+	conf.WriteString("[Peer]\n")
+	if err := write("endpoint", u.Host); err != nil {
+		return nil, err
+	}
+	for _, key := range []string{"publickey", "presharedkey", "allowedips"} {
+		if err := write(key, params.Get(key)); err != nil {
+			return nil, err
+		}
+	}
+	if err := write("persistentkeepalive", params.Get("keepalive")); err != nil {
+		return nil, err
+	}
+	return amneziaWGOutboundFromConf(conf.String(), remark)
+}
+
+// END LUCX-HOOK
 
 // maxAmneziaVPNPayload bounds the inflated AmneziaVPN key; a real one is a few KiB.
 const maxAmneziaVPNPayload = 1 << 20

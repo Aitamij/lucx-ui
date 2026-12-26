@@ -356,7 +356,6 @@
       "awgRestartPopover": "AWG interfaces restarted",
       "logLines": "行数",
       "timeRange": "期間",
-      "devChannel": "開発チャンネル",
       "devChannelWarning": "開発ビルドは main の各コミットを追跡し、安定版ではありません。自動ダウングレードはありません。",
       "currentCommit": "現在のコミット",
       "latestCommit": "最新のコミット",

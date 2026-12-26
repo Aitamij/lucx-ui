@@ -356,7 +356,6 @@
       "awgRestartPopover": "AWG interfaces restarted",
       "logLines": "Jumlah baris",
       "timeRange": "Rentang waktu",
-      "devChannel": "Kanal dev",
       "devChannelWarning": "Build dev mengikuti setiap commit di main dan bukan rilis stabil — tidak ada penurunan versi otomatis.",
       "currentCommit": "Commit saat ini",
       "latestCommit": "Commit terbaru",

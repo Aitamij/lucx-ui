@@ -356,7 +356,6 @@
       "awgRestartPopover": "AWG interfaces restarted",
       "logLines": "Satır sayısı",
       "timeRange": "Zaman aralığı",
-      "devChannel": "Geliştirme kanalı",
       "devChannelWarning": "Geliştirme yapıları main üzerindeki her commit'i izler ve kararlı sürüm değildir — otomatik geri alma yoktur.",
       "currentCommit": "Geçerli commit",
       "latestCommit": "Son commit",

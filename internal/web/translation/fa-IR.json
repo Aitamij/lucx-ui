@@ -356,7 +356,6 @@
       "awgRestartPopover": "AWG interfaces restarted",
       "logLines": "تعداد خطوط",
       "timeRange": "بازه زمانی",
-      "devChannel": "کانال توسعه (Dev)",
       "devChannelWarning": "بیلدهای توسعه هر کامیت روی main را دنبال می‌کنند و نسخهٔ پایدار نیستند — بازگشت خودکار به نسخهٔ قبلی وجود ندارد.",
       "currentCommit": "کامیت فعلی",
       "latestCommit": "آخرین کامیت",

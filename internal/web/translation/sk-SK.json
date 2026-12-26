@@ -356,7 +356,6 @@
       "awgStoppedNoInboundsHint": "Module loaded, no active interfaces. Add an enabled AmneziaWG inbound to bring one up.",
       "awgRestart": "Restart AWG",
       "awgRestartPopover": "AWG interfaces restarted",
-      "devChannel": "Vývojové vydania",
       "devChannelWarning": "Vývojové zostavy sledujú každú zmenu vo vetve main a nie sú stabilnými vydaniami. Automatický návrat na staršiu verziu nie je dostupný.",
       "currentCommit": "Aktuálny commit",
       "latestCommit": "Najnovší commit",

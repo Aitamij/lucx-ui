@@ -1,5 +1,23 @@
 # LucX-UI - Progress
 
+## lucx.432 - 3x-ui v3.13.0 synchronization audit follow-up
+
+The follow-up to fork PR #26 restores client privacy for partial and batched updates,
+share-only membership accounting and scoped detach, sidecar lifecycle and bulk
+runtime dispatch, AWG peer pagination, Hosts and module capability-aware export,
+and server-generated MRTT/MASQUE links. Node pushes carry explicit zero/false
+policy values and preserve replicated identity and delivery fingerprints. ACME
+IP certificate hooks, checksum enforcement, stable panel updates, and release
+packaging were corrected. PostgreSQL automatic maintenance now includes the full
+opt-in upstream prerequisite chain, with the host script and service/timer files
+shipped in GitHub and SourceCraft packages. The upstream legacy geodata/core
+update and subscription stream sanitization fixes were backported with LucX hooks.
+
+Regression coverage includes partial privacy policy writes, batched sidecar
+removals, mixed share-only/VLESS enable and delete, badge membership, virtualized
+routing picker search, and paged AWG ZIP export. OpenAPI and node protobuf artifacts
+were regenerated. Existing client credentials and peer addresses are preserved.
+
 ## lucx.432 - csqtt: panel behind the site (webPath), custom login, port-46002 firewall switch
 
 The CSQTT HTTPS panel stayed bound to :46002 with no way to front it through

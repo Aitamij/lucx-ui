@@ -356,7 +356,6 @@
       "awgRestartPopover": "AWG interfaces restarted",
       "logLines": "عدد الأسطر",
       "timeRange": "النطاق الزمني",
-      "devChannel": "قناة التطوير",
       "devChannelWarning": "تتابع نسخ التطوير كل كومِت على main وليست إصدارات مستقرة — لا يوجد رجوع تلقائي لإصدار أقدم.",
       "currentCommit": "الكومِت الحالي",
       "latestCommit": "أحدث كومِت",
