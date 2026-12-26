@@ -143,6 +143,16 @@ func TestCsqttValidate(t *testing.T) {
 	if err := rootPath.Validate(); err == nil {
 		t.Fatal("webPath /// must be rejected")
 	}
+	for _, bad := range []string{"/my csqtt", "/a\nb", "/a\tb", "/a{b}", "/a\"b", "/a#b"} {
+		badCfg := DefaultCsqttConfig()
+		badCfg.WebPath = bad
+		if err := badCfg.Validate(); err == nil {
+			t.Fatalf("webPath %q must be rejected by Validate", bad)
+		}
+		if _, ok := badCfg.WebPanelRoute(); ok {
+			t.Fatalf("webPath %q must not yield a WebPanelRoute", bad)
+		}
+	}
 }
 
 func TestCsqttWebPanelRoute(t *testing.T) {

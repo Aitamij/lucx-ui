@@ -2,6 +2,7 @@ package service
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"maps"
@@ -134,6 +135,85 @@ func (s *InboundService) ReconcileNode(ctx context.Context, rt *runtime.Remote, 
 		rearmDeferredNodeDepletion(ctx, nodeID, dbGen)
 	}
 	return err
+}
+
+// overlayNodeClientPolicy stamps non-default LimitHwid / NeverLogIPs values from
+// master's clients table onto the inbound settings JSON pushed during full node
+// reconcile. Standard inbounds where every client has default (0, false) policy
+// are returned untouched so wire payloads and fingerprints stay byte-identical.
+func (s *InboundService) overlayNodeClientPolicy(tx *gorm.DB, ib *model.Inbound) *model.Inbound {
+	if ib == nil || ib.Settings == "" || shareOnlySidecar(ib.Protocol) {
+		return ib
+	}
+	var settings map[string]any
+	if err := json.Unmarshal([]byte(ib.Settings), &settings); err != nil {
+		return ib
+	}
+	rawClients, _ := settings["clients"].([]any)
+	if len(rawClients) == 0 {
+		return ib
+	}
+	emails := make([]string, 0, len(rawClients))
+	for _, entry := range rawClients {
+		cm, ok := entry.(map[string]any)
+		if !ok {
+			continue
+		}
+		if email, _ := cm["email"].(string); email != "" {
+			emails = append(emails, email)
+		}
+	}
+	if len(emails) == 0 {
+		return ib
+	}
+	policyByEmail := make(map[string]remoteClientPolicy)
+	for _, batch := range chunkStrings(emails, sqlInChunk) {
+		var rows []remoteClientPolicy
+		if err := tx.Model(&model.ClientRecord{}).
+			Select("email, limit_hwid, never_log_ips").
+			Where("email IN ? AND (limit_hwid <> 0 OR never_log_ips = ?)", batch, true).
+			Find(&rows).Error; err != nil {
+			return ib
+		}
+		for _, row := range rows {
+			policyByEmail[row.Email] = row
+		}
+	}
+	if len(policyByEmail) == 0 {
+		return ib
+	}
+	changed := false
+	for i, entry := range rawClients {
+		cm, ok := entry.(map[string]any)
+		if !ok {
+			continue
+		}
+		email, _ := cm["email"].(string)
+		pol, ok := policyByEmail[email]
+		if !ok {
+			continue
+		}
+		if pol.LimitHwid != 0 {
+			cm["limitHwid"] = pol.LimitHwid
+			changed = true
+		}
+		if pol.NeverLogIPs {
+			cm["neverLogIps"] = true
+			changed = true
+		}
+		rawClients[i] = cm
+	}
+	if !changed {
+		return ib
+	}
+	settings["clients"] = rawClients
+	encoded, err := json.MarshalIndent(settings, "", "  ")
+	if err != nil {
+		return ib
+	}
+	clone := *ib
+	clone.Settings = string(encoded)
+	return &clone
 }
 
 func (s *InboundService) reconcileNode(ctx context.Context, rt *runtime.Remote, n *model.Node, dbGen uint64, recheck func() error) error {
@@ -285,6 +365,9 @@ func (s *InboundService) reconcileNode(ctx context.Context, rt *runtime.Remote, 
 			withSeed.Settings = seeded
 			runtimeIb = &withSeed
 		}
+		// LUCX-HOOK: carry non-default client policy flags (limitHwid, neverLogIps)
+		// from master's clients table so deferred full reconciles converge them on nodes.
+		runtimeIb = s.overlayNodeClientPolicy(pushDB, runtimeIb)
 		if pushed, err := rt.ReconcileInbound(pushCtx, runtimeIb, existsOnNode); err != nil {
 			errs = append(errs, fmt.Errorf("reconcile inbound %d: %w", ib.Id, err))
 		} else if pushed {

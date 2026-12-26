@@ -149,6 +149,20 @@ func TestClashAliasesSkipConfiguredPathConflicts(t *testing.T) {
 				{path: "/mihomo/s1", want: fullProfile},
 			},
 		},
+		{
+			name:    "configured AWG path uses Mihomo alias without route collision",
+			options: []SUBControllerOption{WithSUBAwgEnabled(true), WithSUBAwgPath(subMihomoPath)},
+			checks: []check{
+				{path: "/clash-legacy/s1", want: legacyProfile, notWant: []string{"type: vless"}},
+			},
+		},
+		{
+			name:    "configured AWG path uses legacy alias without route collision",
+			options: []SUBControllerOption{WithSUBAwgEnabled(true), WithSUBAwgPath(subClashLegacyPath)},
+			checks: []check{
+				{path: "/mihomo/s1", want: fullProfile},
+			},
+		},
 	}
 
 	for _, tt := range tests {

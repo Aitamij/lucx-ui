@@ -119,6 +119,9 @@ func ForgetClientIPs(email string) {
 	if err := db.Where("client_email = ?", email).Delete(&model.InboundClientIps{}).Error; err != nil {
 		logger.Warning("never log IPs: clear IP log of", email, "failed:", err)
 	}
+	if err := db.Where("email = ?", email).Delete(&model.NodeClientIp{}).Error; err != nil {
+		logger.Warning("never log IPs: clear node IP attribution of", email, "failed:", err)
+	}
 	var subID string
 	db.Model(&model.ClientRecord{}).Where("email = ?", email).Pluck("sub_id", &subID)
 	if subID = strings.TrimSpace(subID); subID != "" {

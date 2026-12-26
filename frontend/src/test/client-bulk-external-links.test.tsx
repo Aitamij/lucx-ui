@@ -349,18 +349,21 @@ it('keeps the typed links when the server refuses a bulk append', async () => {
   ).toBe(BROKEN_LINK);
 });
 
-it('saves opaque amneziawg:// external links without strict Xray parsing and vets uppercase VLESS:// links', async () => {
+it('saves opaque amneziawg:// external links without strict Xray parsing and vets uppercase VLESS:// links with normalized scheme', async () => {
   const post = vi.mocked(HttpUtil.post);
   const previous = post.getMockImplementation();
   post.mockImplementation(async (url, data) => {
     if (url !== '/panel/api/xray/parseOutboundLink') return new Msg(true);
-    return (data as { link: string }).link.includes('%zz')
+    const link = (data as { link: string }).link;
+    if (!link.startsWith('vless://')) return new Msg(false, 'unsupported link scheme');
+    return link.includes('%zz')
       ? new Msg(false, REFUSAL)
       : new Msg(true, '', { protocol: 'vless' });
   });
   try {
     const save = vi.fn().mockResolvedValue(null);
     const opaqueAwg = 'amneziawg://opaque-incy-payload#incy';
+    const throneRoute = 'throne://route/eyJydWxlcyI6W119';
     const upperBroken = 'VLESS://id@exa%zzmple.com:443';
     renderWithProviders(
       <ClientFormModal
@@ -375,7 +378,11 @@ it('saves opaque amneziawg:// external links without strict Xray parsing and vet
           } as ClientRecord
         }
         inbounds={[]}
-        attachedExternalLinks={[linkRow(1, opaqueAwg), linkRow(2, upperBroken)]}
+        attachedExternalLinks={[
+          linkRow(1, opaqueAwg),
+          linkRow(2, upperBroken),
+          linkRow(3, throneRoute),
+        ]}
         save={save}
         onOpenChange={() => {}}
       />,
@@ -393,7 +400,7 @@ it('saves opaque amneziawg:// external links without strict Xray parsing and vet
       post.mock.calls
         .filter(([url]) => url === '/panel/api/xray/parseOutboundLink')
         .map(([, data]) => (data as { link: string }).link),
-    ).toEqual([upperBroken]);
+    ).toEqual(['vless://id@exa%zzmple.com:443']);
 
     fireEvent.change(inputs()[1], {
       target: { value: 'VLESS://id@example.com:443' },

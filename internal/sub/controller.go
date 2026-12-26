@@ -463,6 +463,9 @@ func (a *SUBController) configuredSubscriptionPathOwner(candidate string) string
 	if a.clashEnabled && sameSubscriptionPath(candidate, a.subClashPath) {
 		return "Clash subscription"
 	}
+	if a.awgEnabled && sameSubscriptionPath(candidate, a.subAwgPath) {
+		return "AmneziaWG subscription"
+	}
 	return ""
 }
 

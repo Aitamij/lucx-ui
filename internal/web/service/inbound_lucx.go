@@ -1743,6 +1743,11 @@ func (s *InboundService) normalizeLucxSidecarsOnCreate(inbound *model.Inbound) e
 			return err
 		}
 		s.normalizeCsqttSettings(inbound)
+		if cfg, ok := tunnel.CsqttConfigFromInbound(inbound); ok {
+			if err := cfg.Merge().Validate(); err != nil {
+				return err
+			}
+		}
 	}
 	if inbound.Protocol == model.Masterdns {
 		if err := s.checkVkTurnExclusive(model.Masterdns, 0, inbound.NodeID); err != nil {
@@ -1865,6 +1870,11 @@ func (s *InboundService) normalizeLucxSidecarsOnUpdate(inbound, oldInbound *mode
 			return err
 		}
 		s.normalizeCsqttSettings(inbound)
+		if cfg, ok := tunnel.CsqttConfigFromInbound(inbound); ok {
+			if err := cfg.Merge().Validate(); err != nil {
+				return err
+			}
+		}
 	}
 	if inbound.Protocol == model.Masterdns {
 		if err := s.checkVkTurnExclusive(model.Masterdns, inbound.Id, inbound.NodeID); err != nil {

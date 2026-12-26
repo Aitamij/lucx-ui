@@ -820,13 +820,19 @@ export default function ClientFormModal({
         (scheme) => scheme !== 'awg' && scheme !== 'amneziawg' && lower.startsWith(`${scheme}://`),
       );
     });
+    const normalizeShareScheme = (raw: string): string => {
+      const sep = raw.indexOf('://');
+      return sep > 0 ? `${raw.slice(0, sep).toLowerCase()}${raw.slice(sep)}` : raw;
+    };
     linkCheck.current?.abort();
     const controller = new AbortController();
     linkCheck.current = controller;
     let verdicts;
     try {
       verdicts = await Promise.all(
-        xrayLinks.map(({ value }) => parseOutboundLink(value, { signal: controller.signal })),
+        xrayLinks.map(({ value }) =>
+          parseOutboundLink(normalizeShareScheme(value), { signal: controller.signal }),
+        ),
       );
     } finally {
       if (linkCheck.current === controller) linkCheck.current = null;

@@ -179,6 +179,11 @@ func nestsWithin(v any, depth int) bool {
 }
 
 func parseLinkByScheme(link string, inflateBudget *int) (*ParseResult, error) {
+	if scheme, rest, ok := strings.Cut(link, "://"); ok {
+		if lower := strings.ToLower(scheme); lower != scheme {
+			link = lower + "://" + rest
+		}
+	}
 	switch {
 	case strings.HasPrefix(link, "vmess://"):
 		return parseVmess(link)

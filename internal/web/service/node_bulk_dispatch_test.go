@@ -74,8 +74,10 @@ func (f *fakeNodeRuntime) DeleteClient(context.Context, string) (runtime.ClientA
 	return runtime.ClientApplyResult{}, nil
 }
 
-func (f *fakeNodeRuntime) AddClient(context.Context, *model.Inbound, model.Client) (runtime.ClientApplyResult, error) {
+func (f *fakeNodeRuntime) AddClient(_ context.Context, _ *model.Inbound, c model.Client) (runtime.ClientApplyResult, error) {
 	f.addClient.Add(1)
+	cc := c
+	f.lastClient.Store(&cc)
 	return runtime.ClientApplyResult{}, nil
 }
 func (f *fakeNodeRuntime) RestartXray(context.Context) error { return nil }

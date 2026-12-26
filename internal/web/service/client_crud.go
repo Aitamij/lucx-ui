@@ -407,11 +407,21 @@ func (s *ClientService) CreateWithContext(ctx context.Context, inboundSvc *Inbou
 			Where("email = ?", client.Email).
 			Update("client_host_rule_ids", model.EncodeClientHostRuleIds(client.ClientHostRuleIds)).Error
 	}
-	if saveErr == nil && (payload.LimitHwid > 0 || (emailTaken && existing.LimitHwid != payload.LimitHwid)) {
-		saveErr = s.setClientLimitHwidByEmail(client.Email, payload.LimitHwid)
-	}
-	if saveErr == nil && payload.LimitHwid > 0 {
-		stampQueuedCreateLimitHwid(pushes, payload.LimitHwid)
+	if saveErr != nil {
+		// LUCX-HOOK: partial re-add failure left master's existing.LimitHwid untouched;
+		// stamp it onto any already-queued remote add so the node keeps the same limit.
+		if emailTaken && existing.LimitHwid > 0 {
+			stampQueuedCreateLimitHwid(pushes, existing.LimitHwid)
+		}
+	} else {
+		if payload.LimitHwid > 0 || (emailTaken && existing.LimitHwid != payload.LimitHwid) {
+			saveErr = s.setClientLimitHwidByEmail(client.Email, payload.LimitHwid)
+		}
+		if saveErr == nil && payload.LimitHwid > 0 {
+			stampQueuedCreateLimitHwid(pushes, payload.LimitHwid)
+		} else if saveErr != nil && emailTaken && existing.LimitHwid > 0 {
+			stampQueuedCreateLimitHwid(pushes, existing.LimitHwid)
+		}
 	}
 	// LUCX-HOOK: AWG/WG links store an empty flow_override, so settleRecordFlows
 	// would clear the Vision the editor round-trips on clients.flow.

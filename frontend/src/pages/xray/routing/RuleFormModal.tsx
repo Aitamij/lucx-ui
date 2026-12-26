@@ -156,13 +156,14 @@ type ClientOpt = {
 function buildClientOptions(
   clients: RoutingClientSuggestion[],
   inbounds: InboundOption[],
+  includeNaiveInbound = true,
 ): ClientOpt[] {
   const byId = new Map(inbounds.map((i) => [i.id, i]));
   const opts: ClientOpt[] = [];
   for (const c of clients) {
     if (!c.email) continue;
     const protos = clientProtocols(c, byId);
-    const isAwg = protos.has('awg');
+    const isAwg = protos.has('awg') || protos.has('amneziawg');
     const isWg = protos.has('wireguard');
     const isNaive = protos.has('naive');
     if (isAwg || isWg) {
@@ -181,7 +182,7 @@ function buildClientOptions(
     // NaiveProxy → Xray SOCKS bridge is tagged with the inbound's tag (not
     // per-user email). Picking a Naive client fills inboundTag so operators
     // can scatter users by attaching them to different Naive inbounds.
-    if (isNaive) {
+    if (isNaive && includeNaiveInbound) {
       for (const id of c.inboundIds || []) {
         const ib = byId.get(id);
         if (!ib || ib.protocol !== 'naive' || !ib.tag) continue;
@@ -197,6 +198,7 @@ function buildClientOptions(
       const hasXrayUser = [...protos].some(
         (p) =>
           p !== 'awg' &&
+          p !== 'amneziawg' &&
           p !== 'wireguard' &&
           p !== 'tun' &&
           p !== 'tunnel' &&
@@ -219,6 +221,7 @@ function buildClientOptions(
             .filter(
               (p) =>
                 p !== 'awg' &&
+                p !== 'amneziawg' &&
                 p !== 'wireguard' &&
                 p !== 'naive' &&
                 p !== 'mieru' &&
@@ -236,6 +239,16 @@ function buildClientOptions(
   }
   opts.sort((a, b) => a.label.localeCompare(b.label));
   return [...new Map(opts.map((option) => [option.value, option])).values()];
+}
+
+function looksLikeSourceToken(value: string): boolean {
+  const trimmed = value.trim();
+  if (trimmed === '') return false;
+  const lower = trimmed.toLowerCase();
+  if (lower.startsWith('geoip:') || lower.startsWith('ext:')) return true;
+  if (/^(?:\d{1,3}\.){3}\d{1,3}(?:\/\d{1,2})?$/.test(trimmed)) return true;
+  if (trimmed.includes(':') && /^[0-9a-fA-F:.]+(?:\/\d{1,3})?$/.test(trimmed)) return true;
+  return false;
 }
 
 function normalizeSourceCidr(ip: string): string {
@@ -258,7 +271,7 @@ function sourceTokensFromPick(pick: string[]): string[] {
   const out: string[] = [];
   for (const v of pick) {
     if (v.startsWith('src:')) out.push(v.slice(4));
-    else if (!v.startsWith('in:') && !v.startsWith('user:') && !v.includes('@')) out.push(v);
+    else if (!v.startsWith('in:') && !v.startsWith('user:') && looksLikeSourceToken(v)) out.push(v);
   }
   return out;
 }
@@ -291,8 +304,8 @@ export default function RuleFormModal({
   );
 
   const clientOptions = useMemo(
-    () => buildClientOptions(clients, inboundList),
-    [clients, inboundList],
+    () => buildClientOptions(clients, inboundList, !shared),
+    [clients, inboundList, shared],
   );
 
   const clientOptByValue = useMemo(() => {
@@ -395,11 +408,15 @@ export default function RuleFormModal({
         continue;
       }
       if (v.startsWith('in:')) {
-        inboundFromPick.push(v.slice(3));
-      } else if (v.includes('@') || v.startsWith('user:')) {
-        users.push(v.replace(/^user:/, ''));
+        if (!shared) inboundFromPick.push(v.slice(3));
+      } else if (v.startsWith('src:')) {
+        sources.push(v.slice(4));
+      } else if (v.startsWith('user:')) {
+        users.push(v.slice(5));
+      } else if (looksLikeSourceToken(v)) {
+        sources.push(v);
       } else {
-        sources.push(v.replace(/^src:/, ''));
+        users.push(v);
       }
     }
     methods.setValue('user', users.join(','), { shouldDirty: true });

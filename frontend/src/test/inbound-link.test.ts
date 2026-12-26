@@ -1338,3 +1338,34 @@ describe('isPostQuantumLink', () => {
     expect(isPostQuantumLink(realityLink({ pqv: 'B'.repeat(2603) }))).toBe(true);
   });
 });
+
+describe('masque link parity', () => {
+  it('always emits security=tls and omits trailing # when remark is empty', () => {
+    const parsed = InboundSchema.parse({
+      id: 1,
+      remark: '',
+      enable: true,
+      listen: '',
+      port: 8443,
+      protocol: 'masque',
+      settings: {
+        clients: [{ email: 'alice', password: 'secret', enable: true }],
+      },
+      streamSettings: {
+        network: 'masque',
+        security: 'none',
+        masqueSettings: { path: '/masque' },
+      },
+      tag: 'inbound-8443',
+    });
+    const links = genAllLinks({
+      inbound: parsed,
+      fallbackHostname: 'edge.example.test',
+      client: { email: 'alice', password: 'secret' },
+      remark: '',
+    });
+    expect(links).toHaveLength(1);
+    expect(links[0].link).toContain('security=tls');
+    expect(links[0].link).not.toContain('#');
+  });
+});

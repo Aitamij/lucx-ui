@@ -296,7 +296,7 @@ func (s *ClientService) delInboundClients(inboundSvc *InboundService, inboundId 
 		for _, rec := range recs {
 			emails = append(emails, rec.Email)
 		}
-		return false, s.detachShareOnlyClient(inboundSvc, inboundId, emails, keepTraffic)
+		return false, s.detachShareOnlyClient(mutation, oldInbound, inboundSvc, emails, keepTraffic, false)
 	}
 	// END LUCX-HOOK
 
@@ -1052,11 +1052,40 @@ func (s *ClientService) addInboundClientWithCreated(inboundSvc *InboundService, 
 	return needRestart, nil
 }
 
+type remoteClientPolicy struct {
+	Email       string
+	LimitHwid   int
+	NeverLogIPs bool
+}
+
+func loadRemoteClientPolicies(emails []string) map[string]remoteClientPolicy {
+	policyByEmail := make(map[string]remoteClientPolicy, len(emails))
+	if len(emails) == 0 {
+		return policyByEmail
+	}
+	for _, batch := range chunkStrings(emails, sqlInChunk) {
+		var rows []remoteClientPolicy
+		if err := database.GetDB().Model(&model.ClientRecord{}).
+			Select("email, limit_hwid, never_log_ips").
+			Where("email IN ?", batch).
+			Find(&rows).Error; err == nil {
+			for _, row := range rows {
+				policyByEmail[row.Email] = row
+			}
+		}
+	}
+	return policyByEmail
+}
+
 func (s *ClientService) UpdateInboundClient(inboundSvc *InboundService, data *model.Inbound, oldEmail string) (restartNeeded bool, saveErr error) {
-	return s.updateInboundClient(inboundSvc, data, oldEmail, false, false)
+	return s.updateInboundClientWithPolicy(inboundSvc, data, oldEmail, false, false, nil)
 }
 
 func (s *ClientService) updateInboundClient(inboundSvc *InboundService, data *model.Inbound, oldEmail string, forceRuntimeSync bool, forceNodePush bool) (restartNeeded bool, saveErr error) {
+	return s.updateInboundClientWithPolicy(inboundSvc, data, oldEmail, forceRuntimeSync, forceNodePush, nil)
+}
+
+func (s *ClientService) updateInboundClientWithPolicy(inboundSvc *InboundService, data *model.Inbound, oldEmail string, forceRuntimeSync bool, forceNodePush bool, policyOverride *remoteClientPolicy) (restartNeeded bool, saveErr error) {
 	defer InvalidateSubData()
 	defer TriggerMrttDesiredSync() // LUCX-HOOK
 	defer TriggerCsqttMemberSync()
@@ -1090,12 +1119,30 @@ func (s *ClientService) updateInboundClient(inboundSvc *InboundService, data *mo
 		return false, err
 	}
 
+	pushedClient := func() model.Client {
+		c := clients[0]
+		if policyOverride != nil {
+			c.LimitHwid = policyOverride.LimitHwid
+			c.NeverLogIPs = policyOverride.NeverLogIPs
+		}
+		return c
+	}
+
 	// LUCX-HOOK: share-only sidecars keep clients in client_inbounds, not settings.
 	if shareOnlySidecar(oldInbound.Protocol) {
 		if len(clients) == 0 || strings.TrimSpace(clients[0].Email) == "" {
 			return false, common.NewError("client email is required")
 		}
-		if txErr := runSerializedTx(func(tx *gorm.DB) error {
+		var rt runtime.Runtime
+		var push bool
+		if oldInbound.NodeID != nil && len(oldEmail) > 0 {
+			var perr error
+			rt, push, _, perr = inboundSvc.nodePushPlan(oldInbound)
+			if perr != nil {
+				return false, perr
+			}
+		}
+		if txErr := mutation.commit(oldInbound, nodeClientDelta, func(tx *gorm.DB) error {
 			newEmail := strings.TrimSpace(clients[0].Email)
 			var detachEmails []string
 			// A rename must move the one client record first: writing the link
@@ -1112,12 +1159,27 @@ func (s *ClientService) updateInboundClient(inboundSvc *InboundService, data *mo
 					if e := tx.Model(&model.ClientRecord{}).Where("email = ?", oldEmail).Update("email", newEmail).Error; e != nil {
 						return e
 					}
+					if e := renameClientHistoryTx(tx, oldEmail, newEmail, clientChangeSourcePanel, false); e != nil {
+						return e
+					}
 				}
 				detachEmails = []string{oldEmail}
 			}
 			return s.ApplyInboundClientDelta(tx, oldInbound.Id, clients[:1], detachEmails)
 		}); txErr != nil {
 			return false, txErr
+		}
+		if oldInbound.NodeID != nil && len(oldEmail) > 0 {
+			if push {
+				if rem, ok := rt.(*runtime.Remote); ok && forceNodePush {
+					rem.ForgetPushedInbound(oldInbound.Tag)
+				}
+				mutation.push(s, rt, oldInbound, func(ctx context.Context, batch *nodeClientBatch) bool {
+					return batch.acknowledge(rt.UpdateUser(ctx, oldInbound, oldEmail, pushedClient()))
+				})
+			} else {
+				s.recordClientNodeDeferred(oldInbound.NodeID)
+			}
 		}
 		return false, nil
 	}
@@ -1389,8 +1451,11 @@ func (s *ClientService) updateInboundClient(inboundSvc *InboundService, data *mo
 				return false, txErr
 			}
 			if push {
+				if rem, ok := rt.(*runtime.Remote); ok {
+					rem.ForgetPushedInbound(oldInbound.Tag)
+				}
 				mutation.push(s, rt, oldInbound, func(ctx context.Context, batch *nodeClientBatch) bool {
-					return batch.acknowledge(rt.UpdateUser(ctx, oldInbound, oldEmail, clients[0]))
+					return batch.acknowledge(rt.UpdateUser(ctx, oldInbound, oldEmail, pushedClient()))
 				})
 			} else {
 				s.recordClientNodeDeferred(oldInbound.NodeID)
@@ -1616,8 +1681,11 @@ func (s *ClientService) updateInboundClient(inboundSvc *InboundService, data *mo
 				}
 			}
 		} else if push {
+			if rem, ok := rt.(*runtime.Remote); ok && forceNodePush {
+				rem.ForgetPushedInbound(oldInbound.Tag)
+			}
 			mutation.push(s, rt, oldInbound, func(ctx context.Context, batch *nodeClientBatch) bool {
-				if !batch.acknowledge(rt.UpdateUser(ctx, oldInbound, oldEmail, clients[0])) {
+				if !batch.acknowledge(rt.UpdateUser(ctx, oldInbound, oldEmail, pushedClient())) {
 					return false
 				}
 				return advancePushedInbound(ctx, rt, prevSettings, string(newSettings), oldInbound, batch)
@@ -1658,7 +1726,7 @@ func (s *ClientService) delInboundClientByEmail(ctx context.Context, inboundSvc 
 
 	// LUCX-HOOK: share-only sidecars keep clients in client_inbounds, not settings.
 	if shareOnlySidecar(oldInbound.Protocol) {
-		return false, s.detachShareOnlyClient(inboundSvc, inboundId, []string{email}, keepTraffic)
+		return false, s.detachShareOnlyClient(mutation, oldInbound, inboundSvc, []string{email}, keepTraffic, fullDelete)
 	}
 	// END LUCX-HOOK
 
@@ -2003,6 +2071,15 @@ func (s *ClientService) applyClientFieldByEmail(inboundSvc *InboundService, clie
 		forceRuntimeSync = true
 	}
 
+	// LUCX-HOOK: inbound settings JSON omits limitHwid/neverLogIps; hydrate them
+	// from clients so single-field toggles never zero policy fields on remote nodes.
+	var policyOverride *remoteClientPolicy
+	if polMap := loadRemoteClientPolicies([]string{clientEmail}); len(polMap) > 0 {
+		if pol, ok := polMap[clientEmail]; ok {
+			policyOverride = &pol
+		}
+	}
+
 	needRestart := false
 	found := false
 	// Built before any inbound is written, as in Update: only the applies
@@ -2040,7 +2117,7 @@ func (s *ClientService) applyClientFieldByEmail(inboundSvc *InboundService, clie
 		}
 		data := &model.Inbound{Id: ibId, Settings: string(modifiedSettings)}
 		applies = append(applies, inboundApply{id: ibId, run: func() (bool, error) {
-			return s.updateInboundClient(inboundSvc, data, clientEmail, forceRuntimeSync, false)
+			return s.updateInboundClientWithPolicy(inboundSvc, data, clientEmail, forceRuntimeSync, false, policyOverride)
 		}})
 	}
 

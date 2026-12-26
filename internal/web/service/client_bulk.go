@@ -1173,6 +1173,35 @@ type bulkInboundAdjustResult struct {
 	needRestart     bool
 }
 
+func validateGroupAdjustScopeTx(
+	tx *gorm.DB,
+	scope *GroupBulkScope,
+	inboundId int,
+	emails []string,
+	plan map[string]*bulkAdjustEntry,
+) error {
+	records, err := scope.inboundRecords(tx, inboundId, emails)
+	if err != nil {
+		return err
+	}
+	for email, current := range records {
+		entry := plan[email]
+		total, expiry := entry.record.TotalGB, entry.record.ExpiryTime
+		if scope.committedAdjustments[email] {
+			if entry.applyTotal {
+				total = entry.newTotal
+			}
+			if entry.applyExpiry {
+				expiry = entry.newExpiry
+			}
+		}
+		if (entry.applyTotal && current.TotalGB != total) || (entry.applyExpiry && current.ExpiryTime != expiry) {
+			return errGroupAdjustLimitsChanged
+		}
+	}
+	return nil
+}
+
 // bulkAdjustInboundClients applies expiry/total deltas to multiple clients
 // inside a single inbound's settings JSON. The xray runtime is updated
 // only for remote-node inbounds; local nodes do not need a notification
@@ -1230,25 +1259,96 @@ func (s *ClientService) bulkAdjustInboundClients(
 	}
 
 	// LUCX-HOOK: share-only sidecars store membership in client_inbounds rather
-	// than settings.clients[]; do not fail BulkAdjust with "Client Not Found In Inbound".
+	// than settings.clients[]; enforce frozen-group fencing, persist clients
+	// expiry/total updates, and push remote node updates just like normal inbounds.
 	if shareOnlySidecar(oldInbound.Protocol) {
-		if oldInbound.NodeID != nil && len(wantedEmails) > 0 {
-			if len(wantedEmails) <= nodeBulkPushThreshold {
+		targetEmails := make([]string, 0, len(wantedEmails))
+		for email := range wantedEmails {
+			targetEmails = append(targetEmails, email)
+			if flow != "" {
+				res.flowIneligible[email] = true
+			}
+			if adTag != "" {
+				res.adTagIneligible[email] = true
+			}
+		}
+		slices.Sort(targetEmails)
+		if len(targetEmails) == 0 {
+			return res
+		}
+		nowMs := time.Now().Unix() * 1000
+		var limited, previouslyDepleted []string
+		txErr := mutation.commitThen(oldInbound, nodeClientDelta, func(tx *gorm.DB) error {
+			if err := validateGroupAdjustScopeTx(tx, scope, inboundId, emails, plan); err != nil {
+				return err
+			}
+			for _, email := range targetEmails {
+				entry := plan[email]
+				if !entry.applyExpiry && !entry.applyTotal {
+					continue
+				}
+				updates := map[string]any{"updated_at": nowMs}
+				if entry.applyExpiry {
+					updates["expiry_time"] = entry.newExpiry
+				}
+				if entry.applyTotal {
+					updates["total_gb"] = entry.newTotal
+				}
+				q := tx.Model(&model.ClientRecord{}).Where("email = ?", email)
+				if scope != nil {
+					q = q.Where("id = ?", entry.record.Id)
+				}
+				if err := q.Updates(updates).Error; err != nil {
+					return err
+				}
+				if scope != nil && !scope.committedAdjustments[email] {
+					limited = append(limited, email)
+				}
+			}
+			if scope == nil || len(limited) == 0 {
+				return nil
+			}
+			cond, args := depletedCond(tx)
+			var err error
+			previouslyDepleted, err = bulkAdjustDisabledDepleted(tx, limited, cond, args)
+			if err != nil {
+				return err
+			}
+			return writeBulkAdjustTrafficLimits(tx, limited, plan)
+		}, func() {
+			if scope == nil || scope.committedAdjustments == nil {
+				return
+			}
+			for _, email := range targetEmails {
+				entry := plan[email]
+				if entry.applyExpiry || entry.applyTotal {
+					scope.committedAdjustments[email] = true
+				}
+			}
+		})
+		if txErr != nil {
+			if !errors.Is(txErr, errGroupSelectionStale) && !errors.Is(txErr, errGroupAdjustLimitsChanged) {
+				s.recordClientNodeFailure(oldInbound.NodeID, &txErr)
+			}
+			for _, email := range targetEmails {
+				if _, skip := res.perEmailSkipped[email]; !skip {
+					res.perEmailSkipped[email] = txErr.Error()
+				}
+			}
+			return res
+		}
+		res.disabledDepleted = previouslyDepleted
+		if oldInbound.NodeID != nil {
+			if len(targetEmails) <= nodeBulkPushThreshold {
 				rt, push, _, perr := inboundSvc.nodePushPlan(oldInbound)
 				if perr != nil {
-					logger.Warning("BulkAdjust: node runtime lookup failed:", perr)
-				} else if txErr := mutation.commit(oldInbound, nodeClientDelta, func(tx *gorm.DB) error {
-					return nil
-				}); txErr != nil {
-					s.recordClientNodeFailure(oldInbound.NodeID, &txErr)
-					for email := range wantedEmails {
-						res.perEmailSkipped[email] = txErr.Error()
-					}
-					return res
+					logger.Warning("BulkAdjust: node runtime lookup after commit failed:", perr)
 				} else if push {
-					nowMs := time.Now().Unix() * 1000
+					if rem, ok := rt.(*runtime.Remote); ok && limitHwid != nil {
+						rem.ForgetPushedInbound(oldInbound.Tag)
+					}
 					mutation.push(s, rt, oldInbound, func(ctx context.Context, batch *nodeClientBatch) bool {
-						for email := range wantedEmails {
+						for _, email := range targetEmails {
 							entry := plan[email]
 							updated := *entry.record.ToClient()
 							if entry.applyExpiry {
@@ -1364,23 +1464,37 @@ func (s *ClientService) bulkAdjustInboundClients(
 
 	if len(foundEmails) == 0 || !hasInboundChanges {
 		// LUCX-HOOK: limitHwid lives on clients, not inbound settings JSON; a limitHwid-only
-		// BulkAdjust still must propagate to remote nodes.
+		// BulkAdjust still must enforce group fencing, mark the node dirty, and push to nodes.
 		if len(foundEmails) > 0 && oldInbound.NodeID != nil && limitHwid != nil {
-			if len(foundEmails) <= nodeBulkPushThreshold {
-				rt, push, _, perr := inboundSvc.nodePushPlan(oldInbound)
-				if perr != nil {
-					logger.Warning("BulkAdjust: node runtime lookup failed:", perr)
-				} else if txErr := mutation.commit(oldInbound, nodeClientDelta, func(tx *gorm.DB) error {
-					return nil
-				}); txErr != nil {
+			targetEmails := make([]string, 0, len(foundEmails))
+			for email := range foundEmails {
+				targetEmails = append(targetEmails, email)
+			}
+			slices.Sort(targetEmails)
+			txErr := mutation.commit(oldInbound, nodeClientDelta, func(tx *gorm.DB) error {
+				return validateGroupAdjustScopeTx(tx, scope, inboundId, emails, plan)
+			})
+			if txErr != nil {
+				if !errors.Is(txErr, errGroupSelectionStale) && !errors.Is(txErr, errGroupAdjustLimitsChanged) {
 					s.recordClientNodeFailure(oldInbound.NodeID, &txErr)
-					for email := range foundEmails {
+				}
+				for _, email := range targetEmails {
+					if _, skip := res.perEmailSkipped[email]; !skip {
 						res.perEmailSkipped[email] = txErr.Error()
 					}
-					return res
+				}
+				return res
+			}
+			if len(targetEmails) <= nodeBulkPushThreshold {
+				rt, push, _, perr := inboundSvc.nodePushPlan(oldInbound)
+				if perr != nil {
+					logger.Warning("BulkAdjust: node runtime lookup after commit failed:", perr)
 				} else if push {
+					if rem, ok := rt.(*runtime.Remote); ok {
+						rem.ForgetPushedInbound(oldInbound.Tag)
+					}
 					mutation.push(s, rt, oldInbound, func(ctx context.Context, batch *nodeClientBatch) bool {
-						for email := range foundEmails {
+						for _, email := range targetEmails {
 							entry := plan[email]
 							updated := *entry.record.ToClient()
 							updated.LimitHwid = *limitHwid
@@ -1432,24 +1546,8 @@ func (s *ClientService) bulkAdjustInboundClients(
 	// lock-order deadlock on inbounds/client_records (runSerializedTx).
 	var limited, previouslyDepleted []string
 	txErr := mutation.commitThen(oldInbound, nodeClientDelta, func(tx *gorm.DB) error {
-		records, err := scope.inboundRecords(tx, inboundId, emails)
-		if err != nil {
+		if err := validateGroupAdjustScopeTx(tx, scope, inboundId, emails, plan); err != nil {
 			return err
-		}
-		for email, current := range records {
-			entry := plan[email]
-			total, expiry := entry.record.TotalGB, entry.record.ExpiryTime
-			if scope.committedAdjustments[email] {
-				if entry.applyTotal {
-					total = entry.newTotal
-				}
-				if entry.applyExpiry {
-					expiry = entry.newExpiry
-				}
-			}
-			if (entry.applyTotal && current.TotalGB != total) || (entry.applyExpiry && current.ExpiryTime != expiry) {
-				return errGroupAdjustLimitsChanged
-			}
 		}
 		if err := commitInboundClientSettings(tx, oldInbound, prevSettings); err != nil {
 			return err
@@ -1506,6 +1604,9 @@ func (s *ClientService) bulkAdjustInboundClients(
 			if perr != nil {
 				logger.Warning("BulkAdjust: node runtime lookup after commit failed:", perr)
 			} else if push {
+				if rem, ok := rt.(*runtime.Remote); ok && limitHwid != nil {
+					rem.ForgetPushedInbound(oldInbound.Tag)
+				}
 				mutation.push(s, rt, oldInbound, func(ctx context.Context, batch *nodeClientBatch) bool {
 					for email := range foundEmails {
 						entry := plan[email]
@@ -1615,12 +1716,14 @@ func (s *ClientService) bulkCreate(inboundSvc *InboundService, payloads []Client
 	}
 
 	type prepared struct {
-		client       model.Client
-		rawCreatedAt int64
-		inboundIds   []int
-		limitHwid    int
-		payloadIdx   int
-		reused       bool
+		client            model.Client
+		rawCreatedAt      int64
+		inboundIds        []int
+		limitHwid         int
+		existingLimitHwid int
+		pushedLimitHwid   int
+		payloadIdx        int
+		reused            bool
 	}
 	batchNow := time.Now().UnixMilli()
 	prep := make([]prepared, 0, len(payloads))
@@ -1634,6 +1737,13 @@ func (s *ClientService) bulkCreate(inboundSvc *InboundService, payloads []Client
 
 	for i := range payloads {
 		client := payloads[i].Client
+		// LUCX-HOOK: reconcile LimitHwid from either payload.LimitHwid or client.LimitHwid,
+		// mirroring CreateWithContext, and keep client.LimitHwid=0 during preparation.
+		limitHwid := payloads[i].LimitHwid
+		if limitHwid == 0 && client.LimitHwid != 0 {
+			limitHwid = client.LimitHwid
+		}
+		client.LimitHwid = 0
 		email := strings.TrimSpace(client.Email)
 		if email == "" {
 			skip("", "client email is required")
@@ -1704,7 +1814,7 @@ func (s *ClientService) bulkCreate(inboundSvc *InboundService, payloads []Client
 			}
 		}
 
-		prep = append(prep, prepared{client: client, rawCreatedAt: rawCreatedAt, inboundIds: targetIBs, limitHwid: payloads[i].LimitHwid, payloadIdx: i})
+		prep = append(prep, prepared{client: client, rawCreatedAt: rawCreatedAt, inboundIds: targetIBs, limitHwid: limitHwid, payloadIdx: i})
 		lowerEmails = append(lowerEmails, le)
 		emails = append(emails, email)
 		subIDs = append(subIDs, client.SubID)
@@ -2495,6 +2605,7 @@ func (s *ClientService) bulkCreate(inboundSvc *InboundService, payloads []Client
 				continue
 			}
 			prep[idx].reused = true
+			prep[idx].existingLimitHwid = rec.LimitHwid
 			if !s.FromNodeSync {
 				prep[idx].client.Email = rec.Email
 			}
@@ -2557,6 +2668,16 @@ func (s *ClientService) bulkCreate(inboundSvc *InboundService, payloads []Client
 			continue
 		}
 		tunnelN := countAwgOrWireguard(bulkTargets)
+		// LUCX-HOOK: single-inbound bulk creates carry final LimitHwid directly in AddClient;
+		// multi-inbound creates defer new LimitHwid until all inbounds commit so a partial
+		// failure never leaves master and remote nodes diverged.
+		initialPushHwid := 0
+		if len(bulkTargets) == 1 {
+			initialPushHwid = prep[idx].limitHwid
+		} else if prep[idx].reused {
+			initialPushHwid = prep[idx].existingLimitHwid
+		}
+		prep[idx].pushedLimitHwid = initialPushHwid
 		perInbound := make([]model.Client, 0, len(bulkTargets))
 		for _, ib := range bulkTargets {
 			c := prep[idx].client
@@ -2568,6 +2689,7 @@ func (s *ClientService) bulkCreate(inboundSvc *InboundService, payloads []Client
 			}
 			propagateMintedCredentials(&prep[idx].client, c)
 			c = clientWithInboundFlow(c, ib)
+			c.LimitHwid = initialPushHwid
 			clearBroadcastTunnelIP(&c, ib.Protocol, tunnelN)
 			clearForeignTunnelFields(&c, ib.Protocol)
 			perInbound = append(perInbound, c)
@@ -2621,19 +2743,69 @@ func (s *ClientService) bulkCreate(inboundSvc *InboundService, payloads []Client
 	}
 
 	inserted := make([]int, 0, len(prep))
+	remoteHwidSyncByInbound := make(map[int][]int)
 	for idx := range prep {
 		if failed[idx] {
 			skip(prep[idx].client.Email, reason[idx])
 			continue
 		}
-		if err := s.setClientLimitHwidByEmail(prep[idx].client.Email, prep[idx].limitHwid); err != nil {
-			skip(prep[idx].client.Email, err.Error())
-			continue
+		if prep[idx].limitHwid > 0 || (prep[idx].reused && prep[idx].existingLimitHwid != prep[idx].limitHwid) {
+			if err := s.setClientLimitHwidByEmail(prep[idx].client.Email, prep[idx].limitHwid); err != nil {
+				skip(prep[idx].client.Email, err.Error())
+				continue
+			}
+		}
+		if prep[idx].pushedLimitHwid != prep[idx].limitHwid {
+			for _, ibId := range prep[idx].inboundIds {
+				if ib := inboundCache[ibId]; ib != nil && ib.NodeID != nil {
+					remoteHwidSyncByInbound[ibId] = append(remoteHwidSyncByInbound[ibId], idx)
+				}
+			}
 		}
 		result.Created++
 		if !prep[idx].reused {
 			inserted = append(inserted, prep[idx].payloadIdx)
 		}
+	}
+	// LUCX-HOOK: for succeeded multi-inbound bulk creates whose LimitHwid differed
+	// from the initial AddClient value, deliver the converged LimitHwid to remote nodes.
+	for _, ibId := range sortedInboundIds(remoteHwidSyncByInbound) {
+		idxs := remoteHwidSyncByInbound[ibId]
+		mutation := beginInboundClientMutation(ibId)
+		ib, gErr := inboundSvc.GetInbound(ibId)
+		if gErr != nil || ib.NodeID == nil {
+			mutation.close()
+			continue
+		}
+		if txErr := mutation.commit(ib, nodeClientDelta, func(tx *gorm.DB) error { return nil }); txErr != nil {
+			s.recordClientNodeFailure(ib.NodeID, &txErr)
+			mutation.close()
+			continue
+		}
+		if len(idxs) <= nodeBulkPushThreshold {
+			rt, push, _, perr := inboundSvc.nodePushPlan(ib)
+			if perr == nil && push {
+				if rem, ok := rt.(*runtime.Remote); ok {
+					rem.ForgetPushedInbound(ib.Tag)
+				}
+				mutation.push(s, rt, ib, func(ctx context.Context, batch *nodeClientBatch) bool {
+					for _, idx := range idxs {
+						c := prep[idx].client
+						c.LimitHwid = prep[idx].limitHwid
+						c.UpdatedAt = batchNow
+						if !batch.acknowledge(rt.UpdateUser(ctx, ib, c.Email, c)) {
+							return false
+						}
+					}
+					return true
+				})
+			} else {
+				s.recordClientNodeDeferred(ib.NodeID)
+			}
+		} else {
+			s.recordClientNodeDeferred(ib.NodeID)
+		}
+		mutation.close()
 	}
 	return result, inserted, needRestart, nil
 }
@@ -3307,16 +3479,71 @@ func (s *ClientService) bulkSetEnableInboundClients(inboundSvc *InboundService, 
 		return res
 	}
 
-	// LUCX-HOOK: in a scoped or remote operation validate relational membership
-	// and mark the node dirty without rewriting the absent clients array.
+	// LUCX-HOOK: in a scoped or remote operation validate relational membership,
+	// mark the node dirty, and push enable updates without rewriting the absent clients array.
 	if shareOnlySidecar(oldInbound.Protocol) {
-		err := mutation.commit(oldInbound, nodeClientDelta, func(tx *gorm.DB) error {
+		var rt runtime.Runtime
+		var push bool
+		var recordsByEmail map[string]*model.ClientRecord
+		if oldInbound.NodeID != nil {
+			var perr error
+			rt, push, _, perr = inboundSvc.nodePushPlan(oldInbound)
+			if perr != nil {
+				for _, email := range emails {
+					res.perEmailSkipped[email] = perr.Error()
+				}
+				return res
+			}
+			if push && len(emails) > nodeBulkPushThreshold {
+				push = false
+			}
+			if push {
+				recordsByEmail = make(map[string]*model.ClientRecord, len(emails))
+				for _, batch := range chunkStrings(emails, sqlInChunk) {
+					var rows []model.ClientRecord
+					if qErr := database.GetDB().Where("email IN ?", batch).Find(&rows).Error; qErr == nil {
+						for i := range rows {
+							recordsByEmail[rows[i].Email] = &rows[i]
+						}
+					}
+				}
+			}
+		}
+		txErr := mutation.commit(oldInbound, nodeClientDelta, func(tx *gorm.DB) error {
 			_, err := scope.inboundRecords(tx, inboundId, emails)
 			return err
 		})
-		if err != nil {
+		if txErr != nil {
+			if !errors.Is(txErr, errGroupSelectionStale) {
+				s.recordClientNodeFailure(oldInbound.NodeID, &txErr)
+			}
 			for _, email := range emails {
-				res.perEmailSkipped[email] = err.Error()
+				res.perEmailSkipped[email] = txErr.Error()
+			}
+			return res
+		}
+		if oldInbound.NodeID != nil {
+			if push {
+				nowMs := time.Now().UnixMilli()
+				sortedEmails := slices.Clone(emails)
+				slices.Sort(sortedEmails)
+				mutation.push(s, rt, oldInbound, func(ctx context.Context, batch *nodeClientBatch) bool {
+					for _, email := range sortedEmails {
+						rec, ok := recordsByEmail[email]
+						if !ok {
+							continue
+						}
+						updated := *rec.ToClient()
+						updated.Enable = enable
+						updated.UpdatedAt = nowMs
+						if !batch.acknowledge(rt.UpdateUser(ctx, oldInbound, email, updated)) {
+							return false
+						}
+					}
+					return true
+				})
+			} else {
+				s.recordClientNodeDeferred(oldInbound.NodeID)
 			}
 		}
 		return res
@@ -3417,8 +3644,17 @@ func (s *ClientService) bulkSetEnableInboundClients(inboundSvc *InboundService, 
 	}
 
 	changedClients := make([]model.Client, len(changed))
+	changedEmails := make([]string, len(changed))
 	for i := range changed {
 		changedClients[i] = changed[i].client
+		changedEmails[i] = changed[i].email
+	}
+
+	// LUCX-HOOK: hydrate limitHwid/neverLogIps from clients BEFORE mutation.commit
+	// so ApplyInboundClientDelta can never influence the snapshot pushed to remote nodes.
+	var policyByEmail map[string]remoteClientPolicy
+	if oldInbound.NodeID != nil && push {
+		policyByEmail = loadRemoteClientPolicies(changedEmails)
 	}
 
 	txErr := mutation.commit(oldInbound, nodeClientDelta, func(tx *gorm.DB) error {
@@ -3482,31 +3718,6 @@ func (s *ClientService) bulkSetEnableInboundClients(inboundSvc *InboundService, 
 			}
 		}
 	} else if push {
-		// LUCX-HOOK: inbound settings JSON does not store limitHwid/neverLogIps;
-		// hydrate both from clients so Remote.UpdateUser never resets them to 0/false.
-		type remoteClientPolicy struct {
-			Email       string
-			LimitHwid   int
-			NeverLogIPs bool
-		}
-		policyByEmail := make(map[string]remoteClientPolicy, len(changed))
-		changedEmails := make([]string, len(changed))
-		for i, ch := range changed {
-			changedEmails[i] = ch.email
-		}
-		var policyRows []remoteClientPolicy
-		for _, batch := range chunkStrings(changedEmails, sqlInChunk) {
-			var rows []remoteClientPolicy
-			if err := database.GetDB().Model(&model.ClientRecord{}).
-				Select("email, limit_hwid, never_log_ips").
-				Where("email IN ?", batch).
-				Find(&rows).Error; err == nil {
-				policyRows = append(policyRows, rows...)
-			}
-		}
-		for _, row := range policyRows {
-			policyByEmail[row.Email] = row
-		}
 		mutation.push(s, rt, oldInbound, func(ctx context.Context, batch *nodeClientBatch) bool {
 			for _, ch := range changed {
 				updated := ch.client

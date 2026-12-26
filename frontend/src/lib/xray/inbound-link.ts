@@ -1670,10 +1670,9 @@ export function genLink(input: GenLinkInput): string {
       });
     case 'masque': {
       if (!client.email || !client.password || !address || !port) return '';
-      const params = new URLSearchParams({ type: 'masque' });
+      const params = new URLSearchParams({ type: 'masque', security: 'tls' });
       const stream = inbound.streamSettings;
       if (stream) {
-        if (stream.security === 'tls') params.set('security', 'tls');
         writeTlsParams(stream, params);
         if (stream.network === 'masque' && stream.masqueSettings.path) {
           params.set('path', stream.masqueSettings.path);
@@ -1689,7 +1688,8 @@ export function genLink(input: GenLinkInput): string {
         String.fromCharCode(...new TextEncoder().encode(`${client.email}:${client.password}`)),
       );
       params.set('headers', JSON.stringify({ Authorization: `Basic ${credentials}` }));
-      return `masque://${formatUrlHost(address)}:${port}?${params.toString().replaceAll('+', '%20')}#${encodeURIComponent(remark)}`;
+      const base = `masque://${formatUrlHost(address)}:${port}?${params.toString().replaceAll('+', '%20')}`;
+      return remark ? `${base}#${encodeURIComponent(remark)}` : base;
     }
     case 'qwdtt':
       return genQwdttLink({ inbound, address, remark });

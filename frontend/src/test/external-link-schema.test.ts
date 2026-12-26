@@ -36,6 +36,8 @@ describe('ExternalShareLinkValueSchema', () => {
     'SOCKS5://example.com:1080',
     'throne://add/payload',
     'THRONE://ADD/payload',
+    'throne://route/eyJydWxlcyI6W119',
+    'THRONE://ROUTE/eyJydWxlcyI6W119',
     'VLESS://id@example.com:443',
     '  vless://id@example.com:443  ',
     '',
@@ -43,18 +45,14 @@ describe('ExternalShareLinkValueSchema', () => {
     expect(ExternalShareLinkValueSchema.safeParse(value).success).toBe(true);
   });
 
-  it.each([
-    'invalid-link',
-    'https://example.com/sub',
-    'awg://',
-    'vless:id',
-    'throne://invalid',
-    'throne://add/',
-  ])('refuses %j', (value) => {
-    expect(ExternalShareLinkValueSchema.safeParse(value).error?.issues[0].message).toBe(
-      'pages.clients.externalLinkInvalid',
-    );
-  });
+  it.each(['invalid-link', 'https://example.com/sub', 'awg://', 'vless:id', 'throne://'])(
+    'refuses %j',
+    (value) => {
+      expect(ExternalShareLinkValueSchema.safeParse(value).error?.issues[0].message).toBe(
+        'pages.clients.externalLinkInvalid',
+      );
+    },
+  );
 
   it('validates a whole form synchronously', () => {
     const row = {
