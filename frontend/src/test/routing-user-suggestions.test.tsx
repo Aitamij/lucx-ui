@@ -25,8 +25,10 @@ afterEach(() => vi.restoreAllMocks());
 
 it('loads the LucX client picker and writes a selected email into routing.user', async () => {
   const get = vi.spyOn(HttpUtil, 'get').mockImplementation(async (url) => {
-    if (url === '/panel/api/clients/list') {
-      return new Msg(true, '', [{ email: 'saved@test', inboundIds: [1] }]);
+    if (url === '/panel/api/clients/routingSuggestions') {
+      return new Msg(true, '', {
+        clients: [{ email: 'saved@test', allowedIPs: '', inboundIds: [1] }],
+      });
     }
     if (url === '/panel/api/inbounds/options') {
       return new Msg(true, '', [{ id: 1, protocol: 'vless', tag: 'in-1' }]);
@@ -35,7 +37,9 @@ it('loads the LucX client picker and writes a selected email into routing.user',
   });
   const { onConfirm } = renderRule();
   await waitFor(() =>
-    expect(get.mock.calls.some(([url]) => url === '/panel/api/clients/list')).toBe(true),
+    expect(get.mock.calls.some(([url]) => url === '/panel/api/clients/routingSuggestions')).toBe(
+      true,
+    ),
   );
   const picker = await screen.findByRole('combobox', { name: /User/ });
   fireEvent.mouseDown(picker);
@@ -51,7 +55,9 @@ it('loads the LucX client picker and writes a selected email into routing.user',
 
 it('keeps a saved user when the client list cannot be loaded', async () => {
   vi.spyOn(HttpUtil, 'get').mockImplementation(async (url) =>
-    url === '/panel/api/clients/list' ? new Msg(false, 'offline') : new Msg(true, '', []),
+    url === '/panel/api/clients/routingSuggestions'
+      ? new Msg(false, 'offline')
+      : new Msg(true, '', []),
   );
   const { onConfirm } = renderRule({ user: 'saved@test' });
   fireEvent.change(screen.getByPlaceholderText('google.com, geosite:cn'), {
