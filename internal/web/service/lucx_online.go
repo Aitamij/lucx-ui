@@ -108,7 +108,7 @@ func mergeShareOnlySlimClients(settings string, clients []shareOnlySlimClient) s
 // no Xray user to remove — the tunnel reconcile job owns local runtime, while
 // remote nodes still need fencing, dirty marking, pending deletes, and RPC delivery.
 // The caller holds the inbound mutation lock.
-func (s *ClientService) detachShareOnlyClient(mutation *inboundClientMutation, oldInbound *model.Inbound, inboundSvc *InboundService, emails []string, keepTraffic, fullDelete bool) error {
+func (s *ClientService) detachShareOnlyClient(mutation *inboundClientMutation, oldInbound *model.Inbound, inboundSvc *InboundService, emails []string, keepTraffic, fullDelete bool, target *clientDeleteTarget) error {
 	clean := make([]string, 0, len(emails))
 	for _, e := range emails {
 		if e = strings.TrimSpace(e); e != "" {
@@ -160,8 +160,12 @@ func (s *ClientService) detachShareOnlyClient(mutation *inboundClientMutation, o
 			return err
 		}
 		if fullDelete {
+			var rowIdentities map[string][]string
+			if target != nil && oldInbound.NodeID != nil {
+				rowIdentities = target.rows.add(*oldInbound.NodeID, clean, nil)
+			}
 			var err error
-			pending, err = queueNodeClientDeletes(tx, oldInbound.NodeID, clean)
+			pending, err = queueNodeClientDeletes(tx, oldInbound.NodeID, clean, rowIdentities)
 			return err
 		}
 		return nil

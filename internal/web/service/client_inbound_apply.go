@@ -296,7 +296,7 @@ func (s *ClientService) delInboundClients(inboundSvc *InboundService, inboundId 
 		for _, rec := range recs {
 			emails = append(emails, rec.Email)
 		}
-		return false, s.detachShareOnlyClient(mutation, oldInbound, inboundSvc, emails, keepTraffic, false)
+		return false, s.detachShareOnlyClient(mutation, oldInbound, inboundSvc, emails, keepTraffic, false, nil)
 	}
 	// END LUCX-HOOK
 
@@ -1726,7 +1726,7 @@ func (s *ClientService) delInboundClientByEmail(ctx context.Context, inboundSvc 
 
 	// LUCX-HOOK: share-only sidecars keep clients in client_inbounds, not settings.
 	if shareOnlySidecar(oldInbound.Protocol) {
-		return false, s.detachShareOnlyClient(mutation, oldInbound, inboundSvc, []string{email}, keepTraffic, fullDelete)
+		return false, s.detachShareOnlyClient(mutation, oldInbound, inboundSvc, []string{email}, keepTraffic, fullDelete, target)
 	}
 	// END LUCX-HOOK
 
