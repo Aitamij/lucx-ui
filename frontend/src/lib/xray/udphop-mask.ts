@@ -1,5 +1,25 @@
 type Raw = Record<string, unknown>;
 
+// URL only accepts one port. Keep the full Hysteria2 authority list for the
+// label and UDP mask, matching cutHysteria2HopPorts in the subscription parser.
+export function splitHysteria2HopPorts(link: string): { urlText: string; hopPorts: string } | null {
+  const match = /^((?:hysteria2|hy2):\/\/[^/?#]*:)([\d,-]+)(?=[/?#]|$)/i.exec(link);
+  if (!match || !/[,-]/.test(match[2])) return { urlText: link, hopPorts: '' };
+
+  const ranges: string[] = [];
+  for (const part of match[2].split(',')) {
+    const span = /^(\d+)(?:-(\d+))?$/.exec(part);
+    if (!span) return null;
+    const lo = Number(span[1]);
+    const hi = Number(span[2] ?? span[1]);
+    if (lo < 1 || hi < 1 || lo > 65535 || hi > 65535) return null;
+    ranges.push(lo > hi ? `${span[2]}-${span[1]}` : part);
+  }
+  const hopPorts = ranges.join(',');
+  const first = hopPorts.split(/[,-]/, 1)[0];
+  return { urlText: match[1] + first + link.slice(match[0].length), hopPorts };
+}
+
 function isEmptyHopValue(value: unknown): boolean {
   return value == null || value === 0 || (typeof value === 'string' && value.trim() === '');
 }

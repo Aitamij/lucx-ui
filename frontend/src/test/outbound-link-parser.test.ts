@@ -587,6 +587,49 @@ describe('parseShadowsocksLink', () => {
 });
 
 describe('parseHysteria2Link', () => {
+  it.each([
+    [
+      'hysteria2://my%40key@example.com:123,5000-6000/?sni=example.com#lab',
+      'example.com',
+      123,
+      '123,5000-6000',
+    ],
+    ['hy2://my%40key@example.com:6000-5000#lab', 'example.com', 5000, '5000-6000'],
+    ['hy2://my%40key@[2001:db8::1]:5000-6000,443#lab', '2001:db8::1', 5000, '5000-6000,443'],
+    [
+      'hy2://my%40key@example.com:123,5000-6000/?mport=7000-8000#lab',
+      'example.com',
+      123,
+      '7000-8000',
+    ],
+  ])(
+    'keeps the server port and UDP hop list through form import: %s',
+    async (link, address, port, remotePorts) => {
+      const parsed = await parseOutboundLink(link);
+      expect(parsed).not.toBeNull();
+      const expected = {
+        protocol: 'hysteria',
+        tag: 'lab',
+        settings: { address, port },
+        streamSettings: {
+          hysteriaSettings: { auth: 'my@key' },
+          finalmask: {
+            udp: [{ type: 'udphop', settings: { mode: 'intervalremote', remotePorts } }],
+          },
+        },
+      };
+      expect(parsed).toMatchObject(expected);
+      expect(formValuesToWirePayload(rawOutboundToFormValues(parsed!))).toMatchObject(expected);
+    },
+  );
+
+  it.each(['123,', '-6000', '5000-', '0-10', '10-0', '5000-70000', '123,abc', '1-2-3', '+1-5'])(
+    'rejects a malformed Hysteria2 port list: %s',
+    (ports) => {
+      expect(parseHysteria2Link(`hy2://auth@example.com:${ports}/?sni=example.com#lab`)).toBeNull();
+    },
+  );
+
   // A panel older than the 26.9.9 core shares its hop range as quicParams.udpHop in fm=,
   // which the core ignores; the import must hand it the udphop mask instead.
   it('upgrades a legacy fm= quicParams.udpHop to the udphop mask', () => {

@@ -1,5 +1,6 @@
 import { Tag } from 'antd';
 import { Base64 } from '@/utils';
+import { splitHysteria2HopPorts } from './udphop-mask';
 // LUCX-HOOK: stored-block inflate for panel-minted vpn:// envelopes
 import { inflateStored } from '@/lib/awg/vpnuri';
 // END LUCX-HOOK
@@ -235,12 +236,13 @@ export function parseLinkParts(link: string): LinkParts | null {
     }
   } else {
     try {
-      const url = new URL(trimmed);
+      const split = splitHysteria2HopPorts(trimmed);
+      const url = new URL(split?.urlText ?? trimmed);
       network = url.searchParams.get('type') ?? '';
       security = url.searchParams.get('security') ?? '';
       /* tg://proxy links (mtproto) carry the port in a `port` query param, not
          the URL authority, so fall back to it when there is no authority port. */
-      port = url.port || (url.searchParams.get('port') ?? '');
+      port = split?.hopPorts || url.port || (url.searchParams.get('port') ?? '');
       const hash = url.hash.replace(/^#/, '');
       try {
         remark = decodeURIComponent(hash);

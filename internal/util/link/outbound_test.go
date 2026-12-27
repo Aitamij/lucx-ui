@@ -356,6 +356,67 @@ func TestParseHysteria2_Mport(t *testing.T) {
 	}
 }
 
+// The URI scheme lets the port itself be a hop list, which url.Parse refuses as a port:
+// https://v2.hysteria.network/docs/developers/URI-Scheme/
+func TestParseHysteria2_MultiPortAuthority(t *testing.T) {
+	cases := []struct {
+		name      string
+		link      string
+		wantHost  string
+		wantPort  int
+		wantPorts string
+	}{
+		{"port and range", "hysteria2://letmein@example.com:123,5000-6000/?insecure=1&sni=real.example.com#n", "example.com", 123, "123,5000-6000"},
+		{"range only, no slash", "hy2://letmein@example.com:5000-6000?sni=real.example.com#n", "example.com", 5000, "5000-6000"},
+		{"reversed range", "hy2://letmein@example.com:6000-5000/#n", "example.com", 5000, "5000-6000"},
+		{"IPv6 host", "hy2://letmein@[2001:db8::1]:5000-6000/#n", "2001:db8::1", 5000, "5000-6000"},
+		{"mport names the hop ports", "hy2://letmein@example.com:123,5000-6000/?mport=7000-8000#n", "example.com", 123, "7000-8000"},
+	}
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			res, err := ParseLink(c.link)
+			if err != nil {
+				t.Fatalf("parse hysteria2: %v", err)
+			}
+			settings, _ := res.Outbound["settings"].(map[string]any)
+			if settings["address"] != c.wantHost || settings["port"] != c.wantPort {
+				t.Errorf("server = %v:%v, want %s:%d", settings["address"], settings["port"], c.wantHost, c.wantPort)
+			}
+			if ports, _ := hopPorts(t, res); ports != c.wantPorts {
+				t.Errorf("hop ports = %q, want %q", ports, c.wantPorts)
+			}
+			if auth := streamSub(t, res, "hysteriaSettings")["auth"]; auth != "letmein" {
+				t.Errorf("auth = %v, want letmein", auth)
+			}
+		})
+	}
+}
+
+// A typo in the list must fail the import, not become a node that hops over other ports.
+func TestParseHysteria2_RefusesBadMultiPort(t *testing.T) {
+	for _, ports := range []string{"123,", "-6000", "5000-", "0-10", "10-0", "5000-70000", "123,abc", "1-2-3", "+1-5"} {
+		t.Run(ports, func(t *testing.T) {
+			if res, err := ParseLink("hy2://letmein@example.com:" + ports + "/?sni=example.com#n"); err == nil {
+				t.Fatalf("parsed as %v, want an error", res.Outbound)
+			}
+		})
+	}
+}
+
+func TestSubscriptionHysteria2MultiPortIdentity(t *testing.T) {
+	nodes, ids, err := ParseSubscriptionBody([]byte("hy2://my%40key@example.com:123,5000-6000/?sni=example.com#lab"))
+	if err != nil || len(nodes) != 1 || len(ids) != 1 {
+		t.Fatalf("expected one subscription node, got %d nodes, %d identities, err=%v", len(nodes), len(ids), err)
+	}
+	single, err := ParseLink("hy2://my%40key@example.com:123/?sni=example.com&mport=123,5000-6000#lab")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if ids[0] != single.Identity || nodes[0]["tag"] != "lab" {
+		t.Error("multi-port link changed the node identity or tag")
+	}
+}
+
 func TestParseShadowsocks(t *testing.T) {
 	modernUser := base64.StdEncoding.EncodeToString([]byte("aes-256-gcm:secretpass"))
 	legacyBody := base64.StdEncoding.EncodeToString([]byte("aes-256-gcm:secretpass@1.2.3.4:8388"))

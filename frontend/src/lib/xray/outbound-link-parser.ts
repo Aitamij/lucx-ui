@@ -2,7 +2,7 @@ import { z } from 'zod';
 
 import { Base64 } from '@/utils';
 
-import { normalizeUdpHop, upgradeLegacyUdpHop } from './udphop-mask';
+import { normalizeUdpHop, splitHysteria2HopPorts, upgradeLegacyUdpHop } from './udphop-mask';
 import { upgradeLegacyXdnsMasks } from './xdns-mask';
 
 // Focused share-link parser for the OutboundFormModal's link-import
@@ -789,7 +789,9 @@ export function parseShadowsocksLink(link: string): Raw | null {
 }
 
 export function parseHysteria2Link(link: string): Raw | null {
-  const url = parseUrlLink(link, 'hysteria2') ?? parseUrlLink(link, 'hy2');
+  const split = splitHysteria2HopPorts(link);
+  if (!split) return null;
+  const url = parseUrlLink(split.urlText, 'hysteria2') ?? parseUrlLink(split.urlText, 'hy2');
   if (!url) return null;
   // hysteria2's auth rides as the URL userinfo. The streamSettings
   // network branch is the dedicated 'hysteria' transport — the modal's
@@ -801,6 +803,7 @@ export function parseHysteria2Link(link: string): Raw | null {
   const address = stripIpv6Brackets(url.hostname);
   const port = Number(url.port) || 443;
   const params = url.searchParams;
+  if (split.hopPorts && !params.get('mport')) params.set('mport', split.hopPorts);
   const alpn = params.get('alpn');
   const stream: Raw = {
     network: 'hysteria',

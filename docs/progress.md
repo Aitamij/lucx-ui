@@ -1,5 +1,16 @@
 # LucX-UI - Progress
 
+## Unreleased · lucx.433 base · Import Hysteria2 port lists
+
+Adapted 3x-ui #7880 for internal/util/link and the browser's outbound parser
+and link labels. The first port selects the server. The full list supplies
+the UDP hop mask unless mport or an explicit mask takes precedence. Both
+parsers support IPv6, normalize reversed ranges and reject invalid lists.
+
+Verified subscription identity, form round trips and link labels. Tests for
+internal/util, all 1,863 frontend unit tests, type checking, formatting,
+lint and both builds passed locally.
+
 ## Unreleased · lucx.433 base · Keep transport settings on link import
 
 Backported 3x-ui #7789 for the Go subscription importer and the browser's
