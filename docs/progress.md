@@ -1,6 +1,6 @@
 # LucX-UI - Progress
 
-## lucx.433 - 3x-ui v3.13.0 synchronization audit follow-up
+## lucx.434 - 3x-ui v3.13.0 synchronization audit follow-up
 
 The follow-up to fork PR #26 restores client privacy for partial and batched updates,
 share-only membership accounting and scoped detach, sidecar lifecycle and bulk
@@ -18,6 +18,17 @@ removals, mixed share-only/VLESS enable and delete, badge membership, virtualize
 routing picker search backed by a 50-client server response (email, tunnel IPs,
 protocols and inbound tags), and paged AWG ZIP export. OpenAPI and node protobuf artifacts
 were regenerated. Existing client credentials and peer addresses are preserved.
+
+## lucx.434 - csqtt: settable web panel password (webPass field in the form)
+
+The tester could not log into the CSQTT web panel: `webPass` was always
+auto-generated and never surfaced in the UI. The backend already supported
+everything — `normalizeCsqttSettings` keeps the previous `webPass` when the
+field comes back empty (no accidental rotation, pinned by
+`gateway_settings_test.go`) and passes it as `--web-pass`; member management
+uses it as the x-api-key. The missing piece was the form: a masked
+`webPass` input now sits next to the login field. Empty = keep the current
+one (first save generates). Hints in all 14 locales. No backend changes.
 
 ## lucx.433 - fix: csqtt web panel behind the site actually serves (upstream --web-secret-path)
 
