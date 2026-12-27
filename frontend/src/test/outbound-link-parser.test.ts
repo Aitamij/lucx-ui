@@ -17,6 +17,44 @@ import { Base64 } from '@/utils';
 // produce wire-shape outbound rows; the modal hands them to
 // rawOutboundToFormValues to seed Form.useForm.
 
+describe('transport names in imported links', () => {
+  it('keeps the HTTP header, hosts and paths when a VLESS link calls TCP raw', async () => {
+    const parsed = await parseOutboundLink(
+      'vless://uuid@example.com:80?type=RaW&headerType=http&host=a.example.com%2Cb.example.com&path=%2Fa%2C%2Fb',
+    );
+    expect(parsed?.streamSettings).toMatchObject({
+      network: 'tcp',
+      tcpSettings: {
+        header: {
+          type: 'http',
+          request: {
+            path: ['/a', '/b'],
+            headers: { Host: ['a.example.com', 'b.example.com'] },
+          },
+        },
+      },
+    });
+  });
+
+  it('uses the same transport branches for alternate names', () => {
+    expect(
+      parseTrojanLink('trojan://sample@example.com:443?type=SplitHTTP&path=%2Fup')?.streamSettings,
+    ).toMatchObject({ network: 'xhttp', xhttpSettings: { path: '/up' } });
+    const vmess = Base64.encode(
+      JSON.stringify({ net: 'mKCP', mtu: 1400, add: 'example.com', port: 443 }),
+    );
+    expect(parseVmessLink('vmess://' + vmess)?.streamSettings).toMatchObject({
+      network: 'kcp',
+      kcpSettings: { mtu: 1400 },
+    });
+    expect(
+      parseShadowsocksLink(
+        'ss://YWVzLTI1Ni1nY206cGFzcw==@example.com:8388?type=WebSocket&path=%2Fws',
+      )?.streamSettings,
+    ).toMatchObject({ network: 'ws', wsSettings: { path: '/ws' } });
+  });
+});
+
 describe('parseVmessLink', () => {
   it('parses a vmess:// link with ws + tls', () => {
     const json = {

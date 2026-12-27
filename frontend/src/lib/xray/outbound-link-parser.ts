@@ -140,6 +140,24 @@ function applyXhttpStringFromJson(xhttp: Raw, json: Record<string, unknown>): vo
   }
 }
 
+// LUCX-HOOK: this branch also parses links locally. Match common.CanonicalTransport.
+function canonicalTransport(raw: unknown): string {
+  const network = typeof raw === 'string' && raw ? raw.toLowerCase() : 'tcp';
+  switch (network) {
+    case 'raw':
+      return 'tcp';
+    case 'splithttp':
+      return 'xhttp';
+    case 'mkcp':
+      return 'kcp';
+    case 'websocket':
+      return 'ws';
+    default:
+      return network;
+  }
+}
+// END LUCX-HOOK
+
 function buildStream(network: string, security: string): Raw {
   const stream: Raw = { network, security };
   switch (network) {
@@ -548,7 +566,7 @@ export function parseVmessLink(link: string): Raw | null {
   try {
     const decoded = Base64.decode(link.slice('vmess://'.length));
     const json = JSON.parse(decoded) as Record<string, unknown>;
-    const network = (json.net as string) || 'tcp';
+    const network = canonicalTransport(json.net);
     const security = json.tls === 'tls' ? 'tls' : 'none';
     const stream = buildStream(network, security);
     // Map the vmess JSON's net-specific keys onto the stream branch.
@@ -644,7 +662,7 @@ export function parseVlessLink(link: string): Raw | null {
   const address = stripIpv6Brackets(url.hostname);
   const port = Number(url.port) || 443;
   const params = url.searchParams;
-  const network = params.get('type') ?? 'tcp';
+  const network = canonicalTransport(params.get('type'));
   const security = (params.get('security') ?? 'none') as string;
   const stream = buildStream(network, security);
   applyTransportParams(stream, params);
@@ -671,7 +689,7 @@ export function parseTrojanLink(link: string): Raw | null {
   const address = stripIpv6Brackets(url.hostname);
   const port = Number(url.port) || 443;
   const params = url.searchParams;
-  const network = params.get('type') ?? 'tcp';
+  const network = canonicalTransport(params.get('type'));
   const security = (params.get('security') ?? 'tls') as string;
   const stream = buildStream(network, security);
   applyTransportParams(stream, params);
@@ -754,7 +772,7 @@ export function parseShadowsocksLink(link: string): Raw | null {
   const password = sep < 0 ? userInfo : userInfo.slice(sep + 1);
   const params = new URLSearchParams(rawQuery);
   applyObfsLocalPluginParams(params);
-  const network = params.get('type') ?? 'tcp';
+  const network = canonicalTransport(params.get('type'));
   const security = (params.get('security') ?? 'none') as string;
   const stream = buildStream(network, security);
   applyTransportParams(stream, params);

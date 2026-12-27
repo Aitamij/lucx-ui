@@ -283,6 +283,42 @@ func TestParse_Hysteria2VerifyPeerCertByName(t *testing.T) {
 	}
 }
 
+func TestParseTransportAliases(t *testing.T) {
+	vmess := func(network string) string {
+		cfg := `{"v":"2","net":"` + network + `","add":"example.com","port":443,"id":"11111111-2222-4333-8444-555555555555","type":"srtp","mtu":1400,"path":"test-seed"}`
+		return "vmess://" + base64.StdEncoding.EncodeToString([]byte(cfg))
+	}
+	for _, tc := range []struct {
+		alias, canonical string
+		link             func(string) string
+	}{
+		{"RaW", "tcp", func(network string) string {
+			return "vless://uuid@example.com:80?type=" + network + "&headerType=http&host=a.example.com%2Cb.example.com&path=%2Fa%2C%2Fb"
+		}},
+		{"SplitHTTP", "xhttp", func(network string) string {
+			return "trojan://sample@example.com:443?type=" + network + "&host=edge.example.com&path=%2Fup&mode=auto"
+		}},
+		{"mKCP", "kcp", vmess},
+		{"WebSocket", "ws", func(network string) string {
+			return "ss://YWVzLTI1Ni1nY206cGFzcw==@example.com:8388?type=" + network + "&path=%2Fws&host=edge.example.com"
+		}},
+	} {
+		t.Run(tc.alias, func(t *testing.T) {
+			got, err := ParseLink(tc.link(tc.alias))
+			if err != nil {
+				t.Fatal(err)
+			}
+			want, err := ParseLink(tc.link(tc.canonical))
+			if err != nil {
+				t.Fatal(err)
+			}
+			if !reflect.DeepEqual(got.Outbound, want.Outbound) {
+				t.Errorf("alias stream = %#v, want %#v", got.Outbound["streamSettings"], want.Outbound["streamSettings"])
+			}
+		})
+	}
+}
+
 func TestParse_TCPHTTPHeader(t *testing.T) {
 	res, err := ParseLink("vless://uuid@h.com:443?type=tcp&headerType=http&host=ex.com&path=%2F")
 	if err != nil {
@@ -290,6 +326,23 @@ func TestParse_TCPHTTPHeader(t *testing.T) {
 	}
 	tcp := streamSub(t, res, "tcpSettings")
 	header, _ := tcp["header"].(map[string]any)
+	if header["type"] != "http" {
+		t.Errorf("tcp header type = %v, want http", header["type"])
+	}
+}
+
+func TestParse_RawHTTPHeader(t *testing.T) {
+	res, err := ParseLink("vless://uuid@h.com:443?type=raw&headerType=http&host=ex.com&path=%2Fa")
+	if err != nil {
+		t.Fatalf("parse: %v", err)
+	}
+	tcp := streamSub(t, res, "tcpSettings")
+	header, _ := tcp["header"].(map[string]any)
+	req, _ := header["request"].(map[string]any)
+	headers, _ := req["headers"].(map[string]any)
+	if !reflect.DeepEqual(req["path"], []string{"/a"}) || !reflect.DeepEqual(headers["Host"], []string{"ex.com"}) {
+		t.Errorf("HTTP request = %#v, want path /a and Host ex.com", req)
+	}
 	if header["type"] != "http" {
 		t.Errorf("tcp header type = %v, want http", header["type"])
 	}

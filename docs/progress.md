@@ -1,5 +1,13 @@
 # LucX-UI - Progress
 
+## Unreleased · lucx.433 base · Keep transport settings on link import
+
+Backported 3x-ui #7789 for the Go subscription importer and the browser's
+outbound editor. Both resolve raw, splithttp, mkcp and websocket before
+reading transport settings. VLESS raw links now retain HTTP headers and paths.
+
+Verified internal/util/common, internal/util/link and 87 browser parser tests.
+
 ## Unreleased · lucx.433 base · Reload nested editors after JSON changes
 
 Backported 3x-ui #7771 with the FormField changes from bc358103 and the
