@@ -2525,6 +2525,9 @@ func (s *InboundService) SetInboundEnable(id int, enable bool) (bool, error) {
 		}
 		changed = true
 		if inbound.NodeID != nil {
+			if err := scopeRosterTx(tx, inbound); err != nil {
+				return err
+			}
 			return (&NodeService{}).MarkNodeDirtyTx(tx, *inbound.NodeID)
 		}
 		return nil
@@ -2584,6 +2587,7 @@ func (s *InboundService) SetInboundEnable(id int, enable bool) (bool, error) {
 					nodeID:     nodeID,
 					generation: dbGen,
 					remote:     rem,
+					rosterMark: inbound.RosterRemovalMark,
 				}, fp); pErr != nil {
 					rem.ForgetPushedInbound(inbound.Tag)
 					logger.Warningf("SetInboundEnable: persist delivered baseline for node %d inbound %d failed: %v", nodeID, inbound.Id, pErr)
@@ -2660,7 +2664,7 @@ func (s *InboundService) UpdateInboundContext(ctx context.Context, inbound *mode
 	defer TriggerCsqttMemberSync()
 	var pushSum [32]byte
 	if s.FromNodeSync {
-		raw, _ := json.Marshal([2]any{strings.TrimSpace(s.MasterGuid), inbound})
+		raw, _ := json.Marshal([4]any{strings.TrimSpace(s.MasterGuid), inbound, inbound.RosterScoped, inbound.RemovedClients})
 		pushSum = sha256.Sum256(raw)
 	}
 	legacyShareAddr := legacyMtprotoShareAddr(inbound)
@@ -2901,6 +2905,12 @@ func (s *InboundService) UpdateInboundContext(ctx context.Context, inbound *mode
 				return incomingClientsErr
 			}
 			newClients = incomingClients
+		}
+		var retained map[string]struct{}
+		if s.FromNodeSync && inbound.RosterScoped && inbound.Protocol == stored.Protocol {
+			if newClients, retained, err = s.keepUnremovedClients(tx, inbound, stored, fields, storedClients, newClients); err != nil {
+				return err
+			}
 		}
 		periodsMoved := false
 		if !s.FromNodeSync {
@@ -3202,7 +3212,9 @@ func (s *InboundService) UpdateInboundContext(ctx context.Context, inbound *mode
 		// "detach everybody" (#196). newClients already reflects the stored
 		// settings, including the period, timestamp and flow updates above.
 		if !shareOnlySidecar(oldProtocol) || len(newClients) > 0 {
-			if err := s.clientSyncService().SyncInbound(tx, oldInbound.Id, newClients); err != nil {
+			clientSync := s.clientSyncService()
+			clientSync.retainedEmails = retained
+			if err := clientSync.SyncInbound(tx, oldInbound.Id, newClients); err != nil {
 				return err
 			}
 		}

@@ -263,6 +263,8 @@ func InboundConfigPushFromProto(pb *nodepb.InboundConfigPushRequest, dst *model.
 	if pb.BalancerOnly != nil { // LUCX-HOOK
 		dst.BalancerOnly = *pb.BalancerOnly
 	}
+	dst.RosterScoped = pb.RosterScoped
+	dst.RemovedClients = pb.RemovedClients
 	if pb.TrafficReset != nil {
 		dst.TrafficReset = *pb.TrafficReset
 	}

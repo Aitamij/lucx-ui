@@ -979,9 +979,17 @@ func (r *Remote) UpdateInbound(ctx context.Context, oldIb, newIb *model.Inbound)
 	}
 	var payload any
 	if r.nodeSupportsProtobuf() {
-		payload = InboundConfigPushToProto(newIb, r.node.Id)
+		req := InboundConfigPushToProto(newIb, r.node.Id)
+		req.RosterScoped, req.RemovedClients = newIb.RosterScoped, newIb.RemovedClients
+		payload = req
 	} else {
-		payload = wireInbound(newIb, r.node.Id)
+		form := wireInbound(newIb, r.node.Id)
+		// Outside wireInbound: the scope must not change the wire fingerprint.
+		if newIb.RosterScoped {
+			form.Set("rosterScoped", "true")
+			form["removedClients"] = newIb.RemovedClients
+		}
+		payload = form
 	}
 	id, err = r.postUpdate(ctx, id, oldIb.Tag, newIb, payload)
 	if err != nil {
