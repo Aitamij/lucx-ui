@@ -54,14 +54,11 @@ func TriggerMrttDesiredSync() {
 func SyncMrttDesired(ctx context.Context) error {
 	// An absent sidecar must not cause a large inbound-settings read on
 	// ordinary client mutations. Only fetch settings for existing members.
-	db := database.GetDB().WithContext(ctx)
-	var ids []int
-	if err := db.Model(&model.Inbound{}).Where("protocol = ?", model.Mrtt).Pluck("id", &ids).Error; err != nil {
+	present, err := hasInboundProtocol(ctx, model.Mrtt)
+	if err != nil || !present {
 		return err
 	}
-	if len(ids) == 0 {
-		return nil
-	}
+	db := database.GetDB().WithContext(ctx)
 	var inbounds []*model.Inbound
 	if err := db.Where("protocol = ?", model.Mrtt).Find(&inbounds).Error; err != nil {
 		return err

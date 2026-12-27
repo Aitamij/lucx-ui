@@ -9,6 +9,7 @@ package service
 import (
 	"context"
 	"crypto/tls"
+	"database/sql"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -103,6 +104,33 @@ func TriggerCsqttMemberSync() {
 	})
 }
 
+// hasInboundProtocol checks whether at least one inbound of protocol exists via
+// database/sql directly so background sidecar syncs return without touching
+// GORM's callback processor when the sidecar is absent (preventing races with
+// GORM callback registration/removal under -race and skipping reflection work).
+func hasInboundProtocol(ctx context.Context, protocol model.Protocol) (bool, error) {
+	db := database.GetDB()
+	if db == nil {
+		return false, nil
+	}
+	sqlDB, err := db.DB()
+	if err != nil {
+		return false, err
+	}
+	query := "SELECT 1 FROM inbounds WHERE protocol = ? LIMIT 1"
+	if db.Name() == database.DialectPostgres {
+		query = "SELECT 1 FROM inbounds WHERE protocol = $1 LIMIT 1"
+	}
+	var one int
+	if err := sqlDB.QueryRowContext(ctx, query, string(protocol)).Scan(&one); err != nil {
+		if errors.Is(err, sql.ErrNoRows) {
+			return false, nil
+		}
+		return false, err
+	}
+	return true, nil
+}
+
 func (s *CsqttMemberService) SyncAll(ctx context.Context) error {
 	// The periodic job and mutation-triggered job share one bounded sync. Do
 	// not queue a second worker while the first is waiting for the remote API.
@@ -115,14 +143,11 @@ func (s *CsqttMemberService) SyncAll(ctx context.Context) error {
 
 	// An absent sidecar must not cause a large inbound-settings read on
 	// ordinary client mutations. Only fetch settings for existing members.
-	db := database.GetDB().WithContext(ctx)
-	var ids []int
-	if err := db.Model(&model.Inbound{}).Where("protocol = ?", model.Csqtt).Pluck("id", &ids).Error; err != nil {
+	present, err := hasInboundProtocol(ctx, model.Csqtt)
+	if err != nil || !present {
 		return err
 	}
-	if len(ids) == 0 {
-		return nil
-	}
+	db := database.GetDB().WithContext(ctx)
 	var inbounds []*model.Inbound
 	if err := db.Where("protocol = ?", model.Csqtt).Find(&inbounds).Error; err != nil {
 		return err
