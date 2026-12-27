@@ -297,7 +297,7 @@ func TestFinalAuditBulkAdjustGroupFencingOnShareOnlyAndLimitHwidRemote(t *testin
 		ids:                  map[string]int{rec.Email: rec.Id},
 		committedAdjustments: map[string]bool{},
 	}
-	if err := db.Model(&model.ClientRecord{}).Where("id = ?", rec.Id).Update("group", "other").Error; err != nil {
+	if err := db.Model(&model.ClientRecord{}).Where("id = ?", rec.Id).Update("group_name", "other").Error; err != nil {
 		t.Fatalf("move client out of group: %v", err)
 	}
 
