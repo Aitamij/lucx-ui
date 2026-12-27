@@ -28,6 +28,11 @@ func TestFilterPgRestoreListRemovesHostExtensions(t *testing.T) {
 	if _, err := filterPgRestoreList([]byte(input), map[string]restoreExtension{"pgstattuple": {Compatible: true}}); err == nil {
 		t.Fatal("accepted a restore with missing host-managed pg_repack")
 	}
+	if _, err := filterPgRestoreList([]byte(input), map[string]restoreExtension{
+		"pg_repack": {}, "pgstattuple": {Compatible: true}, "hstore": {Owned: true},
+	}); err == nil {
+		t.Fatal("accepted a restore with incompatible extension membership")
+	}
 	got := string(filtered)
 	for _, forbidden := range []string{"pg_repack", "pgstattuple"} {
 		if strings.Contains(got, forbidden) {
