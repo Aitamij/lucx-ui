@@ -164,20 +164,27 @@ export default function OutboundFormModal({
   }, [open, outboundProp, methods]);
 
   useEffect(() => {
-    if (!streamAllowed) return;
-    /*
-     * Wireguard dials its own UDP — only finalmask/sockopt apply, never a
-     * transport. Don't seed network 'tcp'; clear a leftover one (from a
-     * protocol switch) so the transmission/security blocks stay hidden.
-     */
+    if (!streamAllowed || methods.getValues('protocol') !== protocol) return;
+    // The watched network lags one render behind a reset, so read the stream the form holds now.
+    const stream = (methods.getValues('streamSettings') ?? {}) as Record<string, unknown>;
+    // Wireguard dials its own UDP: only finalmask and sockopt apply. A stored transport is cleared,
+    // so the transmission and security blocks stay hidden.
     if (protocol === 'wireguard') {
-      if (network) methods.setValue('streamSettings', { security: 'none' } as StreamValue);
+      if (!stream.network) return;
+      const { sockopt, finalmask } = stream;
+      methods.setValue('streamSettings', {
+        ...(sockopt !== undefined && { sockopt }),
+        ...(finalmask !== undefined && { finalmask }),
+      } as StreamValue);
       return;
     }
-    if (network) return;
+    if (stream.network) return;
+    // A stream that names no transport still carries sockopt, masks or TLS over the default RAW.
     methods.setValue('streamSettings', {
-      ...newStreamSlice('tcp'),
       security: 'none',
+      ...stream,
+      ...newStreamSlice('tcp'),
+      ...(stream.tcpSettings !== undefined && { tcpSettings: stream.tcpSettings }),
     } as StreamValue);
   }, [streamAllowed, network, protocol, methods]);
 
@@ -636,19 +643,13 @@ export default function OutboundFormModal({
                         />
                       )}
 
-                      <Controller
-                        control={methods.control}
-                        name="streamSettings.finalmask"
-                        render={({ field }) => (
-                          <FinalMaskField
-                            key={`${protocol}:${network}`}
-                            value={field.value}
-                            onChange={field.onChange}
-                            network={network}
-                            protocol={protocol}
-                          />
-                        )}
-                      />
+                      <FormField name={['streamSettings', 'finalmask']} noStyle>
+                        <FinalMaskField
+                          key={`${protocol}:${network}`}
+                          network={network}
+                          protocol={protocol}
+                        />
+                      </FormField>
 
                       <MuxForm protocol={protocol} network={network} flow={flow} />
                     </>

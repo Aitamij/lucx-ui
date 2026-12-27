@@ -1321,20 +1321,14 @@ export default function InboundFormModal({
       {/* Transport masks don't apply to tunnel (a transparent forwarder), so
           its stream tab is just sockopt + TProxy. */}
       {protocol !== Protocols.TUNNEL && (
-        <Controller
-          control={control}
-          name="streamSettings.finalmask"
-          render={({ field }) => (
-            <FinalMaskField
-              key={`${protocol}:${network}`}
-              value={field.value}
-              onChange={field.onChange}
-              network={network}
-              protocol={protocol}
-              side="server"
-            />
-          )}
-        />
+        <FormField name={['streamSettings', 'finalmask']} noStyle>
+          <FinalMaskField
+            key={`${protocol}:${network}`}
+            network={network}
+            protocol={protocol}
+            side="server"
+          />
+        </FormField>
       )}
     </>
   );

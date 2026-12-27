@@ -1,5 +1,16 @@
 # LucX-UI - Progress
 
+## Unreleased · lucx.433 base · Reload nested editors after JSON changes
+
+Backported 3x-ui #7771 with the FormField changes from bc358103 and the
+outbound stream initialization needed by this branch. FinalMask, custom
+sockopts, XDRIVE templates and sniffing now reflect JSON edits and removals.
+The form keeps the caret during local edits and keeps hidden sniffing options
+when sniffing is disabled. No stored settings change until the operator saves.
+
+Verified 101 component tests including stale-form-editors, external-revision,
+advanced-all-editor and both inbound and outbound modals.
+
 ## lucx.433 - fix: csqtt web panel behind the site actually serves (upstream --web-secret-path)
 
 The lucx.432 route rendered correctly but the panel answered 404 for every
