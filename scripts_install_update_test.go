@@ -577,8 +577,9 @@ fi
 				t.Errorf("unexpected version downloaded an archive: %q", events)
 			}
 			if tc.mode == "compact_tag" || tc.mode == "pretty_tag" {
+				// LUCX-HOOK: update.sh downloads LucX-UI releases from AlexeyLCP/lucx-ui.
 				if !strings.Contains(events, "archive-download ") ||
-					!strings.Contains(events, "https://github.com/MHSanaei/3x-ui/releases/download/v3.8.0/x-ui-linux-") ||
+					!strings.Contains(events, "https://github.com/AlexeyLCP/lucx-ui/releases/download/v3.8.0/x-ui-linux-") ||
 					!strings.Contains(events, ".tar.gz") {
 					t.Errorf("latest response did not download the expected release URL: %q", events)
 				}

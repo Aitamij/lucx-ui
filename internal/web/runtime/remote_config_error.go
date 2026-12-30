@@ -107,8 +107,18 @@ func inboundConfigAPIError(method, path string, env *envelope) error {
 			}
 		}
 	}
-	return fmt.Errorf("%s %s: %s: %w", method, path, string(reason), reason)
+	err := fmt.Errorf("%s %s: %s: %w", method, path, string(reason), reason)
+	// LUCX-HOOK: preserve "record not found" so postUpdate can refetch a stale remote ID (lucx.283).
+	if reason == wirecodec.InboundApplyFailed && strings.Contains(msg, "record not found") {
+		return remoteNotFoundWrap{err: err}
+	}
+	return err
 }
+
+type remoteNotFoundWrap struct{ err error }
+
+func (e remoteNotFoundWrap) Error() string   { return e.err.Error() }
+func (e remoteNotFoundWrap) Unwrap() []error { return []error{e.err, errRemoteInboundNotFound} }
 
 // refusedFallbacks is empty for a node that does not tell which rules it refused.
 func refusedFallbacks(env *envelope) wirecodec.RefusedFallbacks {

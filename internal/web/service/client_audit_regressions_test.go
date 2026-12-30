@@ -684,20 +684,37 @@ func TestFinalAuditNeverLogIPsBlocksNodeClientIpsAndForgetCleansThem(t *testing.
 	}
 
 	// Merging new remote node observations must skip NeverLogIPs clients.
+	node := &model.Node{
+		Name: "priv-node", Scheme: "http", Address: "10.0.0.1", Port: 2053, BasePath: "/",
+		ApiToken: "t", Guid: "node-guid-1", Enable: true, Status: "online",
+	}
+	if err := db.Create(node).Error; err != nil {
+		t.Fatalf("create node: %v", err)
+	}
+	nodeIb := &model.Inbound{
+		UserId: 1, Tag: "priv-node-in", Port: 41509, Protocol: model.VLESS,
+		NodeID: &node.Id, Settings: `{"clients":[]}`,
+	}
+	if err := db.Create(nodeIb).Error; err != nil {
+		t.Fatalf("create node inbound: %v", err)
+	}
+	if err := db.Create(&model.ClientInbound{ClientId: rec.Id, InboundId: nodeIb.Id}).Error; err != nil {
+		t.Fatalf("link client to node inbound: %v", err)
+	}
 	inboundSvc := &InboundService{}
 	if err := inboundSvc.MergeInboundClientIps([]model.InboundClientIps{{ClientEmail: "private@x", Ips: rawIPs}}); err != nil {
 		t.Fatalf("MergeInboundClientIps: %v", err)
 	}
-	if err := inboundSvc.MergeClientIpsByGuid(nil, map[string]map[string][]model.ClientIpEntry{
+	if err := inboundSvc.MergePolledClientIpsByGuid(t.Context(), node, map[string]map[string][]model.ClientIpEntry{
 		"node-guid-1": {"private@x": {{IP: "203.0.113.11", Timestamp: now}}},
 	}); err != nil {
-		t.Fatalf("MergeClientIpsByGuid: %v", err)
+		t.Fatalf("MergePolledClientIpsByGuid: %v", err)
 	}
 	if err := db.Model(&model.NodeClientIp{}).Where("email = ?", "private@x").Count(&nodeCnt).Error; err != nil {
 		t.Fatalf("count node_client_ips after merge: %v", err)
 	}
 	if nodeCnt != 0 {
-		t.Fatalf("MergeClientIpsByGuid stored %d rows for NeverLogIPs client, want 0", nodeCnt)
+		t.Fatalf("MergePolledClientIpsByGuid stored %d rows for NeverLogIPs client, want 0", nodeCnt)
 	}
 
 	// Even if a pre-existing row sits in DB, read APIs must return empty for NeverLogIPs clients.

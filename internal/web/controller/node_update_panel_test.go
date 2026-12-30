@@ -206,6 +206,11 @@ func TestNodeControllerUpdatePanelContracts(t *testing.T) {
 					_, _ = w.Write([]byte(`{"success":true,"obj":{"panelVersion":"3.4.0"}}`))
 					return
 				}
+				// LUCX-HOOK: Probe also queries read-only /panel/api/lucx/hello; older 3x-ui returns 404.
+				if strings.HasSuffix(r.URL.Path, "lucx/hello") {
+					http.NotFound(w, r)
+					return
+				}
 				t.Errorf("unexpected update dispatch to unsupported node: %s", r.URL.Path)
 				w.WriteHeader(http.StatusInternalServerError)
 			}))

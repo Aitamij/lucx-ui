@@ -601,7 +601,17 @@ func TestGetUpdateInfoDockerImage(t *testing.T) {
 			if err := settings.SetDevChannelEnable(tc.dev); err != nil {
 				t.Fatal(err)
 			}
-			info, err := svc.GetUpdateInfo()
+			// LUCX-HOOK: GetUpdateInfo always tracks stable in LucX (no UI dev-channel switch);
+			// exercise dev-channel DockerImage reporting through GetUpdateInfoForChannel.
+			var (
+				info *PanelUpdateInfo
+				err  error
+			)
+			if tc.dev {
+				info, err = svc.GetUpdateInfoForChannel(version.ChannelDev)
+			} else {
+				info, err = svc.GetUpdateInfo()
+			}
 			if err != nil {
 				t.Fatalf("GetUpdateInfo: %v", err)
 			}

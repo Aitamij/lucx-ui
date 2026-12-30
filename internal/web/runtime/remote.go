@@ -1041,7 +1041,7 @@ func (r *Remote) postUpdate(ctx context.Context, id int, tag string, newIb *mode
 		return id, nil
 	} else {
 		var apiErr *remoteAPIError
-		if !errors.As(err, &apiErr) || !strings.Contains(apiErr.msg, "record not found") {
+		if !errors.Is(err, errRemoteInboundNotFound) && (!errors.As(err, &apiErr) || !strings.Contains(apiErr.msg, "record not found")) {
 			return 0, err
 		}
 	}
