@@ -1439,10 +1439,6 @@ func (s *NodeService) updateHeartbeat(ctx context.Context, sampled *model.Node, 
 		"last_error":          p.LastError,
 		"xray_state":          p.XrayState,
 		"xray_error":          p.XrayError,
-		// LUCX-HOOK: persist LucX capability for inbound deploy gating.
-		"node_type":     p.NodeType,
-		"node_features": p.Features,
-		// END LUCX-HOOK
 	}
 	if p.Status == "online" {
 		updates["last_heartbeat"] = p.ProbedAt
@@ -1451,6 +1447,13 @@ func (s *NodeService) updateHeartbeat(ctx context.Context, sampled *model.Node, 
 	if p.Guid != "" {
 		updates["guid"] = p.Guid
 	}
+	// LUCX-HOOK: only persist LucX capability when a probe observed one, so a
+	// transient offline heartbeat never clears a known LucX node back to vanilla.
+	if p.NodeType != "" {
+		updates["node_type"] = p.NodeType
+		updates["node_features"] = p.Features
+	}
+	// END LUCX-HOOK
 	// Skip implicit transaction wrappers so a single UPDATE returns clean context cancellation.
 	db := database.GetDB().WithContext(ctx).Session(&gorm.Session{SkipDefaultTransaction: true})
 	id := sampled.Id
@@ -2022,8 +2025,10 @@ func (s *NodeService) askNode(ctx context.Context, n *model.Node, proxyURL strin
 		patch.LastError = "the node's API token is missing or cannot be decrypted; enter it again"
 		return patch, errors.New(patch.LastError)
 	}
+	var token string
 	if n.ApiToken != "" {
-		token, derr := nodetoken.Decrypt(n.Id, n.ApiToken)
+		var derr error
+		token, derr = nodetoken.Decrypt(n.Id, n.ApiToken)
 		if derr != nil {
 			patch.LastError = derr.Error()
 			return patch, derr
@@ -2213,7 +2218,7 @@ func (s *NodeService) askNode(ctx context.Context, n *model.Node, proxyURL strin
 	}
 	// LUCX-HOOK: learn LucX capability after a successful status probe so the
 	// inbound form can offer AWG/tunnel deploy only on supporting nodes.
-	s.fillNodeCapability(ctx, client, n, scheme, addr, &patch)
+	s.fillNodeCapability(ctx, client, n, scheme, addr, token, &patch)
 	// END LUCX-HOOK
 	patch.capsHeader = resp.Header.Get(wirecodec.CapsHeader)
 	patch.configLimitHeader = resp.Header.Get(wirecodec.ConfigLimitHeader)
@@ -2225,13 +2230,13 @@ func (s *NodeService) askNode(ctx context.Context, n *model.Node, proxyURL strin
 // as status. 404 → vanilla; success → lucx+features; transport/decode errors
 // fall back to panelVersion containing "lucx" so older LucX nodes without the
 // hello route still receive LucX-only protocols during rollout.
-func (s *NodeService) fillNodeCapability(ctx context.Context, client *http.Client, n *model.Node, scheme, addr string, patch *HeartbeatPatch) {
+func (s *NodeService) fillNodeCapability(ctx context.Context, client *http.Client, n *model.Node, scheme, addr, token string, patch *HeartbeatPatch) {
 	baseURL := (&url.URL{
 		Scheme: scheme,
 		Host:   net.JoinHostPort(addr, strconv.Itoa(n.Port)),
 		Path:   strings.TrimSuffix(normalizeBasePath(n.BasePath), "/"),
 	}).String()
-	info, err := nodetype.DetectNodeTypeWithClient(ctx, client, baseURL, n.ApiToken)
+	info, err := nodetype.DetectNodeTypeWithClient(ctx, client, baseURL, token)
 	if err != nil || info == nil {
 		info = nodetype.FromPanelVersion(patch.PanelVersion)
 	}

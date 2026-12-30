@@ -38,7 +38,7 @@ export function useOutboundTags(opts?: { excludeBlackhole?: boolean }) {
       }
       // LUCX-HOOK: AWG outbound tags (runtime-injected freedom)
       for (const t of data?.awgOutboundTags ?? []) {
-        if (t) tags.add(t);
+        if (t && isPinnableOutbound(t, lost)) tags.add(t);
       }
       // END LUCX-HOOK
       // Balancers are valid routing targets too — injectMtprotoEgress emits a
@@ -82,7 +82,7 @@ export function useOutboundTagGroups(opts?: { excludeBlackhole?: boolean }) {
       }
       // LUCX-HOOK: AWG outbound tags
       for (const t of data?.awgOutboundTags ?? []) {
-        if (t) outbounds.add(t);
+        if (t && isPinnableOutbound(t, lost)) outbounds.add(t);
       }
       // END LUCX-HOOK
       const balancers: string[] = [];

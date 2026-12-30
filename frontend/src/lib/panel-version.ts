@@ -12,9 +12,26 @@ export const MIN_EXPLICIT_UPDATE_CHANNEL_VERSION = '3.4.1';
 
 const MAX_VERSION_PART = 2147483647;
 const COMMIT_SHA_RE = /^[0-9a-f]{7,40}$/i;
+// LUCX-HOOK: LucX release tags append "-lucx.<N>" to the 3x-ui base tag
+// (e.g. "v3.13.5-lucx.434"), mirroring internal/util/version and panel.go.
+const LUCX_SUFFIX_RE = /-lucx\.(\d+)$/;
+
+function lucxMinor(version: string): number {
+  const m = LUCX_SUFFIX_RE.exec(version.trim().replace(/^v/, ''));
+  if (!m) return -1;
+  const n = Number(m[1]);
+  return Number.isSafeInteger(n) && n >= 0 && n <= MAX_VERSION_PART ? n : -1;
+}
 
 function parseVersionParts(version: string): [number, number, number] | null {
-  const parts = version.trim().replace(/^v/, '').split('.');
+  let normalized = version.trim().replace(/^v/, '');
+  const lucxMatch = LUCX_SUFFIX_RE.exec(normalized);
+  if (lucxMatch) {
+    const minor = Number(lucxMatch[1]);
+    if (!Number.isSafeInteger(minor) || minor < 0 || minor > MAX_VERSION_PART) return null;
+    normalized = normalized.slice(0, lucxMatch.index);
+  }
+  const parts = normalized.split('.');
   if (parts.length !== 3) return null;
   const out: number[] = [];
   for (const part of parts) {
@@ -79,7 +96,10 @@ function isBehindWithinChannel(
   const latestParts = parseVersionParts(latest);
   const currentParts = parseVersionParts(current);
   if (!latestParts || !currentParts) return false;
-  return compareVersionParts(latestParts, currentParts) > 0;
+  const cmp = compareVersionParts(latestParts, currentParts);
+  if (cmp > 0) return true;
+  if (cmp === 0) return lucxMinor(latest) > lucxMinor(current);
+  return false;
 }
 
 // Format a panel version for display. Dev builds report a "dev+<commit>"

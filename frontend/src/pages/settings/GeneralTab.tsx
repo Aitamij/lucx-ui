@@ -127,7 +127,7 @@ export default function GeneralTab({ allSetting, updateSetting }: GeneralTabProp
         // LUCX-HOOK: AWG outbound tags (awgo-N freedom) for panel egress picker
         const awgTags = Array.isArray(payload.awgOutboundTags) ? payload.awgOutboundTags : [];
         for (const tag of awgTags) {
-          if (typeof tag === 'string' && tag) tags.add(tag);
+          if (typeof tag === 'string' && tag && isPinnableOutbound(tag, lost)) tags.add(tag);
         }
         // END LUCX-HOOK
         const balancerTags: string[] = [];

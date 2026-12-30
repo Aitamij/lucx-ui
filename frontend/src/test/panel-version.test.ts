@@ -109,4 +109,28 @@ describe('detectPanelChannel, supportsExplicitUpdateChannel and isNodePanelUpdat
     expect(isNodePanelUpdateAvailable({ dev: 'dev+22222222' }, 'dev+11111111')).toBe(true);
     expect(isNodePanelUpdateAvailable({ dev: 'dev+22222222' }, '3.13.0')).toBe(false);
   });
+
+  it('classifies and compares LucX -lucx.N release tags with Go parity', () => {
+    expect(detectPanelChannel('3.13.5-lucx.434')).toBe('stable');
+    expect(detectPanelChannel('v3.13.5-lucx.434')).toBe('stable');
+    expect(detectPanelChannel('3.13.5-lucx.')).toBe('unknown');
+    expect(detectPanelChannel('3.13.5-lucx.abc')).toBe('unknown');
+    expect(supportsExplicitUpdateChannel('3.13.5-lucx.434')).toBe(true);
+    expect(supportsExplicitUpdateChannel('3.4.0-lucx.1')).toBe(false);
+
+    expect(isPanelUpdateAvailable('v3.13.5-lucx.435', '3.13.5-lucx.434')).toBe(true);
+    expect(isPanelUpdateAvailable('v3.13.5-lucx.434', '3.13.5-lucx.434')).toBe(false);
+    expect(isPanelUpdateAvailable('v3.13.5-lucx.433', '3.13.5-lucx.434')).toBe(false);
+    expect(isPanelUpdateAvailable('v3.13.5', '3.13.5-lucx.434')).toBe(false);
+    expect(isPanelUpdateAvailable('v3.13.5-lucx.434', '3.13.5')).toBe(true);
+
+    expect(isNodePanelUpdateAvailable({ stable: 'v3.13.5-lucx.435' }, '3.13.5-lucx.434')).toBe(
+      true,
+    );
+    expect(isNodePanelUpdateAvailable({ stable: 'v3.13.5-lucx.434' }, '3.13.5-lucx.434')).toBe(
+      false,
+    );
+    expect(isNodePanelUpdateAvailable({ stable: 'v3.13.5' }, '3.13.5-lucx.434')).toBe(false);
+    expect(isNodePanelUpdateAvailable({ stable: 'v3.14.0-lucx.1' }, '3.13.5-lucx.434')).toBe(true);
+  });
 });

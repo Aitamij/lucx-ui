@@ -110,6 +110,7 @@ func digestInbound(ib *model.Inbound, settings string, nodeID int, clients, own 
 	}
 	if ib.LacksFlags {
 		delete(base.Fields, InboundPartSubExclude)
+		delete(base.Fields, InboundPartBalancerOnly) // LUCX-HOOK
 		delete(base.Fields, InboundPartDisableFlow)
 	}
 	stamps := make(map[string]int64, len(own))
