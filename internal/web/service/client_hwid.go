@@ -1,6 +1,7 @@
 package service
 
 import (
+	"context"
 	"crypto/sha256"
 	"encoding/hex"
 	"errors"
@@ -129,21 +130,32 @@ func subIDHasEnabledClient(tx *gorm.DB, subID string) (bool, error) {
 }
 
 func (s *ClientService) EnforceHwidForSubID(subID string, req HwidRequest) (HwidGateResult, error) {
+	return s.EnforceHwidForSubIDWithContext(context.Background(), subID, req)
+}
+
+// EnforceHwidForSubIDWithContext is EnforceHwidForSubID with request-local DB reads.
+func (s *ClientService) EnforceHwidForSubIDWithContext(ctx context.Context, subID string, req HwidRequest) (HwidGateResult, error) {
 	var res HwidGateResult
+	if ctx == nil {
+		ctx = context.Background()
+	}
+	if err := ctx.Err(); err != nil {
+		return res, err
+	}
 	subID = strings.TrimSpace(subID)
 	if subID == "" {
 		res.Allowed = true
 		return res, nil
 	}
 
-	db := database.GetDB()
+	db := database.GetDB().WithContext(ctx)
 	limit, err := effectiveHwidLimitForSubID(db, subID)
 	if err != nil {
 		return res, err
 	}
 	req = normalizeHwidRequest(req)
 	// LUCX-HOOK: "Never log IPs" drops the address (lucx.342)
-	if req.IP != "" && subNeverLogsIPs(subID) {
+	if req.IP != "" && SubNeverLogsIPs(subID) {
 		req.IP = "" // "Never log IPs"
 	}
 	// END LUCX-HOOK

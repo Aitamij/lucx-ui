@@ -19,6 +19,7 @@ export interface PanelUpdateInfo {
   latestCommit?: string;
   updateAvailable: boolean;
   releaseNotes?: string;
+  dockerImage?: boolean;
 }
 
 interface BusyEvent {
@@ -53,6 +54,7 @@ export default function PanelUpdateModal({ open, info, onClose, onBusy }: PanelU
 
   const notes = (info.releaseNotes || '').trim();
   const isDev = info.channel === 'dev';
+  const isDockerImage = info.dockerImage === true;
 
   useEffect(() => {
     if (!open || !info.updateAvailable) return;
@@ -174,6 +176,7 @@ export default function PanelUpdateModal({ open, info, onClose, onBusy }: PanelU
   }
 
   function updatePanel() {
+    if (isDockerImage) return;
     modal.confirm({
       title: t('pages.index.panelUpdateDialog'),
       content: t('pages.index.panelUpdateDialogDesc').replace(
@@ -201,13 +204,22 @@ export default function PanelUpdateModal({ open, info, onClose, onBusy }: PanelU
           if (!visible) resetNotesState();
         }}
       >
-        {info.updateAvailable && (
+        {isDockerImage ? (
           <Alert
-            type="warning"
+            type="info"
             className="mb-12"
-            title={t('pages.index.panelUpdateDesc')}
+            title={t('pages.index.panelUpdateDockerNotice')}
             showIcon
           />
+        ) : (
+          info.updateAvailable && (
+            <Alert
+              type="warning"
+              className="mb-12"
+              title={t('pages.index.panelUpdateDesc')}
+              showIcon
+            />
+          )
         )}
 
         <div className="version-list">
@@ -300,7 +312,7 @@ export default function PanelUpdateModal({ open, info, onClose, onBusy }: PanelU
         <div className="actions-row">
           <Button
             type="primary"
-            disabled={!info.updateAvailable}
+            disabled={!info.updateAvailable || isDockerImage}
             onClick={updatePanel}
             icon={<CloudDownloadOutlined aria-hidden />}
           >

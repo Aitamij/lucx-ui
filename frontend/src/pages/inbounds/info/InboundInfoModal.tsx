@@ -10,6 +10,7 @@ import { activateOnKey } from '@/utils/a11y';
 import { Protocols } from '@/schemas/primitives';
 import { InfinityIcon } from '@/components/ui';
 import { useDatepicker } from '@/hooks/useDatepicker';
+import { delayedDaysLabel } from '@/lib/clients/delayed-start';
 import { genAllLinks, wireguardServerPublicKey } from '@/lib/xray/inbound-link';
 import MixedProxyLinks from './MixedProxyLinks';
 import { infoLinkInput, tunnelInfoOutputs } from './peerLinks';
@@ -504,9 +505,7 @@ export default function InboundInfoModal({
                   {IntlUtil.formatDate(clientSettings!.expiryTime!, datepicker)}
                 </Tag>
               ) : (clientSettings?.expiryTime ?? 0) < 0 ? (
-                <Tag color="green">
-                  {clientSettings!.expiryTime! / -86400000} {t('day')}
-                </Tag>
+                <Tag color="green">{delayedDaysLabel(clientSettings!.expiryTime!)}</Tag>
               ) : (
                 <Tag color="purple">
                   <InfinityIcon />
@@ -1086,14 +1085,6 @@ export default function InboundInfoModal({
               <dt>{t('pages.inbounds.info.mtu')}</dt>
               <dd>
                 <Tag>{inbound.settings.mtu as number}</Tag>
-              </dd>
-            </div>
-            <div className="info-row">
-              <dt>{t('pages.inbounds.info.noKernelTun')}</dt>
-              <dd>
-                <Tag color={inbound.settings.noKernelTun ? 'green' : 'default'}>
-                  {String(inbound.settings.noKernelTun)}
-                </Tag>
               </dd>
             </div>
           </dl>

@@ -13,7 +13,7 @@ function renderRule(rule: RoutingRule | null = null, shared = false) {
       rule={rule}
       shared={shared}
       inboundTags={[]}
-      outboundTags={[]}
+      outboundTags={['direct']}
       balancerTags={[]}
       onClose={vi.fn()}
       onConfirm={onConfirm}
@@ -48,6 +48,9 @@ it('loads the LucX client picker and writes a selected email into routing.user',
   fireEvent.change(screen.getByPlaceholderText('google.com, geosite:cn'), {
     target: { value: 'example.com' },
   });
+  const outboundSelect = screen.getByRole('combobox', { name: 'Outbound tag' });
+  fireEvent.mouseDown(outboundSelect);
+  fireEvent.click(screen.getByText('direct', { selector: '.ant-select-item-option-content' }));
   fireEvent.click(screen.getByRole('button', { name: 'Create' }));
   await waitFor(() =>
     expect(onConfirm).toHaveBeenCalledWith(expect.objectContaining({ user: ['saved@test'] })),
@@ -60,7 +63,7 @@ it('keeps a saved user when the client list cannot be loaded', async () => {
       ? new Msg(false, 'offline')
       : new Msg(true, '', []),
   );
-  const { onConfirm } = renderRule({ user: 'saved@test' });
+  const { onConfirm } = renderRule({ user: 'saved@test', outboundTag: 'direct' });
   fireEvent.change(screen.getByPlaceholderText('google.com, geosite:cn'), {
     target: { value: 'example.com' },
   });
@@ -105,6 +108,9 @@ it('routes typed non-@ username to user, maps amneziawg to sourceIP, and hides N
 
   fireEvent.change(screen.getByPlaceholderText('google.com, geosite:cn'), {
     target: { value: 'example.com' },
+  });
+  fireEvent.change(screen.getByRole('combobox', { name: 'Outbound tag' }), {
+    target: { value: 'direct' },
   });
   fireEvent.click(screen.getByRole('button', { name: 'Create' }));
   await waitFor(() =>

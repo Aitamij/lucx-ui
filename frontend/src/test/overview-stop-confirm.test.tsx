@@ -14,7 +14,13 @@ function renderBar(
     onStopXray = noop,
     onRestartXray = noop,
     onRestartAwg = noop,
-  }: { onStopXray?: () => void; onRestartXray?: () => void; onRestartAwg?: () => void } = {},
+    onOpenVersionSwitch = noop,
+  }: {
+    onStopXray?: () => void;
+    onRestartXray?: () => void;
+    onRestartAwg?: () => void;
+    onOpenVersionSwitch?: () => void;
+  } = {},
 ) {
   const status = new Status();
   status.xray.state = state;
@@ -40,7 +46,7 @@ function renderBar(
       onOpenSystemHistory={noop}
       onOpenXrayMetrics={noop}
       onOpenPanelUpdate={noop}
-      onOpenVersionSwitch={noop}
+      onOpenVersionSwitch={onOpenVersionSwitch}
     />,
   );
 }
@@ -90,5 +96,16 @@ describe('OverviewActionBar start / disabled stop', () => {
     fireEvent.click(stop);
     fireEvent.click(await screen.findByRole('button', { name: 'Stop Xray' }));
     await waitFor(() => expect(onStopXray).toHaveBeenCalledOnce());
+  });
+});
+
+// A missing or broken core has no version to report, and installing one is how to repair it.
+describe('OverviewActionBar version switch', () => {
+  it('opens while Xray is down and its version unknown', () => {
+    const onOpenVersionSwitch = vi.fn();
+    renderBar('error', { onOpenVersionSwitch });
+
+    fireEvent.click(screen.getByRole('button', { name: 'Version' }));
+    expect(onOpenVersionSwitch).toHaveBeenCalledOnce();
   });
 });

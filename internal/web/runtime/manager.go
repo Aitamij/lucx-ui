@@ -12,8 +12,10 @@ import (
 	"github.com/mhsanaei/3x-ui/v3/internal/database/model"
 )
 
+// NodeEgressResolver finds the proxy a pinned node is reached through. An empty URL means a direct
+// connection; an error means the node must not be contacted at all.
 type NodeEgressResolver interface {
-	NodeEgressProxyURL(nodeID int) string
+	NodeEgressProxyURL(nodeID int, outboundTag string) (string, error)
 }
 
 type Manager struct {
@@ -64,13 +66,13 @@ func (m *Manager) SetNodeEgressResolver(r NodeEgressResolver) {
 	m.egressResolver = r
 }
 
-func (m *Manager) NodeEgressProxyURL(nodeID int) string {
+func (m *Manager) NodeEgressProxyURL(nodeID int, outboundTag string) (string, error) {
 	m.mu.RLock()
 	defer m.mu.RUnlock()
 	if m.egressResolver == nil {
-		return ""
+		return "", nil
 	}
-	return m.egressResolver.NodeEgressProxyURL(nodeID)
+	return m.egressResolver.NodeEgressProxyURL(nodeID, outboundTag)
 }
 
 func (m *Manager) RuntimeFor(nodeID *int) (Runtime, error) {
@@ -202,12 +204,11 @@ func sameRemoteIdentity(a, b *model.Node) bool {
 		a.BasePath == b.BasePath &&
 		a.ApiToken == b.ApiToken &&
 		a.AllowPrivateAddress == b.AllowPrivateAddress &&
-		a.TlsVerifyMode == b.TlsVerifyMode &&
-		a.PinnedCertSha256 == b.PinnedCertSha256 &&
+		// Without TLS the mode says nothing, and the form and the API store different ones for it.
+		(a.Scheme == "http" || a.TlsVerifyMode == b.TlsVerifyMode && a.PinnedCertSha256 == b.PinnedCertSha256) &&
 		a.OutboundTag == b.OutboundTag
 }
 
-// SameNodeEnrollment compares the configured peer binding across heartbeat observations.
 // SameNodeBinding reports whether b still represents the same node row and remote target.
 func SameNodeBinding(a, b *model.Node) bool {
 	if a == nil || b == nil || a.Enable != b.Enable || a.CreatedAt != b.CreatedAt {

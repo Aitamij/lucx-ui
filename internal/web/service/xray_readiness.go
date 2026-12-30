@@ -13,6 +13,7 @@ import (
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
 
+	"github.com/mhsanaei/3x-ui/v3/internal/util/common"
 	"github.com/mhsanaei/3x-ui/v3/internal/xray"
 )
 
@@ -31,7 +32,6 @@ type xrayExpectedListener struct {
 	port       uint16
 	tcp        bool
 	udp        bool
-	v6Only     bool
 	unixPath   string
 	unixPadded bool
 }
@@ -108,9 +108,8 @@ func expectedXrayListeners(cfg *xray.Config) []xrayExpectedListener {
 		if bits == 0 {
 			continue
 		}
-		v6Only := streamV6Only(string(ib.StreamSettings))
 		normListen := normalizeExpectedListen(listen)
-		key := fmt.Sprintf("%s:%d:%t", normListen, ib.Port, v6Only)
+		key := fmt.Sprintf("%s:%d", normListen, ib.Port)
 		if idx, ok := seen[key]; ok {
 			out[idx].tcp = out[idx].tcp || (bits&transportTCP != 0)
 			out[idx].udp = out[idx].udp || (bits&transportUDP != 0)
@@ -123,7 +122,6 @@ func expectedXrayListeners(cfg *xray.Config) []xrayExpectedListener {
 			port:   uint16(ib.Port),
 			tcp:    bits&transportTCP != 0,
 			udp:    bits&transportUDP != 0,
-			v6Only: v6Only,
 		})
 	}
 	return out
@@ -348,7 +346,7 @@ func hasOwnedInetListener(owned []xray.OwnedSocket, want xrayExpectedListener, u
 		lip := s.LocalIP.Unmap()
 		switch want.listen {
 		case "0.0.0.0":
-			if lip.IsUnspecified() && (lip.Is4() || !want.v6Only) {
+			if lip.IsUnspecified() {
 				return true
 			}
 		case "::":
@@ -560,8 +558,5 @@ func sanitizeXrayDiagnostic(raw string) string {
 			return "Xray process failed (details redacted)"
 		}
 	}
-	if len(s) > 180 {
-		return s[:180]
-	}
-	return s
+	return common.CutText(s, 180)
 }

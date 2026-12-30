@@ -2,7 +2,6 @@ package service
 
 import (
 	"context"
-	"encoding/json"
 	"fmt"
 	"net/url"
 	"os"
@@ -18,25 +17,6 @@ import (
 	"github.com/mhsanaei/3x-ui/v3/internal/database/model"
 	"github.com/mhsanaei/3x-ui/v3/internal/pgmaintenance"
 )
-
-func storePgRestoreTemplateOnPort(t *testing.T, apiPort int) {
-	t.Helper()
-	cfg := map[string]json.RawMessage{}
-	if err := json.Unmarshal([]byte(xrayTemplateConfig), &cfg); err != nil {
-		t.Fatalf("parse default template: %v", err)
-	}
-	delete(cfg, "metrics")
-	cfg["inbounds"] = fmt.Appendf(nil, `[{"listen":"127.0.0.1","port":%d,"protocol":"tunnel","settings":{"rewriteAddress":"127.0.0.1"},"tag":"api"}]`, apiPort)
-	cfg["outbounds"] = json.RawMessage(`[{"protocol":"freedom","tag":"direct","settings":{"finalRules":[{"action":"allow"}]}}]`)
-	cfg["routing"] = json.RawMessage(`{"domainStrategy":"AsIs","rules":[{"type":"field","inboundTag":["api"],"outboundTag":"api"}],"balancers":[]}`)
-	raw, err := json.Marshal(cfg)
-	if err != nil {
-		t.Fatal(err)
-	}
-	if err := (&SettingService{}).saveSetting("xrayTemplateConfig", string(raw)); err != nil {
-		t.Fatalf("store template: %v", err)
-	}
-}
 
 func TestPostgresBackupRestoreWithExtensionsAsPanelRole(t *testing.T) {
 	adminDSN := strings.TrimSpace(os.Getenv("XUI_TEST_PG_DSN"))
@@ -127,7 +107,7 @@ func TestPostgresBackupRestoreWithExtensionsAsPanelRole(t *testing.T) {
 	apiPort := freeLoopbackPort(t)
 	openPgPanelDatabase(t, roleDSN(sourceDB))
 	sqliteImportTestCore(t)
-	storePgRestoreTemplateOnPort(t, apiPort)
+	storeTemplateOnPort(t, apiPort, directOut, "")
 	if err := database.GetDB().Exec(`CREATE EXTENSION hstore;
 		CREATE TABLE public.extension_dependency(val hstore);
 		INSERT INTO public.extension_dependency VALUES ('source=>preserved')`).Error; err != nil {
@@ -170,7 +150,7 @@ func TestPostgresBackupRestoreWithExtensionsAsPanelRole(t *testing.T) {
 
 	openPgPanelDatabase(t, roleDSN(destDB))
 	sqliteImportTestCore(t)
-	storePgRestoreTemplateOnPort(t, apiPort)
+	storeTemplateOnPort(t, apiPort, directOut, "")
 	seedPanelSettings(t, map[string]string{
 		"webPort":                       "2053",
 		"remarkTemplate":                "destination before restore",

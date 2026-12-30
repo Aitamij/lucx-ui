@@ -44,6 +44,7 @@ import { WarpModal, NordModal, PiaModal } from './overrides';
 import { AwgOutboundsTab } from './awg-outbounds/AwgOutboundsTab';
 import { SidecarOutboundsTab } from './sidecar-outbounds/SidecarOutboundsTab';
 // END LUCX-HOOK
+import { keepOutboundSwitch } from '@/lib/xray/outbound-availability';
 import './XrayPage.css';
 
 const SECTION_SLUGS = ['basic', 'routing', 'outbound', 'balancer', 'dns', 'advanced'];
@@ -72,6 +73,7 @@ export default function XrayPage() {
     setOutboundTestUrl,
     inboundTags,
     clientReverseTags,
+    externalOutbounds,
     subscriptionOutbounds,
     subscriptionOutboundTags,
     // LUCX-HOOK: AWG outbound — tags of enabled AWG outbounds (surfaced by
@@ -145,7 +147,10 @@ export default function XrayPage() {
   }) {
     mutate((tt) => {
       if (!tt.outbounds || payload.index < 0) return;
-      tt.outbounds[payload.index] = payload.outbound as never;
+      tt.outbounds[payload.index] = keepOutboundSwitch(
+        tt.outbounds[payload.index],
+        payload.outbound,
+      ) as never;
       if (payload.oldTag && payload.newTag) {
         propagateOutboundTagRename(tt, payload.oldTag, payload.newTag);
       }
@@ -242,6 +247,7 @@ export default function XrayPage() {
             setTemplateSettings={setTemplateSettings}
             inboundTags={inboundTags}
             clientReverseTags={clientReverseTags}
+            externalOutbounds={externalOutbounds}
             subscriptionOutboundTags={subscriptionOutboundTags}
             // LUCX-HOOK: AWG outbound — surface tags to routing rules dropdown.
             awgOutboundTags={awgOutboundTags}
@@ -259,6 +265,7 @@ export default function XrayPage() {
               outboundTestStates={outboundTestStates}
               testingAll={testingAll}
               inboundTags={inboundTags}
+              externalOutbounds={externalOutbounds}
               subscriptionOutbounds={subscriptionOutbounds}
               subscriptionOutboundTags={subscriptionOutboundTags}
               openvpnEnabled={xs.openvpnEnabled}
@@ -288,6 +295,7 @@ export default function XrayPage() {
             templateSettings={templateSettings}
             setTemplateSettings={setTemplateSettings}
             clientReverseTags={clientReverseTags}
+            externalOutbounds={externalOutbounds}
             subscriptionOutboundTags={subscriptionOutboundTags}
             // LUCX-HOOK: AWG outbound — surface tags to balancer selector.
             awgOutboundTags={awgOutboundTags}

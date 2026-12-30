@@ -64,6 +64,11 @@ func migrationModels() []any {
 		&model.NodeClientReplica{},
 		&model.NodePendingReplicaRetirement{},
 		&model.NodeRosterRemoval{},
+		&model.NodeInboundBase{},
+		&model.NodeClientSwitch{},
+		&model.NodePendingInboundDelete{},
+		&model.NodeInboundLink{},
+		&model.NodePendingInboundReset{},
 		&model.NodePendingDepletion{},
 		&model.OutboundSubscription{},
 		&model.SubBalancer{},
@@ -180,7 +185,7 @@ func copyMigrationData(src, dst *gorm.DB) error {
 		return err
 	}
 
-	unrecordedRemovals := predatesRosterRemovals(src)
+	unrecorded := readUnrecordedNodeWork(src)
 	totalRows := 0
 	txErr := dst.Transaction(func(tx *gorm.DB) error {
 		// AutoMigrate re-creates the legacy client_traffics -> inbounds foreign key,
@@ -208,10 +213,8 @@ func copyMigrationData(src, dst *gorm.DB) error {
 			totalRows += n
 			log.Printf("  %-32s %d rows", reflect.TypeOf(m).Elem().Name(), n)
 		}
-		if unrecordedRemovals {
-			if err := markUnrecordedRosterRemovals(tx); err != nil {
-				return fmt.Errorf("mark unrecorded roster removals: %w", err)
-			}
+		if err := unrecorded.mark(tx); err != nil {
+			return fmt.Errorf("mark unrecorded node work: %w", err)
 		}
 		if err := installAndBackfillClientInboundIncarnations(tx); err != nil {
 			return err
@@ -324,7 +327,10 @@ func copyTable(src, dst *gorm.DB, mdl any) (int, error) {
 	case *model.NodePendingClientDelete, *model.NodeClientReplica, *model.NodePendingReplicaRetirement,
 		*model.NodePendingDepletion, *model.InboundMoveJob, *model.InboundMoveCheckpoint,
 		*model.InboundMoveParticipant, *model.InboundMoveParticipantAction, *model.InboundMovePeer,
-		*model.NodeRosterRemoval:
+		*model.NodeRosterRemoval, *model.NodePendingInboundDelete, *model.NodeInboundLink, *model.NodePendingInboundReset,
+		*model.NodeInboundBase, *model.NodeClientSwitch,
+		// LUCX-HOOK: vanilla 3x-ui SQLite backups predate LucX-only tables.
+		*model.AwgOutbound, *model.SidecarOutbound, *model.CsqttMember, *model.ClientWarpAccount:
 		// Older backups can predate these tables; the destination starts empty.
 		tables, err := src.Migrator().GetTables()
 		if err != nil {
@@ -507,17 +513,15 @@ func PrepareSQLiteForMigration(dbPath string) error {
 		}
 	}
 	// END LUCX-HOOK
-	unrecordedRemovals := predatesRosterRemovals(gdb)
+	unrecorded := readUnrecordedNodeWork(gdb)
 	for _, m := range migrationModels() {
 		if err := gdb.AutoMigrate(m); err != nil && !isIgnorableDuplicateColumnErr(gdb, err, m) {
 			return fmt.Errorf("upgrade panel schema for %T: %w", m, err)
 		}
 	}
-	if unrecordedRemovals {
-		// The file now has the table, so InitDB can no longer tell that it predates it.
-		if err := markUnrecordedRosterRemovals(gdb); err != nil {
-			return fmt.Errorf("mark unrecorded roster removals: %w", err)
-		}
+	// The file now has the tables, so InitDB can no longer tell that it predates them.
+	if err := unrecorded.mark(gdb); err != nil {
+		return fmt.Errorf("mark unrecorded node work: %w", err)
 	}
 	return nil
 }

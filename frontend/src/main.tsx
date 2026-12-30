@@ -6,6 +6,7 @@ import '@/styles/bidi.css';
 import '@/styles/utils.css';
 import '@/styles/page-shell.css';
 import '@/styles/page-cards.css';
+import '@/styles/dialogs.css';
 // LUCX-HOOK: touch-screen styles, all entries (lucx.342)
 import '@/styles/touch.css';
 

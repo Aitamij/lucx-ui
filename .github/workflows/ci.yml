@@ -357,6 +357,23 @@ jobs:
             exit 1
           fi
 
+      - name: PostgreSQL pending node delete diagnostics and downgrade guard
+        run: |
+          set -o pipefail
+          tests=(
+            TestGetNodePendingDeletesDiagnostics
+            TestGetNodePendingDeletesDoesNotLogCursorInDebugSQL
+            TestQuarantinedNodeClientDeleteDowngradeGuard
+          )
+          pattern=$(IFS='|'; echo "${tests[*]}")
+          go test ./internal/web/service -run "^($pattern)$" -count=1 -v | tee /tmp/postgres-pending-node-deletes.log
+          for test in "${tests[@]}"; do
+            if ! grep -q -- "^--- PASS: $test " /tmp/postgres-pending-node-deletes.log; then
+              echo "expected PostgreSQL pending-delete test to pass: $test" >&2
+              exit 1
+            fi
+          done
+
       - name: PostgreSQL node-reported client deadlines
         run: |
           set -o pipefail
@@ -365,6 +382,10 @@ jobs:
             TestNodeActivationRepairsExpiryWithoutClientReconciliationPostgres
             TestNodeFirstUseReachesLinkedInboundsPostgres
             TestRepairClientActivationExpiriesLiftsInboundSettingsPostgres
+            TestAdjustTrafficsScopedBystanderIsolationPostgres
+            TestAdjustTrafficsConcurrentActivationKeepsWinningDeadlinePostgres
+            TestAdjustTrafficsMovePhaseAndStalePositivePostgres
+            TestAdjustTrafficsMalformedSettingsDegradesSafelyAndPreservesLivenessPostgres
             TestNodeRenewalReachesLinkedInboundsPostgres
             TestNodeCutOffReachesLinkedInboundsPostgres
             TestClientCutOffByNodeUsageComesBackPostgres
@@ -669,10 +690,10 @@ jobs:
       - name: PostgreSQL inbound summary regressions
         run: |
           set -o pipefail
-          go test ./internal/web/service ./internal/web/controller -run '^(TestInboundSummary(BackfillsSharedTrafficAndUsesFreshOverlay|DistinguishesUnknownOnlineFromZero|UsesEffectiveHostingGUID|ReadOnlyAndCancellable|RejectsIncompleteGlobalOverlay|MatchesLegacyProjection|ReturnsOwnedCountsWithoutClientDetails|ProjectionScale)|TestInboundBadgeClients(AreScopedAndPaged|FoldMemberAndStoredTraffic|MatchSummaryForCaseVariants|UnsupportedProtocol))$' -count=1 -v | tee /tmp/postgres-inbound-summary.log
+          go test ./internal/web/service ./internal/web/controller -run '^(TestInboundSummary(BackfillsSharedTrafficAndUsesFreshOverlay|DistinguishesUnknownOnlineFromZero|UsesEffectiveHostingGUID|ReadOnlyAndCancellable|RejectsIncompleteGlobalOverlay|MatchesLegacyProjection|ReturnsOwnedCountsWithoutClientDetails|ProjectionScale|PreservesMembershipEnable|PreservesLegacySettings)|TestInboundBadgeClients(AreScopedAndPaged|FoldMemberAndStoredTraffic|MatchSummaryForCaseVariants|UnsupportedProtocol))$' -count=1 -v | tee /tmp/postgres-inbound-summary.log
           passed=$(grep -Ec -- '^--- PASS: TestInbound(Summary|BadgeClients)' /tmp/postgres-inbound-summary.log || true)
-          if [ "$passed" -ne 12 ]; then
-            echo "expected 12 passing PostgreSQL inbound summary and badge tests, got $passed" >&2
+          if [ "$passed" -ne 14 ]; then
+            echo "expected 14 passing PostgreSQL inbound summary and badge tests, got $passed" >&2
             exit 1
           fi
 
@@ -1174,10 +1195,10 @@ jobs:
           from collections import Counter
 
           sqlite = {
-              "traffic": ["TestNodeGlobalTrafficHeartbeatChain"],
-              "sync": ["TestNodeSync", "TestAliasedInboundKeepsMasterEditsAcrossRestart", "TestScopedDetachReconcilesOfflineNode", "TestSharedInboundKeepsClientsOfBothMasters", "TestSharedTunnelInboundGivesEveryClientItsOwnAddress", "TestSharedRoutingReachesANodeThatWasDownAndLeavesOnDeselect", "TestSharedRoutingIsRefusedByANodeSyncToken"],
-              "compatibility": ["TestNodeSnapshotVersionCompatibility", "TestNodeProtobufWireNegotiationAndRestartE2E", "TestNodeProtobufMixedVersionBinariesE2E", "TestPersistedMasterDeleteQueueAcrossUpgrade", "TestNodeUpgradeBackfillsMembershipIncarnations", "TestNodeReplicaLifecycleRetiresDetachedManagedClients"],
-              "crud-recovery": ["TestNodeMixedCreateConverges", "TestNodeMixedOrphanCleanupPreservesDeferredAttach", "TestNodeMixedBulkDeleteRecreationAccounting", "TestEnabledAliasDeleteRemovesLiveVLESSUser", "TestNodeMixedCRUDAndAccountingAfterRestart", "TestNodePermittedReaddIdentityConvergesAndDeletes"],
+              "traffic": ["TestNodeGlobalTrafficHeartbeatChain", "TestClientMadeAnewWhileApartStaysOnItsNode", "TestPanelsThatDisagreeOnAClientDoNotTakeTurns", "TestSharedClientHasOneVersionOnAllItsServers", "TestMasterFollowsWhatTheNodesAdminDoes", "TestClientOnInboundsWithDifferentKeysRunsOnItsNode"],
+              "sync": ["TestNodeSync", "TestAliasedInboundKeepsMasterEditsAcrossRestart", "TestScopedDetachReconcilesOfflineNode", "TestSharedInboundKeepsClientsOfBothMasters", "TestReturningMasterKeepsNewerChangesOfTheOther", "TestSharedTunnelInboundGivesEveryClientItsOwnAddress", "TestSharedRoutingReachesANodeThatWasDownAndLeavesOnDeselect", "TestSharedRoutingIsRefusedByANodeSyncToken", "TestClientJoinsAnInboundWithItsNewestLimits", "TestNodeFallsBackToTheInboundsItServes"],
+              "compatibility": ["TestOlderNodeServesTheKeyItsMasterShows", "TestNodeSnapshotVersionCompatibility", "TestNodeProtobufWireNegotiationAndRestartE2E", "TestNodeProtobufMixedVersionBinariesE2E", "TestPersistedMasterDeleteQueueAcrossUpgrade", "TestNodeUpgradeBackfillsMembershipIncarnations", "TestNodeReplicaLifecycleRetiresDetachedManagedClients"],
+              "crud-recovery": ["TestRestoredNodeGetsTheMastersConfigBack", "TestNodeMixedCreateConverges", "TestNodeMixedOrphanCleanupPreservesDeferredAttach", "TestNodeMixedBulkDeleteRecreationAccounting", "TestEnabledAliasDeleteRemovesLiveVLESSUser", "TestNodeMixedCRUDAndAccountingAfterRestart", "TestNodePermittedReaddIdentityConvergesAndDeletes"],
               "move-lifecycle": [
                   "TestMoveInboundThroughAllHostsWithoutRestartingXray",
                   "TestNodePanelRestartPreservesNodeAndMaster",

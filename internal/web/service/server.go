@@ -996,11 +996,7 @@ func (s *ServerService) AppendStatusSample(t time.Time, status *Status) {
 	appendScopedMetric(status, "pktDown", t, float64(status.NetIO.PktDown))
 	systemMetrics.append("tcpCount", t, float64(status.TcpCount))
 	systemMetrics.append("udpCount", t, float64(status.UdpCount))
-	online := 0
-	if process := currentXrayProcess(); process != nil && process.IsRunning() {
-		online = len(process.GetOnlineClients())
-	}
-	systemMetrics.append("online", t, float64(online))
+	systemMetrics.append("online", t, float64(len((&InboundService{}).GetOnlineClients())))
 	if len(status.Loads) >= 3 {
 		systemMetrics.append("load1", t, status.Loads[0])
 		systemMetrics.append("load5", t, status.Loads[1])
@@ -1467,9 +1463,13 @@ func (s *ServerService) UpdateXrayContext(ctx context.Context, version string) e
 		if err := s.stopXrayService(XrayOriginBinaryUpdate); err != nil {
 			logger.Warning("failed to stop xray before update:", err)
 		}
-		_ = os.Remove(target)
 	}
-	if err := os.Rename(staged, target); err != nil {
+	if err := installedCore.replace(func() error {
+		if runtime.GOOS == "windows" {
+			_ = os.Remove(target)
+		}
+		return os.Rename(staged, target)
+	}); err != nil {
 		return err
 	}
 
@@ -2439,8 +2439,12 @@ func (s *ServerService) ImportDBContext(ctx context.Context, file multipart.File
 		dbReopened = false
 		return common.NewErrorf("Inbound migration failed and the original database was restored: %v", err)
 	}
+	database.MarkRestored()
 	if err := saveSettingOn(database.GetDB(), pgmaintenance.EnabledSettingKey, "false"); err != nil {
 		return common.NewErrorf("Imported DB but failed to disable automatic maintenance: %v", err)
+	}
+	if err := database.RenameConfigData(database.GetDB()); err != nil {
+		return common.NewErrorf("Imported DB but failed to mark it as restored for the panel managing it: %v", err)
 	}
 
 	// LUCX-HOOK: write back the masking sites embedded in the backup
@@ -2818,6 +2822,9 @@ func (s *ServerService) reopenPostgresAfterImport(lease *database.MaintenanceLea
 			if err := saveSettingOn(db, pgmaintenance.EnabledSettingKey, "false"); err != nil {
 				return err
 			}
+			if err := database.RenameConfigData(db); err != nil {
+				return err
+			}
 		}
 		return database.ClearPostgresRestorePending(db)
 	})
@@ -2826,6 +2833,9 @@ func (s *ServerService) reopenPostgresAfterImport(lease *database.MaintenanceLea
 	}
 	if err != nil {
 		return fmt.Errorf("reopening PostgreSQL after import failed: %w", err)
+	}
+	if imported {
+		database.MarkRestored()
 	}
 	return nil
 }

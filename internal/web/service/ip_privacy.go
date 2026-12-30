@@ -93,14 +93,18 @@ func NeverLogIPEmails() map[string]bool {
 	return neverLog
 }
 
-// subNeverLogsIPs reports whether any client on the subscription has "Never
+// SubNeverLogsIPs reports whether any client on the subscription has "Never
 // log IPs" set; a device's address belongs to all of them.
-func subNeverLogsIPs(subID string) bool {
+func SubNeverLogsIPs(subID string) bool {
 	if strings.TrimSpace(subID) == "" {
 		return false
 	}
+	db := database.GetDB()
+	if db == nil {
+		return false
+	}
 	var n int64
-	database.GetDB().Model(&model.ClientRecord{}).
+	db.Model(&model.ClientRecord{}).
 		Where("sub_id = ? AND never_log_ips = ?", subID, true).Count(&n)
 	return n > 0
 }

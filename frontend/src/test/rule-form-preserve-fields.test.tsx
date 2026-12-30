@@ -24,6 +24,11 @@ function mockUserSuggestions(...emails: string[]) {
   });
 }
 
+function pickOutbound(tag: string) {
+  fireEvent.mouseDown(screen.getByRole('combobox', { name: 'Outbound tag' }));
+  fireEvent.click(screen.getByText(tag, { selector: '.ant-select-item-option-content' }));
+}
+
 describe('RuleFormModal edit preserves unsurfaced fields', () => {
   afterEach(() => vi.restoreAllMocks());
 
@@ -40,6 +45,7 @@ describe('RuleFormModal edit preserves unsurfaced fields', () => {
           open
           rule={{
             type: 'field',
+            port: '443',
             outboundTag: 'block',
             ruleTag: 'my-tag',
             enabled: true,
@@ -96,6 +102,7 @@ describe('RuleFormModal edit preserves unsurfaced fields', () => {
     );
     chooseSelectOption('clientPick', 'alice@example.com · xray');
     chooseSelectOption('clientPick', 'bob@example.com · xray');
+    pickOutbound('direct');
     fireEvent.click(screen.getByRole('button', { name: 'Create' }));
 
     expect(onConfirm).toHaveBeenCalledWith(
@@ -285,6 +292,7 @@ describe('RuleFormModal edit preserves unsurfaced fields', () => {
     );
     expect(typedOption).toBeTruthy();
     await user.click(typedOption as HTMLElement);
+    pickOutbound('direct');
     fireEvent.click(screen.getByRole('button', { name: 'Create' }));
 
     expect(onConfirm).toHaveBeenCalledWith(expect.objectContaining({ user: ['office-proxy'] }));
@@ -331,7 +339,7 @@ describe('RuleFormModal edit preserves unsurfaced fields', () => {
     renderWithProviders(
       <RuleFormModal
         open
-        rule={{ type: 'field', source: ['::0/0'], outboundTag: 'v6-out' }}
+        rule={{ type: 'field', source: ['::0/0'], port: '443', outboundTag: 'v6-out' }}
         inboundTags={[]}
         outboundTags={['v6-out']}
         balancerTags={[]}
@@ -477,6 +485,7 @@ describe('RuleFormModal edit preserves unsurfaced fields', () => {
           domains: [],
           source: ['10.0.0.1'],
           sourceIP: [],
+          port: '443',
           outboundTag: 'direct',
         }}
         inboundTags={[]}
@@ -585,6 +594,7 @@ describe('RuleFormModal edit preserves unsurfaced fields', () => {
         rule={{
           type: 'field',
           domain: [regexpMatcher],
+          port: '443',
           outboundTag: 'direct',
         }}
         inboundTags={[]}
@@ -671,7 +681,7 @@ describe('RuleFormModal edit preserves unsurfaced fields', () => {
   it('rejects ambiguous inline edits to complex array matchers with an Advanced JSON error while still allowing preserve or clear', async () => {
     mockUserSuggestions();
     const onConfirm = vi.fn();
-    const complexMatcher = 'regexp:^[ab,]+[.]example$';
+    const complexMatcher = 'regexp:^a,b[.]example$';
 
     renderWithProviders(
       <RuleFormModal
@@ -679,6 +689,7 @@ describe('RuleFormModal edit preserves unsurfaced fields', () => {
         rule={{
           type: 'field',
           domain: [complexMatcher],
+          port: '443',
           outboundTag: 'direct',
         }}
         inboundTags={[]}
@@ -702,7 +713,7 @@ describe('RuleFormModal edit preserves unsurfaced fields', () => {
     expect(onConfirm).toHaveBeenCalledTimes(1);
     expect(onConfirm.mock.calls[0][0].domain).toEqual([complexMatcher]);
 
-    // Attempting an inline text edit fails validation rather than splitting inside [ab,].
+    // Attempting an inline text edit fails validation rather than splitting at the bare comma.
     const domainInput = screen.getByPlaceholderText('google.com, geosite:cn') as HTMLInputElement;
     fireEvent.change(domainInput, {
       target: { value: `${complexMatcher}, geosite:cn` },
@@ -716,6 +727,36 @@ describe('RuleFormModal edit preserves unsurfaced fields', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Save Changes' }));
     expect(onConfirm).toHaveBeenCalledTimes(2);
     expect(onConfirm.mock.calls[1][0]).not.toHaveProperty('domain');
+  });
+
+  it('allows inline edits when commas are inside a regexp character class', async () => {
+    mockUserSuggestions();
+    const onConfirm = vi.fn();
+    const classMatcher = 'regexp:^[ab,]+[.]example$';
+
+    renderWithProviders(
+      <RuleFormModal
+        open
+        rule={{
+          type: 'field',
+          domain: [classMatcher],
+          port: '443',
+          outboundTag: 'direct',
+        }}
+        inboundTags={[]}
+        outboundTags={['direct', 'proxy']}
+        balancerTags={[]}
+        onClose={vi.fn()}
+        onConfirm={onConfirm}
+      />,
+    );
+
+    const domainInput = screen.getByPlaceholderText('google.com, geosite:cn') as HTMLInputElement;
+    fireEvent.change(domainInput, { target: { value: `${classMatcher}, geosite:cn` } });
+    fireEvent.click(screen.getByRole('button', { name: 'Save Changes' }));
+
+    await waitFor(() => expect(onConfirm).toHaveBeenCalledTimes(1));
+    expect(onConfirm.mock.calls[0][0].domain).toEqual([classMatcher, 'geosite:cn']);
   });
 
   it('preserves untouched empty string and [""] matchers distinct from []/absent and guards inline edits', async () => {
@@ -812,6 +853,7 @@ describe('RuleFormModal edit preserves unsurfaced fields', () => {
         open
         rule={{
           type: 'field',
+          domain: ['example.com'],
           sourceIP: ['10.8.0.2'],
           outboundTag: 'direct',
         }}

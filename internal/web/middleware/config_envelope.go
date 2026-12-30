@@ -9,11 +9,11 @@ import (
 	"strconv"
 
 	"github.com/gin-gonic/gin"
-	"google.golang.org/protobuf/proto"
 
 	"github.com/mhsanaei/3x-ui/v3/internal/lucx/tunnel" // LUCX-HOOK: anytls-users node capability
 	"github.com/mhsanaei/3x-ui/v3/internal/util/wirecodec"
 	"github.com/mhsanaei/3x-ui/v3/internal/util/wirecodec/nodepb"
+	"github.com/mhsanaei/3x-ui/v3/internal/web/global"
 )
 
 // maxDecodedConfigBytes caps a decompressed request body (defense in depth on
@@ -46,6 +46,7 @@ func ConfigEnvelopeMiddlewareWithLimit(maxBytes int) gin.HandlerFunc {
 		}
 		// END LUCX-HOOK
 		c.Header(wirecodec.ConfigLimitHeader, limitHeader)
+		c.Header(wirecodec.InstanceHeader, global.PanelInstance)
 
 		enc := c.GetHeader("Content-Encoding")
 		sum := c.GetHeader(wirecodec.HashHeader)
@@ -124,7 +125,7 @@ func rejectConfigEnvelope(c *gin.Context, status int, code string, limitBytes in
 				},
 			}
 		}
-		if wire, err := proto.Marshal(env); err == nil {
+		if wire, err := wirecodec.MarshalProtobuf(env); err == nil {
 			c.Writer.Header().Add("Vary", "Accept")
 			c.Data(status, wirecodec.MediaTypeProtobuf, wire)
 			c.Abort()

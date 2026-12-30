@@ -1,6 +1,6 @@
 import ClientWireguardDevices from './ClientWireguardDevices';
 import { useClientWireguardDevices } from '@/hooks/useClientWireguardDevices';
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
   Alert,
@@ -29,6 +29,7 @@ import { tunnelsApi } from '@/api/tunnels';
 
 import { ClipboardManager, FileManager, HttpUtil, IntlUtil, SizeFormatter } from '@/utils';
 import { formatInboundLabel, formatTunnelConfigMeta } from '@/lib/inbounds/label';
+import { delayedStartText } from '@/lib/clients/delayed-start';
 import { normalizeClientIps, type ClientIpInfo } from '@/lib/clients/ip-log';
 import { useDatepicker } from '@/hooks/useDatepicker';
 import { useClientHwids } from '@/hooks/useClientHwids';
@@ -139,10 +140,7 @@ export default function ClientInfoModal({
   const { t } = useTranslation();
   const expiryLabel = (ts?: number) => {
     if (!ts) return '∞';
-    if (ts < 0) {
-      const days = Math.round(ts / -86400000);
-      return `${t('pages.clients.delayedStart')}: ${days}d`;
-    }
+    if (ts < 0) return delayedStartText(t('pages.clients.delayedStart'), ts);
     return IntlUtil.formatDate(ts, datepicker);
   };
   const dateLabel = (ts?: number) => (!ts || ts <= 0 ? '-' : IntlUtil.formatDate(ts, datepicker));
@@ -165,9 +163,15 @@ export default function ClientInfoModal({
     resetHwids,
   } = useClientHwids(client?.email);
   const [hwidsModalOpen, setHwidsModalOpen] = useState(false);
+  const openSubId = open ? (client?.subId ?? '') : null;
   const [downloadingFormat, setDownloadingFormat] = useState<
     keyof typeof SUBSCRIPTION_DOWNLOAD_NAMES | null
   >(null);
+  const downloadScopeRef = useRef<{ subId: string | null; generation: number }>({
+    subId: openSubId,
+    generation: 0,
+  });
+  const activeDownloadRef = useRef<AbortController | null>(null);
   // NaiveProxy per-client credential rotation (#272): naive inbounds only.
   const naiveInbounds = useMemo(
     () =>
@@ -193,10 +197,10 @@ export default function ClientInfoModal({
   };
 
   // Clearing on close happens during render; the effect owns only the fetch.
-  const openSubId = open ? (client?.subId ?? '') : null;
   const [syncedSubId, setSyncedSubId] = useState(openSubId);
   if (openSubId !== syncedSubId) {
     setSyncedSubId(openSubId);
+    setDownloadingFormat(null);
     if (openSubId === null) {
       setLinks([]);
       setClientIps([]);
@@ -205,6 +209,17 @@ export default function ClientInfoModal({
       setHwidsModalOpen(false);
     }
   }
+
+  useLayoutEffect(() => {
+    downloadScopeRef.current = {
+      subId: openSubId,
+      generation: downloadScopeRef.current.generation + 1,
+    };
+    return () => {
+      activeDownloadRef.current?.abort();
+      activeDownloadRef.current = null;
+    };
+  }, [openSubId]);
 
   useEffect(() => {
     if (!open || !client?.subId) return;
@@ -351,26 +366,41 @@ export default function ClientInfoModal({
     }
   }
 
-  async function downloadSubscription(
-    url: string,
-    format: keyof typeof SUBSCRIPTION_DOWNLOAD_NAMES,
-  ) {
-    if (!url || downloadingFormat) return;
+  async function downloadSubscription(format: keyof typeof SUBSCRIPTION_DOWNLOAD_NAMES) {
+    if (!subId || downloadingFormat) return;
+    const scope = downloadScopeRef.current;
+    const controller = new AbortController();
+    activeDownloadRef.current?.abort();
+    activeDownloadRef.current = controller;
     setDownloadingFormat(format);
     try {
-      const response = await fetch(url);
-      if (!response.ok) {
-        // The URL embeds the subscription id, so only the status is surfaced.
-        messageApi.error(`${t('somethingWentWrong')} (HTTP ${response.status})`);
+      // Render through the panel origin to avoid cross-origin and mixed-content blocks.
+      const msg = await HttpUtil.get<{ content?: string }>(
+        `/panel/api/clients/subscription/download/${encodeURIComponent(subId)}`,
+        { format },
+        { silent: true, signal: controller.signal },
+      );
+      if (controller.signal.aborted || downloadScopeRef.current !== scope) return;
+      if (!msg.success || typeof msg.obj?.content !== 'string' || !msg.obj.content) {
+        const statusMatch = /^Request failed with status (\d{3})$/.exec(msg.msg ?? '');
+        if (statusMatch) {
+          messageApi.error(`${t('somethingWentWrong')} (HTTP ${statusMatch[1]})`);
+        } else {
+          messageApi.error(msg.msg || t('somethingWentWrong'));
+        }
         return;
       }
-      const content = await response.text();
-      FileManager.downloadTextFile(content, SUBSCRIPTION_DOWNLOAD_NAMES[format]);
+      FileManager.downloadTextFile(msg.obj.content, SUBSCRIPTION_DOWNLOAD_NAMES[format]);
     } catch {
-      // Browser network errors differ per browser and name no cause.
+      if (controller.signal.aborted || downloadScopeRef.current !== scope) return;
       messageApi.error(t('somethingWentWrong'));
     } finally {
-      setDownloadingFormat(null);
+      if (activeDownloadRef.current === controller) {
+        activeDownloadRef.current = null;
+      }
+      if (downloadScopeRef.current === scope) {
+        setDownloadingFormat(null);
+      }
     }
   }
 
@@ -690,7 +720,7 @@ export default function ClientInfoModal({
                         aria-label={t('download')}
                         loading={downloadingFormat === 'standard'}
                         disabled={downloadingFormat !== null}
-                        onClick={() => void downloadSubscription(subLink, 'standard')}
+                        onClick={() => void downloadSubscription('standard')}
                       />
                     </Tooltip>
                     <Popover
@@ -745,7 +775,7 @@ export default function ClientInfoModal({
                           aria-label={t('download')}
                           loading={downloadingFormat === 'json'}
                           disabled={downloadingFormat !== null}
-                          onClick={() => void downloadSubscription(subJsonLink, 'json')}
+                          onClick={() => void downloadSubscription('json')}
                         />
                       </Tooltip>
                       <Popover
@@ -803,7 +833,7 @@ export default function ClientInfoModal({
                           aria-label={t('download')}
                           loading={downloadingFormat === 'clash'}
                           disabled={downloadingFormat !== null}
-                          onClick={() => void downloadSubscription(subClashLink, 'clash')}
+                          onClick={() => void downloadSubscription('clash')}
                         />
                       </Tooltip>
                       <Popover

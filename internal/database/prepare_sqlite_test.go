@@ -105,7 +105,6 @@ func TestPrepareSQLiteForMigration(t *testing.T) {
 			t.Fatalf("unexpected clients: %+v", clients)
 		}
 	})
-
 	// The upgrade creates the removal table, so a later start no longer sees the backup predates it.
 	t.Run("marks removals an old backup never recorded", func(t *testing.T) {
 		dbPath := filepath.Join(t.TempDir(), "old.db")

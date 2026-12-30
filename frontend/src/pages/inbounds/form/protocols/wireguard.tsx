@@ -147,15 +147,6 @@ export default function WireguardFields({ wgPubKey, regenInboundWg }: WireguardF
       >
         <Input placeholder="0.0.0.0/0, ::/0" />
       </FormField>
-      {!kernel && (
-        <FormField
-          name={['settings', 'noKernelTun']}
-          label={t('pages.inbounds.info.noKernelTun')}
-          valueProp="checked"
-        >
-          <Switch />
-        </FormField>
-      )}
     </>
   );
 }

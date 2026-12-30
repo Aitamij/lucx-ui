@@ -381,6 +381,9 @@ export const SCHEMAS: Record<string, unknown> = {
       "subHappProviderId": {
         "type": "string"
       },
+      "subHappProxyPingMode": {
+        "type": "string"
+      },
       "subHappSubExpire": {
         "type": "boolean"
       },
@@ -527,6 +530,9 @@ export const SCHEMAS: Record<string, unknown> = {
       "subJsonDns": {
         "type": "string"
       },
+      "subJsonDomainStrategy": {
+        "type": "string"
+      },
       "subJsonEnable": {
         "type": "boolean"
       },
@@ -557,8 +563,26 @@ export const SCHEMAS: Record<string, unknown> = {
       "subKeyFile": {
         "type": "string"
       },
+      "subLeakAlertEnable": {
+        "nullable": true,
+        "type": "boolean"
+      },
+      "subLeakAlertMaxIPs": {
+        "maximum": 100,
+        "minimum": 2,
+        "type": "integer"
+      },
+      "subLeakAlertWindowHours": {
+        "maximum": 168,
+        "minimum": 1,
+        "type": "integer"
+      },
       "subListen": {
         "type": "string"
+      },
+      "subPageEnable": {
+        "nullable": true,
+        "type": "boolean"
       },
       "subPath": {
         "type": "string"
@@ -836,6 +860,7 @@ export const SCHEMAS: Record<string, unknown> = {
       "subHappPerAppMode",
       "subHappPingType",
       "subHappProviderId",
+      "subHappProxyPingMode",
       "subHappSubExpire",
       "subHappSubExpireButtonLink",
       "subHappSubInfoButtonLink",
@@ -883,6 +908,7 @@ export const SCHEMAS: Record<string, unknown> = {
       "subJsonAutoDetect",
       "subJsonClientWarp",
       "subJsonDns",
+      "subJsonDomainStrategy",
       "subJsonEnable",
       "subJsonFinalMask",
       "subJsonMux",
@@ -893,6 +919,8 @@ export const SCHEMAS: Record<string, unknown> = {
       "subJsonURI",
       "subJsonUserAgentRegex",
       "subKeyFile",
+      "subLeakAlertMaxIPs",
+      "subLeakAlertWindowHours",
       "subListen",
       "subPath",
       "subPort",
@@ -1361,6 +1389,9 @@ export const SCHEMAS: Record<string, unknown> = {
       "subHappProviderId": {
         "type": "string"
       },
+      "subHappProxyPingMode": {
+        "type": "string"
+      },
       "subHappSubExpire": {
         "type": "boolean"
       },
@@ -1507,6 +1538,9 @@ export const SCHEMAS: Record<string, unknown> = {
       "subJsonDns": {
         "type": "string"
       },
+      "subJsonDomainStrategy": {
+        "type": "string"
+      },
       "subJsonEnable": {
         "type": "boolean"
       },
@@ -1537,8 +1571,26 @@ export const SCHEMAS: Record<string, unknown> = {
       "subKeyFile": {
         "type": "string"
       },
+      "subLeakAlertEnable": {
+        "nullable": true,
+        "type": "boolean"
+      },
+      "subLeakAlertMaxIPs": {
+        "maximum": 100,
+        "minimum": 2,
+        "type": "integer"
+      },
+      "subLeakAlertWindowHours": {
+        "maximum": 168,
+        "minimum": 1,
+        "type": "integer"
+      },
       "subListen": {
         "type": "string"
+      },
+      "subPageEnable": {
+        "nullable": true,
+        "type": "boolean"
       },
       "subPath": {
         "type": "string"
@@ -1827,6 +1879,7 @@ export const SCHEMAS: Record<string, unknown> = {
       "subHappPerAppMode",
       "subHappPingType",
       "subHappProviderId",
+      "subHappProxyPingMode",
       "subHappSubExpire",
       "subHappSubExpireButtonLink",
       "subHappSubInfoButtonLink",
@@ -1874,6 +1927,7 @@ export const SCHEMAS: Record<string, unknown> = {
       "subJsonAutoDetect",
       "subJsonClientWarp",
       "subJsonDns",
+      "subJsonDomainStrategy",
       "subJsonEnable",
       "subJsonFinalMask",
       "subJsonMux",
@@ -1884,6 +1938,8 @@ export const SCHEMAS: Record<string, unknown> = {
       "subJsonURI",
       "subJsonUserAgentRegex",
       "subKeyFile",
+      "subLeakAlertMaxIPs",
+      "subLeakAlertWindowHours",
       "subListen",
       "subPath",
       "subPort",
@@ -2782,7 +2838,7 @@ export const SCHEMAS: Record<string, unknown> = {
         "type": "string"
       },
       "source": {
-        "description": "panel | tgbot | auto-renew",
+        "description": "panel | tgbot | auto-renew | node",
         "example": "panel",
         "type": "string"
       }
@@ -4088,6 +4144,46 @@ export const SCHEMAS: Record<string, unknown> = {
     ],
     "type": "object"
   },
+  "HeldInbound": {
+    "description": "HeldInbound is an inbound of this panel that another panel's move keeps from being changed.",
+    "properties": {
+      "inboundId": {
+        "description": "InboundID is 0 while this panel only keeps the tag free for the inbound to come.",
+        "example": 42,
+        "type": "integer"
+      },
+      "operationId": {
+        "example": "6f1c2c7e-5c0e-4d1a-9f5e-2f0f6f2b7a10",
+        "type": "string"
+      },
+      "remark": {
+        "example": "Edge",
+        "type": "string"
+      },
+      "role": {
+        "example": "source",
+        "type": "string"
+      },
+      "since": {
+        "example": 1767225600000,
+        "format": "int64",
+        "type": "integer"
+      },
+      "tag": {
+        "example": "in-443-tcp",
+        "type": "string"
+      }
+    },
+    "required": [
+      "inboundId",
+      "operationId",
+      "remark",
+      "role",
+      "since",
+      "tag"
+    ],
+    "type": "object"
+  },
   "HistoryOfSeeders": {
     "description": "HistoryOfSeeders tracks which database seeders have been executed to prevent re-running.",
     "properties": {
@@ -4408,6 +4504,13 @@ export const SCHEMAS: Record<string, unknown> = {
         "maxLength": 256,
         "type": "string"
       },
+      "rows": {
+        "description": "Rows are the ids behind Hosts on each inbound, which the host bindings of clients name.",
+        "items": {
+          "$ref": "#/components/schemas/HostRowRef"
+        },
+        "type": "array"
+      },
       "security": {
         "enum": [
           "same",
@@ -4491,6 +4594,29 @@ export const SCHEMAS: Record<string, unknown> = {
       "tags",
       "verifyPeerCertByName",
       "vlessRoute"
+    ],
+    "type": "object"
+  },
+  "HostRowRef": {
+    "description": "HostRowRef is one address of a host group on one inbound.",
+    "properties": {
+      "host": {
+        "example": "cdn.example.com:443",
+        "type": "string"
+      },
+      "id": {
+        "example": 1,
+        "type": "integer"
+      },
+      "inboundId": {
+        "example": 1,
+        "type": "integer"
+      }
+    },
+    "required": [
+      "host",
+      "id",
+      "inboundId"
     ],
     "type": "object"
   },
@@ -4735,6 +4861,12 @@ export const SCHEMAS: Record<string, unknown> = {
         "maximum": 31,
         "minimum": 1,
         "type": "integer"
+      },
+      "trafficResetZone": {
+        "description": "TrafficResetZone is the time zone of the panel that manages this inbound; empty is this panel's own.",
+        "example": "Europe/Berlin",
+        "maxLength": 64,
+        "type": "string"
       },
       "up": {
         "description": "Upload traffic in bytes",
@@ -5203,6 +5335,26 @@ export const SCHEMAS: Record<string, unknown> = {
     ],
     "type": "object"
   },
+  "InboundSummaryFallbackDefaults": {
+    "description": "InboundSummaryFallbackDefaults provides the match fields used when selecting a child.",
+    "properties": {
+      "alpn": {
+        "type": "string"
+      },
+      "name": {
+        "type": "string"
+      },
+      "path": {
+        "type": "string"
+      }
+    },
+    "required": [
+      "alpn",
+      "name",
+      "path"
+    ],
+    "type": "object"
+  },
   "InboundSummaryRow": {
     "description": "InboundSummaryRow is independent of the full inbound settings model.\nOnline is nil when an observation is not available or complete.",
     "properties": {
@@ -5227,6 +5379,20 @@ export const SCHEMAS: Record<string, unknown> = {
         "format": "int64",
         "type": "integer"
       },
+      "fallbackDefaults": {
+        "anyOf": [
+          {
+            "$ref": "#/components/schemas/InboundSummaryFallbackDefaults"
+          },
+          {
+            "enum": [
+              null
+            ],
+            "nullable": true,
+            "type": "object"
+          }
+        ]
+      },
       "fallbackParent": {
         "anyOf": [
           {
@@ -5247,6 +5413,9 @@ export const SCHEMAS: Record<string, unknown> = {
       },
       "lastTrafficResetTime": {
         "format": "int64",
+        "type": "integer"
+      },
+      "legacyFallbackMasterId": {
         "type": "integer"
       },
       "listen": {
@@ -5581,7 +5750,7 @@ export const SCHEMAS: Record<string, unknown> = {
     "type": "object"
   },
   "MixedProxyLink": {
-    "description": "MixedProxyLink is one account's copy formats on an endpoint; Account 0 is the anonymous\nset of a noauth inbound, and Plain is \"\" when a colon would make it ambiguous.",
+    "description": "MixedProxyLink is one account's copy formats on an endpoint; Account 0 is the anonymous\nset of a noauth inbound. Plain is \"\" when a colon would make it ambiguous; behind TLS only HTTP is set.",
     "properties": {
       "account": {
         "example": 1,
@@ -5810,6 +5979,10 @@ export const SCHEMAS: Record<string, unknown> = {
         },
         "type": "array"
       },
+      "key": {
+        "description": "Key tells the nodes of a tree apart, as copies of a server share its GUID. It is what an inbound of\nthe node names as its origin.",
+        "type": "string"
+      },
       "lastError": {
         "type": "string"
       },
@@ -5861,6 +6034,9 @@ export const SCHEMAS: Record<string, unknown> = {
         "description": "ParentGuid + Transitive are set only when a node is surfaced as part of a\nnode tree (#4983): direct nodes carry the master panel's own GUID, a\ntransitive sub-node carries its parent node's GUID. Transitive nodes are\nread-only projections (Id == 0, not persisted) — never edited or deployed.",
         "type": "string"
       },
+      "parentKey": {
+        "type": "string"
+      },
       "pinnedCertSha256": {
         "type": "string"
       },
@@ -5892,7 +6068,7 @@ export const SCHEMAS: Record<string, unknown> = {
         "type": "boolean"
       },
       "status": {
-        "description": "Heartbeat-updated fields. UpdatedAt advances on every probe even when\nthe row is otherwise unchanged so the UI's \"last seen\" tooltip is\ntruthful without us having to read LastHeartbeat separately.\nonline|offline|unknown",
+        "description": "Heartbeat-updated fields. LastHeartbeat is the last probe the node answered.\nonline|offline|unknown",
         "example": "online",
         "type": "string"
       },
@@ -5999,6 +6175,12 @@ export const SCHEMAS: Record<string, unknown> = {
   },
   "NodeClientTraffic": {
     "properties": {
+      "counterEpoch": {
+        "description": "CounterEpoch changes when the counters start again from zero.",
+        "example": 1,
+        "format": "int64",
+        "type": "integer"
+      },
       "down": {
         "example": 2097152,
         "format": "int64",
@@ -6044,6 +6226,15 @@ export const SCHEMAS: Record<string, unknown> = {
       },
       "resetWeekday": {
         "type": "integer"
+      },
+      "switchedAt": {
+        "description": "SwitchedAt stamps the last time the node's own admin switched the client, SwitchedOff which way.",
+        "example": 1735680000000,
+        "format": "int64",
+        "type": "integer"
+      },
+      "switchedOff": {
+        "type": "boolean"
       },
       "total": {
         "example": 10737418240,
@@ -6117,6 +6308,12 @@ export const SCHEMAS: Record<string, unknown> = {
   },
   "NodeInboundTraffic": {
     "properties": {
+      "counterEpoch": {
+        "description": "CounterEpoch changes when the counters start again from zero.",
+        "example": 1,
+        "format": "int64",
+        "type": "integer"
+      },
       "down": {
         "format": "int64",
         "type": "integer"
@@ -6197,6 +6394,9 @@ export const SCHEMAS: Record<string, unknown> = {
         "type": "boolean"
       },
       "enable": {
+        "description": "Enable left out means true for a new node and no change for a saved one.",
+        "example": true,
+        "nullable": true,
         "type": "boolean"
       },
       "id": {
@@ -6210,6 +6410,13 @@ export const SCHEMAS: Record<string, unknown> = {
         "type": "string"
       },
       "inboundTags": {
+        "items": {
+          "type": "string"
+        },
+        "type": "array"
+      },
+      "knownInboundTags": {
+        "description": "KnownInboundTags is the inboundTags an edit started from. What the panel itself selected or dropped since then\nstays that way; without it, inboundTags replaces the whole selection.",
         "items": {
           "type": "string"
         },
@@ -6253,7 +6460,6 @@ export const SCHEMAS: Record<string, unknown> = {
       "address",
       "allowPrivateAddress",
       "basePath",
-      "enable",
       "id",
       "inboundSyncMode",
       "inboundTags",
@@ -6329,6 +6535,180 @@ export const SCHEMAS: Record<string, unknown> = {
       "fleet",
       "master",
       "nodes"
+    ],
+    "type": "object"
+  },
+  "NodePendingDeleteItem": {
+    "properties": {
+      "bindingStage": {
+        "example": "unbound",
+        "type": "string"
+      },
+      "email": {
+        "example": "alice@example.test",
+        "type": "string"
+      },
+      "lastAttemptAt": {
+        "example": 1700000060000,
+        "format": "int64",
+        "nullable": true,
+        "type": "integer"
+      },
+      "nextRetryAfterAt": {
+        "example": 1700000360000,
+        "format": "int64",
+        "nullable": true,
+        "type": "integer"
+      },
+      "queuedAt": {
+        "example": 1700000000000,
+        "format": "int64",
+        "nullable": true,
+        "type": "integer"
+      },
+      "reason": {
+        "example": "receiver_identity_mismatch",
+        "type": "string"
+      }
+    },
+    "required": [
+      "bindingStage",
+      "email",
+      "reason"
+    ],
+    "type": "object"
+  },
+  "NodePendingDeleteReasonCounts": {
+    "properties": {
+      "boundPeerRequired": {
+        "example": 0,
+        "format": "int64",
+        "type": "integer"
+      },
+      "ordinary": {
+        "example": 0,
+        "format": "int64",
+        "type": "integer"
+      },
+      "originalIdentityUnavailable": {
+        "example": 1,
+        "format": "int64",
+        "type": "integer"
+      },
+      "other": {
+        "example": 0,
+        "format": "int64",
+        "type": "integer"
+      },
+      "receiverIdentityMismatch": {
+        "example": 2,
+        "format": "int64",
+        "type": "integer"
+      }
+    },
+    "required": [
+      "boundPeerRequired",
+      "ordinary",
+      "originalIdentityUnavailable",
+      "other",
+      "receiverIdentityMismatch"
+    ],
+    "type": "object"
+  },
+  "NodePendingDeletesPage": {
+    "properties": {
+      "hasMore": {
+        "example": false,
+        "type": "boolean"
+      },
+      "items": {
+        "items": {
+          "$ref": "#/components/schemas/NodePendingDeleteItem"
+        },
+        "type": "array"
+      },
+      "nextCursor": {
+        "example": "alice@example.test",
+        "type": "string"
+      },
+      "nodeId": {
+        "example": 2,
+        "type": "integer"
+      },
+      "summary": {
+        "anyOf": [
+          {
+            "$ref": "#/components/schemas/NodePendingDeletesSummary"
+          },
+          {
+            "enum": [
+              null
+            ],
+            "nullable": true,
+            "type": "object"
+          }
+        ]
+      }
+    },
+    "required": [
+      "hasMore",
+      "items",
+      "nextCursor",
+      "nodeId"
+    ],
+    "type": "object"
+  },
+  "NodePendingDeletesRequest": {
+    "properties": {
+      "afterEmail": {
+        "example": "alice@example.test",
+        "type": "string"
+      },
+      "includeSummary": {
+        "example": true,
+        "nullable": true,
+        "type": "boolean"
+      },
+      "limit": {
+        "example": 50,
+        "nullable": true,
+        "type": "integer"
+      }
+    },
+    "type": "object"
+  },
+  "NodePendingDeletesSummary": {
+    "properties": {
+      "countsByReason": {
+        "$ref": "#/components/schemas/NodePendingDeleteReasonCounts"
+      },
+      "nextRetryAfterAt": {
+        "example": 1700000300000,
+        "format": "int64",
+        "nullable": true,
+        "type": "integer"
+      },
+      "oldestQueuedAt": {
+        "example": 1700000000000,
+        "format": "int64",
+        "nullable": true,
+        "type": "integer"
+      },
+      "quarantined": {
+        "example": 3,
+        "format": "int64",
+        "type": "integer"
+      },
+      "totalPending": {
+        "example": 3,
+        "format": "int64",
+        "type": "integer"
+      }
+    },
+    "required": [
+      "countsByReason",
+      "quarantined",
+      "totalPending"
     ],
     "type": "object"
   },
@@ -6512,6 +6892,16 @@ export const SCHEMAS: Record<string, unknown> = {
         },
         "type": "array"
       },
+      "configRun": {
+        "description": "ConfigRun is the rest of the node's model.ConfigMark.",
+        "example": "6f1c2c7e-5c0e-4d1a-9f5e-2f0f6f2b7a10/0b9a4a52-0c55-4f0a-8a0e-0f6c1c5c9d11/40",
+        "type": "string"
+      },
+      "configSequence": {
+        "example": 42,
+        "format": "int64",
+        "type": "integer"
+      },
       "inboundTraffic": {
         "items": {
           "$ref": "#/components/schemas/NodeInboundTraffic"
@@ -6667,6 +7057,10 @@ export const SCHEMAS: Record<string, unknown> = {
         },
         "type": "array"
       },
+      "key": {
+        "example": "node-guid",
+        "type": "string"
+      },
       "lastError": {
         "type": "string"
       },
@@ -6743,6 +7137,9 @@ export const SCHEMAS: Record<string, unknown> = {
         "type": "string"
       },
       "parentGuid": {
+        "type": "string"
+      },
+      "parentKey": {
         "type": "string"
       },
       "pinnedCertSha256": {
@@ -7475,6 +7872,11 @@ export const SCHEMAS: Record<string, unknown> = {
       },
       "listen": {
         "example": "127.0.0.1",
+        "type": "string"
+      },
+      "originNodeGuid": {
+        "description": "OriginNodeGuid is the panelGuid of the server the inbound runs on; empty from older builds.",
+        "example": "node-guid",
         "type": "string"
       },
       "port": {
@@ -8378,6 +8780,19 @@ export const SCHEMAS: Record<string, unknown> = {
       "name",
       "privateKey",
       "publicKey"
+    ],
+    "type": "object"
+  },
+  "subscriptionPayload": {
+    "description": "subscriptionPayload carries the rendered body back to the browser.",
+    "properties": {
+      "content": {
+        "example": "c3Vic2NyaXB0aW9u",
+        "type": "string"
+      }
+    },
+    "required": [
+      "content"
     ],
     "type": "object"
   }

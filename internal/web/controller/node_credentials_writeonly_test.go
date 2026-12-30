@@ -85,7 +85,7 @@ func TestNodeControllerProbeReportsHeartbeatPersistenceFailure(t *testing.T) {
 	if err != nil {
 		t.Fatalf("parse remote port: %v", err)
 	}
-	node := &model.Node{Scheme: "http", Address: host, Port: port, BasePath: "/", Enable: true, AllowPrivateAddress: true}
+	node := &model.Node{Scheme: "http", Address: host, Port: port, BasePath: "/", ApiToken: "t", Enable: true, AllowPrivateAddress: true}
 	if err := database.GetDB().Create(node).Error; err != nil {
 		t.Fatalf("seed node: %v", err)
 	}
@@ -132,7 +132,7 @@ func TestNodeControllerProbeRejectsStaleOrDeletedBindingAndAllowsDisabled(t *tes
 		if err != nil {
 			t.Fatal(err)
 		}
-		node := &model.Node{Name: "disabled-probe", Scheme: "http", Address: host, Port: port, BasePath: "/", Enable: false, AllowPrivateAddress: true}
+		node := &model.Node{Name: "disabled-probe", ApiToken: "t", Scheme: "http", Address: host, Port: port, BasePath: "/", Enable: false, AllowPrivateAddress: true}
 		if err := database.GetDB().Create(node).Error; err != nil {
 			t.Fatal(err)
 		}
@@ -194,7 +194,7 @@ func TestNodeControllerProbeRejectsStaleOrDeletedBindingAndAllowsDisabled(t *tes
 			name: "concurrent_newer_heartbeat",
 			mutate: func(t *testing.T, db *gorm.DB, node *model.Node) {
 				if err := db.Model(&model.Node{}).Where("id = ?", node.Id).Updates(map[string]any{
-					"last_heartbeat": time.Now().Unix() + 60, "guid": "newer-guid", "uptime_secs": uint64(999),
+					"last_probe_at": time.Now().Unix() + 60, "guid": "newer-guid", "uptime_secs": uint64(999),
 				}).Error; err != nil {
 					t.Fatal(err)
 				}
@@ -234,7 +234,7 @@ func TestNodeControllerProbeRejectsStaleOrDeletedBindingAndAllowsDisabled(t *tes
 			if err != nil {
 				t.Fatal(err)
 			}
-			node := &model.Node{Name: tc.name, Scheme: "http", Address: host, Port: port, BasePath: "/", Enable: true, AllowPrivateAddress: true}
+			node := &model.Node{Name: tc.name, Scheme: "http", Address: host, Port: port, BasePath: "/", ApiToken: "t", Enable: true, AllowPrivateAddress: true}
 			if err := database.GetDB().Create(node).Error; err != nil {
 				t.Fatal(err)
 			}
@@ -263,7 +263,11 @@ func TestNodeControllerAddAcceptsTokenButReturnsView(t *testing.T) {
 
 	remote := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if got := r.Header.Get("Authorization"); got != "Bearer input-secret-token" {
-			t.Fatalf("Authorization = %q", got)
+			t.Errorf("Authorization = %q", got)
+		}
+		if r.URL.Path != "/panel/api/server/status" {
+			http.NotFound(w, r)
+			return
 		}
 		w.Header().Set("Content-Type", "application/json")
 		switch r.URL.Path {

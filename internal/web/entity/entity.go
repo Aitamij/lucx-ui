@@ -162,6 +162,9 @@ type AllSetting struct {
 	SubUpdates                  int    `json:"subUpdates" form:"subUpdates" validate:"gte=0,lte=525600"`
 	SubRateLimitEnable          bool   `json:"subRateLimitEnable" form:"subRateLimitEnable"`
 	SubRateLimit                int    `json:"subRateLimit" form:"subRateLimit" validate:"gte=1,lte=1000"`
+	SubLeakAlertEnable          *bool  `json:"subLeakAlertEnable,omitempty" form:"subLeakAlertEnable"`
+	SubLeakAlertMaxIPs          int    `json:"subLeakAlertMaxIPs" form:"subLeakAlertMaxIPs" validate:"omitempty,gte=2,lte=100"`
+	SubLeakAlertWindowHours     int    `json:"subLeakAlertWindowHours" form:"subLeakAlertWindowHours" validate:"omitempty,gte=1,lte=168"`
 	ExternalTrafficInformEnable bool   `json:"externalTrafficInformEnable" form:"externalTrafficInformEnable"`
 	ExternalTrafficInformURI    string `json:"externalTrafficInformURI" form:"externalTrafficInformURI"`
 	TrafficInformInterval       int    `json:"externalTrafficInformInterval" form:"externalTrafficInformInterval" example:"5"`
@@ -174,6 +177,7 @@ type AllSetting struct {
 	SubJsonPath           string `json:"subJsonPath" form:"subJsonPath"`
 	SubJsonURI            string `json:"subJsonURI" form:"subJsonURI"`
 	SubClashEnable        bool   `json:"subClashEnable" form:"subClashEnable"`
+	SubPageEnable         *bool  `json:"subPageEnable,omitempty" form:"subPageEnable"`
 	SubClashPath          string `json:"subClashPath" form:"subClashPath"`
 	SubClashURI           string `json:"subClashURI" form:"subClashURI"`
 	SubClashEnableRouting bool   `json:"subClashEnableRouting" form:"subClashEnableRouting"`
@@ -183,16 +187,17 @@ type AllSetting struct {
 	SubAwgPath   string `json:"subAwgPath" form:"subAwgPath"`
 	SubAwgURI    string `json:"subAwgURI" form:"subAwgURI"`
 	// END LUCX-HOOK
-	SubClashRemoteDNS   bool   `json:"subClashRemoteDNS" form:"subClashRemoteDNS"`
-	SubJsonMux          string `json:"subJsonMux" form:"subJsonMux"`
-	SubJsonRules        string `json:"subJsonRules" form:"subJsonRules"`
-	SubJsonRoutingRules string `json:"subJsonRoutingRules" form:"subJsonRoutingRules"`
-	SubJsonDns          string `json:"subJsonDns" form:"subJsonDns"`
-	SubJsonFinalMask    string `json:"subJsonFinalMask" form:"subJsonFinalMask"`
-	SubJsonObservatory  string `json:"subJsonObservatory" form:"subJsonObservatory"`
-	SubJsonClientWarp   string `json:"subJsonClientWarp" form:"subJsonClientWarp"` // LUCX-HOOK (lucx.342)
-	SubThemeDir         string `json:"subThemeDir" form:"subThemeDir"`
-	SubHideSettings     bool   `json:"subHideSettings" form:"subHideSettings"`
+	SubClashRemoteDNS     bool   `json:"subClashRemoteDNS" form:"subClashRemoteDNS"`
+	SubJsonMux            string `json:"subJsonMux" form:"subJsonMux"`
+	SubJsonRules          string `json:"subJsonRules" form:"subJsonRules"`
+	SubJsonDomainStrategy string `json:"subJsonDomainStrategy" form:"subJsonDomainStrategy"`
+	SubJsonRoutingRules   string `json:"subJsonRoutingRules" form:"subJsonRoutingRules"`
+	SubJsonDns            string `json:"subJsonDns" form:"subJsonDns"`
+	SubJsonFinalMask      string `json:"subJsonFinalMask" form:"subJsonFinalMask"`
+	SubJsonObservatory    string `json:"subJsonObservatory" form:"subJsonObservatory"`
+	SubJsonClientWarp     string `json:"subJsonClientWarp" form:"subJsonClientWarp"` // LUCX-HOOK (lucx.342)
+	SubThemeDir           string `json:"subThemeDir" form:"subThemeDir"`
+	SubHideSettings       bool   `json:"subHideSettings" form:"subHideSettings"`
 
 	// Happ client customization settings (app-management / routing / UX).
 	SubHappAutoDetect          bool   `json:"subHappAutoDetect" form:"subHappAutoDetect"`
@@ -214,6 +219,7 @@ type AllSetting struct {
 	SubHappExcludeApns         bool   `json:"subHappExcludeApns" form:"subHappExcludeApns"`
 	SubHappColorProfile        string `json:"subHappColorProfile" form:"subHappColorProfile"`
 	SubHappPingType            string `json:"subHappPingType" form:"subHappPingType"`
+	SubHappProxyPingMode       string `json:"subHappProxyPingMode" form:"subHappProxyPingMode"`
 	SubHappAutoConnect         bool   `json:"subHappAutoConnect" form:"subHappAutoConnect"`
 	SubHappAutoConnectType     string `json:"subHappAutoConnectType" form:"subHappAutoConnectType"`
 	SubHappPerAppMode          string `json:"subHappPerAppMode" form:"subHappPerAppMode"`
@@ -344,8 +350,11 @@ func checkIPOrCIDRList(list, message string) error {
 // normalizeDomain stores the domain in the form the Host header is compared in;
 // a scheme, port, path or inner space could never match, so it is refused.
 func normalizeDomain(name, value string) (string, error) {
-	domain := strings.TrimSuffix(strings.ToLower(strings.TrimSpace(value)), ".")
-	if domain == "" || net.ParseIP(domain) != nil {
+	domain := common.NormalizeHostForCompare(value)
+	if domain == "" {
+		return domain, nil
+	}
+	if addr, err := netip.ParseAddr(domain); err == nil && addr.Zone() == "" {
 		return domain, nil
 	}
 	if strings.ContainsAny(domain, ":/@[]?#\\") || strings.IndexFunc(domain, unicode.IsSpace) >= 0 {
@@ -393,6 +402,12 @@ func (s *AllSetting) CheckValid() error {
 
 	if (s.SubPort == s.WebPort) && listenAddressesConflict(s.WebListen, s.SubListen) {
 		return common.NewError("Sub and Web could not use same ip:port, ", s.SubListen, ":", s.SubPort, " & ", s.WebListen, ":", s.WebPort)
+	}
+
+	switch s.SubJsonDomainStrategy {
+	case "", "AsIs", "IPIfNonMatch", "IPOnDemand":
+	default:
+		return common.NewError("subscription JSON domain strategy is not valid:", s.SubJsonDomainStrategy)
 	}
 
 	if s.WebCertFile != "" || s.WebKeyFile != "" {
@@ -590,6 +605,15 @@ type HostGroup struct {
 	MihomoX25519           bool     `json:"mihomoX25519"`
 	ShuffleHost            bool     `json:"shuffleHost"`
 	RandomCount            int      `json:"randomCount" validate:"omitempty,min=1,max=100"`
+	// Rows are the ids behind Hosts on each inbound, which the host bindings of clients name.
+	Rows []HostRowRef `json:"rows,omitempty"`
+}
+
+// HostRowRef is one address of a host group on one inbound.
+type HostRowRef struct {
+	Id        int    `json:"id" example:"1"`
+	InboundId int    `json:"inboundId" example:"1"`
+	Host      string `json:"host" example:"cdn.example.com:443"`
 }
 
 // checkSubPathsRoutable refuses served subscription paths Gin would panic on at startup:

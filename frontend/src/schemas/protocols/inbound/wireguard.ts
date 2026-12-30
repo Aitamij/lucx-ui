@@ -90,7 +90,6 @@ export const WireguardInboundSettingsSchema = z
     clientAllowedIPs: z.string().optional(),
     peers: z.array(WireguardInboundPeerSchema).default([]),
     clients: z.array(WireguardClientSchema).default([]),
-    noKernelTun: z.boolean().default(false),
     // Admin-configurable base subnet new clients are auto-allocated from —
     // mirrors AmneziaWG's settings.server.subnetIp/subnetCidr. Optional and
     // left blank by default: an inbound that never sets this keeps the

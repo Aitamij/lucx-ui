@@ -20,15 +20,10 @@ import (
 	"gorm.io/gorm"
 )
 
-// sidecarOnlineProc holds local/node online maps when Xray is not running, so
-// sidecar jobs and node sync still have a place to stamp emails/tags.
-var sidecarOnlineProc = xray.NewProcess(nil)
-
+// onlineProcess delegates to upstream onlineState so sidecar jobs and node sync
+// share the exact same fallback state when Xray is stopped.
 func onlineProcess() *xray.Process {
-	if p := currentXrayProcess(); p != nil {
-		return p
-	}
-	return sidecarOnlineProc
+	return onlineState()
 }
 
 func shareOnlySidecar(p model.Protocol) bool {

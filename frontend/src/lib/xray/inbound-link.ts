@@ -25,7 +25,22 @@ import { resolveXmuxExclusivity } from './stream-wire-normalize';
 import { parseGeckoPacketSize } from '@/lib/xray/forms/transport/FinalMaskForm';
 import { UTLS_FINGERPRINT } from '@/schemas/primitives';
 import { hasWgQuickHook, joinConfLines, peerAllowedIPsLine } from './conf-lines';
-import { getHeaderValue } from './headers';
+// LUCX-HOOK: headers.ts was removed in upstream v3.13.5; inline getHeaderValue for client-side link fallback.
+function getHeaderValue(
+  headers: Readonly<Record<string, string | string[]>> | undefined | null,
+  name: string,
+): string {
+  if (!headers || typeof headers !== 'object') return '';
+  const lower = name.toLowerCase();
+  for (const key of Object.keys(headers)) {
+    if (key.toLowerCase() !== lower) continue;
+    const value = headers[key];
+    if (typeof value === 'string') return value;
+    if (Array.isArray(value)) return value[0] ?? '';
+  }
+  return '';
+}
+// END LUCX-HOOK
 import { encodeOpenfluxLink } from './openflux-link';
 import { genMasterdnsLink } from './masterdns-link'; // LUCX-HOOK: MasterDNSVPN config wrapper
 import { gcm } from '@noble/ciphers/aes.js'; // LUCX-HOOK: csqtt link cipher

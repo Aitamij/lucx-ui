@@ -1,6 +1,7 @@
 package sub
 
 import (
+	"context"
 	"encoding/base64"
 	"encoding/hex"
 	"errors"
@@ -403,15 +404,29 @@ func (s *SubClashService) GetClashLegacy(subId string, host string) (string, str
 }
 
 func (s *SubClashService) getClash(subId string, host string, legacy bool, observation *subscriptionFetchObservation) (string, string, error) {
-	subReq := s.SubService.ForRequest(host)
+	return s.getClashForRequest(context.Background(), subId, host, "", legacy, observation, false, "")
+}
+
+func (s *SubClashService) getClashForRequest(ctx context.Context, subId, host, advertisedHost string, legacy bool, observation *subscriptionFetchObservation, strictDownload bool, wireguardDevice string) (string, string, error) {
+	subReq, err := s.SubService.withAdvertisedHost(advertisedHost).ForRequestContext(ctx, host, strictDownload)
+	if err != nil {
+		return "", "", err
+	}
 	subReq.fetchObservation = observation
+	subReq.wireguardDevice = wireguardDevice
 	subReq.subscriptionBody = true
 	inbounds, err := subReq.getInboundsBySubId(subId)
 	if err != nil {
 		return "", "", err
 	}
+	if err := subReq.requestErr(); err != nil {
+		return "", "", err
+	}
 	externalLinks, err := subReq.getClientExternalLinksBySubId(subId)
 	if err != nil {
+		return "", "", err
+	}
+	if err := subReq.requestErr(); err != nil {
 		return "", "", err
 	}
 	if len(inbounds) == 0 && len(externalLinks) == 0 {
@@ -426,7 +441,13 @@ func (s *SubClashService) getClash(subId string, host string, legacy bool, obser
 
 	seenEmails := make(map[string]struct{})
 	for _, inbound := range inbounds {
+		if err := subReq.requestErr(); err != nil {
+			return "", "", err
+		}
 		clients := subReq.matchingWireguardDeviceClients(inbound, subId)
+		if err := subReq.requestErr(); err != nil {
+			return "", "", err
+		}
 		if len(clients) == 0 {
 			continue
 		}
@@ -440,6 +461,9 @@ func (s *SubClashService) getClash(subId string, host string, legacy bool, obser
 			continue
 		}
 		subReq.projectThroughFallbackMaster(inbound)
+		if err := subReq.requestErr(); err != nil {
+			return "", "", err
+		}
 		var baseEps []map[string]any
 		var hostsClosed bool
 		baseStream := inbound.StreamSettings
@@ -447,8 +471,14 @@ func (s *SubClashService) getClash(subId string, host string, legacy bool, obser
 			if baseEps, hostsClosed = subReq.hostEndpoints(inbound, "clash"); len(baseEps) > 0 {
 				injectExternalProxy(inbound, baseEps)
 			}
+			if err := subReq.requestErr(); err != nil {
+				return "", "", err
+			}
 		}
 		for _, client := range clients {
+			if err := subReq.requestErr(); err != nil {
+				return "", "", err
+			}
 			if client.Enable {
 				hasEnabledClient = true
 			}
@@ -459,6 +489,9 @@ func (s *SubClashService) getClash(subId string, host string, legacy bool, obser
 			}
 			if subReq.hostsFirst {
 				variants, closed := subReq.selectHostVariants(inbound, client, "clash")
+				if err := subReq.requestErr(); err != nil {
+					return "", "", err
+				}
 				hasBoundClosed = hasBoundClosed || closed
 				for _, variant := range variants {
 					render := func() []map[string]any {
@@ -470,6 +503,9 @@ func (s *SubClashService) getClash(subId string, host string, legacy bool, obser
 			}
 			effective := inbound
 			if effectiveEps, bound := subReq.selectHostEndpoints(inbound, client, "clash", baseEps); bound {
+				if err := subReq.requestErr(); err != nil {
+					return "", "", err
+				}
 				if len(effectiveEps) == 0 {
 					hasBoundClosed = true
 					continue
@@ -480,17 +516,32 @@ func (s *SubClashService) getClash(subId string, host string, legacy bool, obser
 				effective = &clone
 			}
 			proxies = append(proxies, s.budgetedProxies(subReq, effective, client, host)...)
+			if err := subReq.requestErr(); err != nil {
+				return "", "", err
+			}
 		}
 	}
 	if subReq.hostsFirst {
 		for _, render := range orderedSubValues(ordered) {
+			if err := subReq.requestErr(); err != nil {
+				return "", "", err
+			}
 			proxies = append(proxies, render()...)
+			if err := subReq.requestErr(); err != nil {
+				return "", "", err
+			}
 		}
 	}
 	if err := subReq.validateWireguardDevice(); err != nil {
 		return "", "", err
 	}
+	if err := subReq.requestErr(); err != nil {
+		return "", "", err
+	}
 	for _, ext := range externalLinks {
+		if err := subReq.requestErr(); err != nil {
+			return "", "", err
+		}
 		if ext.Enable {
 			hasEnabledClient = true
 		}
@@ -501,19 +552,31 @@ func (s *SubClashService) getClash(subId string, host string, legacy bool, obser
 			hasInactiveExternal = true
 			continue
 		}
-		for _, el := range expandEntry(ext) {
+		for _, el := range expandEntryContext(subReq.ctx, ext) {
+			if err := subReq.requestErr(); err != nil {
+				return "", "", err
+			}
 			name := el.Name
 			if name == "" {
 				name = ext.Email
 			}
 			if proxy := s.clashProxyFromExternal(el.Link, name); proxy != nil {
+				if subReq.strictDownload {
+					text, _ := json.Marshal(proxy)
+					if !subReq.rendered.take(len(text)) {
+						return "", "", ErrSubscriptionPayloadTooLarge
+					}
+				}
 				proxies = append(proxies, proxy)
 			}
+		}
+		if err := subReq.requestErr(); err != nil {
+			return "", "", err
 		}
 	}
 
 	if len(proxies) == 0 && !hasInactiveExternal && !hasBoundClosed {
-		return "", "", nil
+		return "", "", subReq.requestErr()
 	}
 	if legacy {
 		proxies = legacyClashProxies(proxies)
@@ -528,6 +591,9 @@ func (s *SubClashService) getClash(subId string, host string, legacy bool, obser
 	}
 	slices.Sort(emails)
 	traffic, _ := subReq.AggregateTrafficByEmails(emails)
+	if err := subReq.requestErr(); err != nil {
+		return "", "", err
+	}
 	traffic.Enable = hasEnabledClient
 	header := subReq.subscriptionUserinfo(traffic)
 
@@ -541,7 +607,7 @@ func (s *SubClashService) getClash(subId string, host string, legacy bool, obser
 	}
 
 	if len(proxies) == 0 {
-		return "", header, nil
+		return "", header, subReq.requestErr()
 	}
 
 	config := newClashConfig(proxies, true)
@@ -549,8 +615,17 @@ func (s *SubClashService) getClash(subId string, host string, legacy bool, obser
 	// Custom Clash routing can inject Mihomo-only groups, rules, providers or a
 	// top-level proxies key — exactly what the legacy filter just removed.
 	if s.enableRouting && !legacy {
-		resolved, remoteDocument, remote, resolveErr := resolveClashRoutingSource(s.clashRules)
+		if err := subReq.requestErr(); err != nil {
+			return "", "", err
+		}
+		resolved, remoteDocument, remote, resolveErr := resolveClashRoutingSourceContext(subReq.ctx, s.clashRules)
+		if err := subReq.contextErr(); err != nil {
+			return "", "", err
+		}
 		if resolveErr == nil && strings.TrimSpace(resolved) != "" {
+			if subReq.strictDownload && !subReq.rendered.take(len(resolved)) {
+				return "", "", ErrSubscriptionPayloadTooLarge
+			}
 			if remote {
 				if err := mergeRemoteClashRules(config, remoteDocument, s.clashRemoteDNS); err != nil {
 					return "", "", err
@@ -558,9 +633,15 @@ func (s *SubClashService) getClash(subId string, host string, legacy bool, obser
 			} else if err := mergeClashRulesYAML(config, resolved); err != nil {
 				return "", "", err
 			}
+			if err := subReq.requestErr(); err != nil {
+				return "", "", err
+			}
 		}
 	}
 
+	if err := subReq.requestErr(); err != nil {
+		return "", "", err
+	}
 	finalYAML, err := marshalClashYAML(config)
 	if err != nil {
 		return "", "", err
@@ -1059,7 +1140,7 @@ func applyHysteriaTLS(proxy, tlsSettings, clientTLS map[string]any) {
 		proxy["skip-cert-verify"] = true
 	}
 	if fp, _ := clientTLS["fingerprint"].(string); fp != "" {
-		proxy["client-fingerprint"] = fp
+		proxy["client-fingerprint"] = mihomoClientFingerprint(fp)
 	}
 	applyMihomoCertChecks(proxy, clientTLS)
 }
@@ -1108,6 +1189,17 @@ func applyHysteriaFinalMask(proxy, stream map[string]any) {
 	if hopPorts := hysteriaHopPorts(stream); hopPorts != "" {
 		proxy["ports"] = hopPorts
 	}
+}
+
+// mihomoClientFingerprint names the browser of a pinned uTLS build ("hellochrome_155"), which is
+// all Mihomo knows.
+func mihomoClientFingerprint(name string) string {
+	build, pinned := strings.CutPrefix(strings.ToLower(name), "hello")
+	if !pinned {
+		return name
+	}
+	browser, _, _ := strings.Cut(build, "_")
+	return browser
 }
 
 // Mihomo supports only one certificate fingerprint, so mihomoCertFingerprint
@@ -1192,7 +1284,7 @@ func (s *SubClashService) buildWireguardProxy(subReq *SubService, inbound *model
 		}
 	}
 	if mtu, ok := inboundSettings["mtu"].(float64); ok && mtu > 0 {
-		proxy["mtu"] = int(mtu)
+		proxy["mtu"] = clashWireguardMTU(proxy, int(mtu))
 	}
 	if dns, _ := inboundSettings["dns"].(string); dns != "" {
 		servers := make([]string, 0)
@@ -1332,7 +1424,7 @@ func (s *SubClashService) buildAmneziaWGProxy(subReq *SubService, inbound *model
 
 	// Always emitted: mihomo's own 1408 default sits above the interface
 	// amneziawgnet actually runs once s4 passes 12, so the tunnel fragments.
-	proxy["mtu"] = amneziawg.EffectiveMTU(server.MTU, server.S4)
+	proxy["mtu"] = clashWireguardMTU(proxy, amneziawg.EffectiveMTU(server.MTU, server.S4))
 
 	var dns []string
 	if server.PrimaryDNS != "" {
@@ -1487,10 +1579,11 @@ func xhttpClashDownload(down map[string]any) map[string]any {
 	security = strings.ToLower(security)
 	ds["tls"] = security == "tls" || security == "reality"
 	sec, _ := down[security+"Settings"].(map[string]any)
-	for src, dst := range map[string]string{"serverName": "servername", "fingerprint": "client-fingerprint"} {
-		if v, ok := sec[src].(string); ok {
-			ds[dst] = v
-		}
+	if v, ok := sec["serverName"].(string); ok {
+		ds["servername"] = v
+	}
+	if v, ok := sec["fingerprint"].(string); ok {
+		ds["client-fingerprint"] = mihomoClientFingerprint(v)
 	}
 	if security == "tls" {
 		if v, ok := sec["allowInsecure"].(bool); ok {
@@ -1801,7 +1894,7 @@ func (s *SubClashService) applySecurity(proxy map[string]any, security string, s
 				}
 			}
 			if fingerprint, ok := tlsSettings["fingerprint"].(string); ok && fingerprint != "" {
-				proxy["client-fingerprint"] = fingerprint
+				proxy["client-fingerprint"] = mihomoClientFingerprint(fingerprint)
 			}
 			if alpn, ok := externalProxyALPNList(tlsSettings["alpn"]); ok {
 				out := make([]string, 0, len(alpn))
@@ -1831,8 +1924,7 @@ func (s *SubClashService) applySecurity(proxy map[string]any, security string, s
 			// mirror the tls branch: mihomo reads sni for trojan and ignores
 			// the xray-style servername key (tester VladufQa 26.11.2026 —
 			// every trojan-reality node from the clash sub came up dead).
-			switch proxy["type"] {
-			case "trojan":
+			if proxy["type"] == "trojan" {
 				proxy["sni"] = serverName
 			}
 		}
@@ -1850,7 +1942,7 @@ func (s *SubClashService) applySecurity(proxy map[string]any, security string, s
 		}
 		proxy["client-fingerprint"] = "chrome"
 		if fingerprint, ok := realitySettings["fingerprint"].(string); ok && fingerprint != "" {
-			proxy["client-fingerprint"] = fingerprint
+			proxy["client-fingerprint"] = mihomoClientFingerprint(fingerprint)
 		}
 		return true
 	default:

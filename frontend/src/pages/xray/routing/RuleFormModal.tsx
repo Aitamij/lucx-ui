@@ -1,3 +1,5 @@
+import { outboundTagOptions } from '@/lib/xray/outbound-tag-options';
+import type { OutboundAvailability } from '@/lib/xray/outbound-availability';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
@@ -6,6 +8,7 @@ import {
   Button,
   Form,
   Input,
+  InputNumber,
   Modal,
   Select,
   Space,
@@ -15,7 +18,7 @@ import {
 } from 'antd';
 import { PlusOutlined, MinusOutlined, QuestionCircleOutlined } from '@ant-design/icons';
 import { FormProvider, useForm, useWatch } from 'react-hook-form';
-import { selectTagRender } from '@/components/form';
+import { GoRegexInput, HeaderMapEditor, selectTagRender, validateGoRegex } from '@/components/form';
 import { InputAddon } from '@/components/ui';
 import { GeoTokenInput } from '@/components/geodata';
 import { FormField } from '@/components/form/rhf';
@@ -35,6 +38,7 @@ import {
   splitMatcherCsv,
   toMatcherEntries,
 } from './helpers';
+import { findRuleProblems } from './ruleChecks';
 
 export interface RoutingRule {
   enabled?: boolean;
@@ -46,13 +50,19 @@ export interface RoutingRule {
   port?: string | number;
   sourcePort?: string | number;
   vlessRoute?: string | number;
-  network?: string;
+  network?: string | string[];
   sourceIP?: string | string[] | null;
   source?: string | string[] | null;
   user?: string | string[];
-  inboundTag?: string[];
-  protocol?: string[];
+  inboundTag?: string | string[];
+  protocol?: string | string[];
   attrs?: Record<string, string>;
+  localIP?: string | string[] | null;
+  localPort?: string | number;
+  process?: string | string[];
+  localOS?: string | string[];
+  ruleTag?: string;
+  webhook?: { url?: string; deduplication?: number; headers?: Record<string, string> } | null;
   outboundTag?: string;
   balancerTag?: string;
   [key: string]: unknown;
@@ -64,8 +74,11 @@ interface RuleFormModalProps {
   inboundTags: string[];
   outboundTags: string[];
   balancerTags: string[];
+  availability?: OutboundAvailability;
   // A rule shared with nodes: no inbound tags, and targets are typed because they live on the nodes.
   shared?: boolean;
+  // Tags of the other rules: the core refuses a config in which two rules share one.
+  takenRuleTags?: string[];
   onClose: () => void;
   onConfirm: (rule: Record<string, unknown>) => void;
 }
@@ -84,14 +97,24 @@ const initialForm = (): RuleFormValues => ({
   inboundTag: [],
   protocol: [],
   attrs: [],
+  localIP: '',
+  localPort: '',
+  process: [],
+  localOS: [],
   outboundTag: '',
   balancerTag: '',
+  ruleTag: '',
+  webhookUrl: '',
+  webhookDeduplication: null,
+  webhookHeaders: {},
 });
 
 const NETWORKS = ['', 'tcp', 'udp', 'tcp,udp'];
 const PROTOCOLS = ['http', 'tls', 'bittorrent', 'quic'];
+const OPERATING_SYSTEMS = ['linux', 'windows', 'darwin', 'freebsd', 'openbsd', 'android'];
+const PROCESS_SUGGESTIONS = ['self/', 'xray/'];
 
-type MatcherArrayField = 'domain' | 'ip' | 'sourceIP' | 'user';
+type MatcherArrayField = 'domain' | 'ip' | 'sourceIP' | 'localIP' | 'user';
 type MatcherSnapshot = Record<
   MatcherArrayField,
   { raw: unknown; display: string; entries: string[]; lossy: boolean }
@@ -132,6 +155,17 @@ function singleHostIps(allowedIPs: string | undefined): string[] {
     if (bare) out.push(raw.includes('/') ? raw : `${bare}/${bare.includes(':') ? 128 : 32}`);
   }
   return out;
+}
+
+function webhookToWire(values: RuleFormValues, stored: RoutingRule['webhook']) {
+  const url = values.webhookUrl.trim();
+  if (!url) return undefined;
+  const webhook: Record<string, unknown> = { ...stored, url };
+  if (values.webhookDeduplication) webhook.deduplication = values.webhookDeduplication;
+  else delete webhook.deduplication;
+  if (Object.keys(values.webhookHeaders).length > 0) webhook.headers = values.webhookHeaders;
+  else delete webhook.headers;
+  return webhook;
 }
 
 function clientProtocols(
@@ -281,8 +315,10 @@ export default function RuleFormModal({
   rule,
   inboundTags,
   outboundTags,
+  availability,
   balancerTags,
   shared,
+  takenRuleTags = [],
   onClose,
   onConfirm,
 }: RuleFormModalProps) {
@@ -294,6 +330,17 @@ export default function RuleFormModal({
   const [clientPick, setClientPick] = useState<string[]>([]);
   const [clientSearch, setClientSearch] = useState('');
   const [pickedLabels, setPickedLabels] = useState<Map<string, string>>(() => new Map());
+  const [formError, setFormError] = useState('');
+  const [attrErrors, setAttrErrors] = useState<string[]>([]);
+  const [checkingAttrs, setCheckingAttrs] = useState(false);
+
+  const openRule = open ? rule : undefined;
+  const [checkedRule, setCheckedRule] = useState<typeof openRule>(undefined);
+  if (openRule !== checkedRule) {
+    setCheckedRule(openRule);
+    setFormError('');
+    setAttrErrors([]);
+  }
 
   const { data: inboundOptions } = useInboundOptions();
   const inboundList = useMemo(() => inboundOptions ?? [], [inboundOptions]);
@@ -348,6 +395,7 @@ export default function RuleFormModal({
         domain: snapshotMatcher(domainRaw, splitMatcherCsv),
         ip: snapshotMatcher(rule.ip, splitMatcherCsv),
         sourceIP: snapshotMatcher(sourceRaw, splitMatcherCsv),
+        localIP: snapshotMatcher(rule.localIP, splitMatcherCsv),
         user: snapshotMatcher(rule.user, csv),
       };
       methods.clearErrors();
@@ -361,14 +409,22 @@ export default function RuleFormModal({
           rule.sourcePort != null && rule.sourcePort !== '' ? String(rule.sourcePort) : '',
         vlessRoute:
           rule.vlessRoute != null && rule.vlessRoute !== '' ? String(rule.vlessRoute) : '',
-        network: rule.network || '',
+        network: arrJoin(rule.network) ?? '',
         sourceIP: sourceIPDisplay,
         user: userDisplay,
-        inboundTag: rule.inboundTag || [],
-        protocol: rule.protocol || [],
+        inboundTag: toMatcherEntries(rule.inboundTag),
+        protocol: toMatcherEntries(rule.protocol),
         attrs: rule.attrs ? Object.entries(rule.attrs) : [],
+        localIP: arrJoin(rule.localIP) ?? '',
+        localPort: rule.localPort != null ? String(rule.localPort) : '',
+        process: toMatcherEntries(rule.process),
+        localOS: toMatcherEntries(rule.localOS),
         outboundTag: rule.outboundTag || '',
         balancerTag: rule.balancerTag || '',
+        ruleTag: rule.ruleTag || '',
+        webhookUrl: rule.webhook?.url || '',
+        webhookDeduplication: rule.webhook?.deduplication ?? null,
+        webhookHeaders: rule.webhook?.headers ?? {},
       });
       // inboundTag is NOT seeded here: tags live only in the inboundTag
       // Select below, so erasing picker chips can never rewrite them.
@@ -382,6 +438,12 @@ export default function RuleFormModal({
   }, [open, rule, methods]);
 
   const attrs = useWatch({ control: methods.control, name: 'attrs' }) ?? [];
+  const webhookUrl = useWatch({ control: methods.control, name: 'webhookUrl' }) ?? '';
+
+  function setAttrs(next: [string, string][]) {
+    setAttrErrors([]);
+    methods.setValue('attrs', next);
+  }
 
   function applyClientPick(values: string[]) {
     setClientPick(values);
@@ -482,19 +544,22 @@ export default function RuleFormModal({
     };
   }
 
-  function submit() {
+  async function submit() {
+    methods.clearErrors();
+    setFormError('');
     const validated = RuleFormSchema.safeParse(methods.getValues());
     if (!validated.success) {
-      const detail = validated.error.issues[0]?.message;
-      messageApi.error(detail || t('somethingWentWrong'));
+      const [issue] = validated.error.issues;
+      setFormError(`${issue.path.join('.')}: ${issue.message}`);
       return;
     }
     const v = validated.data;
     const domainRes = resolveSubmittedMatcher('domain', v.domain);
     const ipRes = resolveSubmittedMatcher('ip', v.ip);
     const sourceIPRes = resolveSubmittedMatcher('sourceIP', v.sourceIP);
+    const localIPRes = resolveSubmittedMatcher('localIP', v.localIP);
     const userRes = resolveSubmittedMatcher('user', v.user);
-    if (!domainRes.ok || !ipRes.ok || !sourceIPRes.ok || !userRes.ok) return;
+    if (!domainRes.ok || !ipRes.ok || !sourceIPRes.ok || !localIPRes.ok || !userRes.ok) return;
     const built: Record<string, unknown> = {
       type: 'field',
       enabled: v.enabled,
@@ -510,14 +575,23 @@ export default function RuleFormModal({
       inboundTag: v.inboundTag,
       protocol: v.protocol,
       attrs: Object.fromEntries(v.attrs.filter(([k]) => k)),
+      localIP: localIPRes.value,
+      localPort: v.localPort,
+      process: v.process,
+      localOS: v.localOS,
       outboundTag: v.outboundTag === '' ? undefined : v.outboundTag,
       balancerTag: v.balancerTag === '' ? undefined : v.balancerTag,
+      ruleTag: v.ruleTag.trim(),
+      webhook: webhookToWire(v, rule?.webhook),
     };
     const preservedEmptyStringMatchers = new Set<string>();
     if (domainRes.preserveRaw && domainRes.value === '') preservedEmptyStringMatchers.add('domain');
     if (ipRes.preserveRaw && ipRes.value === '') preservedEmptyStringMatchers.add('ip');
     if (sourceIPRes.preserveRaw && sourceIPRes.value === '') {
       preservedEmptyStringMatchers.add('sourceIP');
+    }
+    if (localIPRes.preserveRaw && localIPRes.value === '') {
+      preservedEmptyStringMatchers.add('localIP');
     }
     if (userRes.preserveRaw && userRes.value === '') preservedEmptyStringMatchers.add('user');
     const managedKeys = new Set([...Object.keys(built), 'source', 'domains']);
@@ -534,35 +608,27 @@ export default function RuleFormModal({
       if (v === '' && !preservedEmptyStringMatchers.has(k)) continue;
       out[k] = v;
     }
-    const matchers = [
-      'domain',
-      'ip',
-      'port',
-      'sourcePort',
-      'network',
-      'sourceIP',
-      'user',
-      'inboundTag',
-      'protocol',
-      'attrs',
-      'vlessRoute',
-    ];
-    const hasMatcher = matchers.some((k) => {
-      const val = (out as Record<string, unknown>)[k];
-      if (val == null || val === '') return false;
-      if (Array.isArray(val)) return val.length > 0;
-      if (typeof val === 'object') return Object.keys(val).length > 0;
-      return true;
-    });
-    if (!hasMatcher && !shared) {
-      if (!isEdit) {
-        messageApi.error(t('pages.xray.ruleForm.noMatcherError'));
-        return;
+    // A rule that is switched off never reaches the core, so it may stay unfinished.
+    if (v.enabled) {
+      const problems = findRuleProblems(v, out, {
+        storedRuleTag: rule?.ruleTag ?? '',
+        takenRuleTags,
+      });
+      problems.forEach(({ field, message }, i) => {
+        if (field === 'conditions') setFormError(t(message));
+        else methods.setError(field, { type: 'manual', message }, { shouldFocus: i === 0 });
+      });
+      if (problems.length > 0) return;
+      if (v.attrs.length > 0) {
+        // Until the panel answers the dialog takes no second confirm and does not close.
+        setCheckingAttrs(true);
+        const errors = await Promise.all(
+          v.attrs.map(([name, pattern]) => (name ? validateGoRegex(pattern) : '')),
+        );
+        setCheckingAttrs(false);
+        setAttrErrors(errors);
+        if (errors.some(Boolean)) return;
       }
-      messageApi.warning(t('pages.xray.ruleForm.noMatcherError'));
-    }
-    if (!out.outboundTag && !out.balancerTag) {
-      messageApi.warning(t('pages.xray.ruleForm.noTargetWarning'));
     }
     // LUCX-HOOK: sourceIP and user are AND-ed by the core — one connection
     // carries only one of them (a tunnel leg has no user, a proxied leg does
@@ -600,13 +666,19 @@ export default function RuleFormModal({
         cancelText={t('close')}
         mask={{ closable: false }}
         width={640}
+        confirmLoading={checkingAttrs}
         // LUCX-HOOK: closed modal must drop the client-pick listbox before axe runs.
         destroyOnHidden
         onOk={submit}
         onCancel={onClose}
       >
         <FormProvider {...methods}>
-          <Form colon={false} labelCol={{ md: { span: 8 } }} wrapperCol={{ md: { span: 14 } }}>
+          <Form
+            className="compact-form"
+            colon={false}
+            labelCol={{ md: { span: 8 } }}
+            wrapperCol={{ md: { span: 14 } }}
+          >
             <FormField name="enabled" label={t('enable')} valueProp="checked">
               <Switch disabled={isApiRule(rule ?? {})} />
             </FormField>
@@ -614,9 +686,18 @@ export default function RuleFormModal({
             <FormField name="comment" label={t('comment')}>
               <Input maxLength={200} showCount placeholder={t('comment')} />
             </FormField>
+
+            <FormField
+              name="ruleTag"
+              label={t('pages.xray.ruleForm.ruleTag')}
+              tooltip={t('pages.xray.ruleForm.ruleTagDesc')}
+            >
+              <Input />
+            </FormField>
+
             {/* LUCX-HOOK: AWG outbound — routing-rule validation UX. */}
             <Form.Item label=" " colon={false}>
-              <Space direction="vertical" style={{ width: '100%' }}>
+              <Space orientation="vertical" style={{ width: '100%' }}>
                 <Button
                   size="small"
                   type="dashed"
@@ -654,12 +735,7 @@ export default function RuleFormModal({
             </FormField>
 
             <FormField name="network" label={t('pages.inbounds.network')}>
-              <Select
-                options={NETWORKS.map((n) => ({
-                  value: n,
-                  label: n || '(any)',
-                }))}
-              />
+              <Select options={NETWORKS.map((n) => ({ value: n, label: n || '(any)' }))} />
             </FormField>
 
             <FormField name="protocol" label={t('pages.inbounds.protocol')}>
@@ -675,48 +751,46 @@ export default function RuleFormModal({
                 size="small"
                 aria-label={t('add')}
                 icon={<PlusOutlined aria-hidden />}
-                onClick={() => methods.setValue('attrs', [...attrs, ['', ''] as [string, string]])}
+                onClick={() => setAttrs([...attrs, ['', ''] as [string, string]])}
               />
             </Form.Item>
-            <Form.Item wrapperCol={{ span: 24 }}>
-              {attrs.map((attr, idx) => (
-                <Space.Compact key={idx} block className="mb-8">
-                  <InputAddon>{`${idx + 1}`}</InputAddon>
-                  <Input
-                    value={attr[0]}
-                    aria-label={t('pages.nodes.name')}
-                    placeholder={t('pages.nodes.name')}
-                    onChange={(e) => {
-                      const next = attrs.map((a, i) =>
-                        i === idx ? ([e.target.value, a[1]] as [string, string]) : a,
-                      );
-                      methods.setValue('attrs', next);
-                    }}
-                  />
-                  <Input
-                    value={attr[1]}
-                    aria-label={t('pages.xray.ruleForm.value')}
-                    placeholder={t('pages.xray.ruleForm.value')}
-                    onChange={(e) => {
-                      const next = attrs.map((a, i) =>
-                        i === idx ? ([a[0], e.target.value] as [string, string]) : a,
-                      );
-                      methods.setValue('attrs', next);
-                    }}
-                  />
-                  <Button
-                    aria-label={t('remove')}
-                    icon={<MinusOutlined aria-hidden />}
-                    onClick={() =>
-                      methods.setValue(
-                        'attrs',
-                        attrs.filter((_, i) => i !== idx),
-                      )
-                    }
-                  />
-                </Space.Compact>
-              ))}
-            </Form.Item>
+            {attrs.length > 0 && (
+              <Form.Item wrapperCol={{ span: 24 }}>
+                {attrs.map((attr, idx) => (
+                  <Space.Compact key={idx} block className="mb-8">
+                    <InputAddon>{`${idx + 1}`}</InputAddon>
+                    <Input
+                      value={attr[0]}
+                      aria-label={t('pages.nodes.name')}
+                      placeholder={t('pages.nodes.name')}
+                      onChange={(e) => {
+                        const next = attrs.map((a, i) =>
+                          i === idx ? ([e.target.value, a[1]] as [string, string]) : a,
+                        );
+                        setAttrs(next);
+                      }}
+                    />
+                    <GoRegexInput
+                      value={attr[1]}
+                      ariaLabel={t('pages.xray.ruleForm.value')}
+                      placeholder={t('pages.xray.ruleForm.value')}
+                      externalError={attrErrors[idx] || undefined}
+                      onChange={(pattern) => {
+                        const next = attrs.map((a, i) =>
+                          i === idx ? ([a[0], pattern] as [string, string]) : a,
+                        );
+                        setAttrs(next);
+                      }}
+                    />
+                    <Button
+                      aria-label={t('remove')}
+                      icon={<MinusOutlined aria-hidden />}
+                      onClick={() => setAttrs(attrs.filter((_, i) => i !== idx))}
+                    />
+                  </Space.Compact>
+                ))}
+              </Form.Item>
+            )}
 
             <FormField name="ip" label="IP" tooltip={t('pages.xray.rules.useComma')}>
               <GeoTokenInput kind="ip" placeholder="0.0.0.0/8, fc00::/7, geoip:ir" />
@@ -778,6 +852,48 @@ export default function RuleFormModal({
               <Input placeholder="53,443,1000-2000" />
             </FormField>
 
+            <FormField
+              name="localIP"
+              label={t('pages.xray.ruleForm.localIps')}
+              tooltip={t('pages.xray.rules.useComma')}
+            >
+              <GeoTokenInput kind="ip" placeholder="0.0.0.0/8, fc00::/7, geoip:ir" />
+            </FormField>
+
+            <FormField
+              name="localPort"
+              label={t('pages.xray.ruleForm.localPort')}
+              tooltip={t('pages.xray.rules.useComma')}
+            >
+              <Input placeholder="53,443,1000-2000" />
+            </FormField>
+
+            <FormField
+              name="process"
+              label={t('pages.xray.ruleForm.process')}
+              tooltip={t('pages.xray.ruleForm.processDesc')}
+            >
+              <Select
+                mode="tags"
+                tagRender={selectTagRender}
+                tokenSeparators={[',']}
+                options={PROCESS_SUGGESTIONS.map((value) => ({ value, label: value }))}
+              />
+            </FormField>
+
+            <FormField
+              name="localOS"
+              label={t('pages.xray.ruleForm.localOS')}
+              tooltip={t('pages.xray.ruleForm.localOSDesc')}
+            >
+              <Select
+                mode="tags"
+                tagRender={selectTagRender}
+                tokenSeparators={[',']}
+                options={OPERATING_SYSTEMS.map((value) => ({ value, label: value }))}
+              />
+            </FormField>
+
             {!shared && (
               <FormField name="inboundTag" label={t('pages.xray.ruleForm.inboundTags')}>
                 <Select
@@ -796,10 +912,14 @@ export default function RuleFormModal({
                 <AutoComplete options={outboundTags.map((tag) => ({ value: tag }))} />
               ) : (
                 <Select
-                  options={outboundTags.map((tag) => ({
-                    value: tag,
-                    label: tag || '(none)',
-                  }))}
+                  options={[
+                    { value: '', label: '(none)' },
+                    ...outboundTagOptions(
+                      outboundTags.filter(Boolean),
+                      availability?.outbounds,
+                      t('disabled'),
+                    ),
+                  ]}
                 />
               )}
             </FormField>
@@ -813,13 +933,47 @@ export default function RuleFormModal({
                 <AutoComplete options={balancerTags.map((tag) => ({ value: tag }))} />
               ) : (
                 <Select
-                  options={balancerTags.map((tag) => ({
-                    value: tag,
-                    label: tag || '(none)',
-                  }))}
+                  options={[
+                    { value: '', label: '(none)' },
+                    ...outboundTagOptions(
+                      balancerTags.filter(Boolean),
+                      availability?.balancers,
+                      t('disabled'),
+                    ),
+                  ]}
                 />
               )}
             </FormField>
+
+            <FormField
+              name="webhookUrl"
+              label={t('pages.xray.ruleForm.webhookUrl')}
+              extra={t('pages.xray.ruleForm.webhookDesc')}
+            >
+              <Input placeholder="https://example.com/hook" />
+            </FormField>
+            {webhookUrl.trim() !== '' && (
+              <>
+                <FormField
+                  name="webhookDeduplication"
+                  label={t('pages.xray.ruleForm.webhookDeduplication')}
+                  tooltip={t('pages.xray.ruleForm.webhookDeduplicationDesc')}
+                >
+                  <InputNumber
+                    min={0}
+                    max={4294967295}
+                    precision={0}
+                    suffix={t('pages.xray.seconds')}
+                    style={{ width: '100%' }}
+                  />
+                </FormField>
+                <FormField name="webhookHeaders" label={t('pages.inbounds.form.headers')}>
+                  <HeaderMapEditor mode="v1" />
+                </FormField>
+              </>
+            )}
+
+            {formError && <Alert type="error" showIcon title={formError} />}
           </Form>
         </FormProvider>
       </Modal>

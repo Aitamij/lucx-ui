@@ -77,6 +77,7 @@ func run(root, outDir string) error {
 				"AllSetting",
 				"AllSettingView",
 				"HostGroup",
+				"HostRowRef",
 				"PanelRestart",
 			),
 		},
@@ -121,7 +122,7 @@ func run(root, outDir string) error {
 		},
 		{
 			Path:        resolveRel(root, "internal/web/inboundsummary"),
-			StructAllow: setOf("InboundSummaryRow", "InboundSummaryCounts", "InboundSummaryFallback"),
+			StructAllow: setOf("InboundSummaryRow", "InboundSummaryCounts", "InboundSummaryFallback", "InboundSummaryFallbackDefaults"),
 		},
 		{
 			Path:        resolveRel(root, "internal/web/inbounddetails"),
@@ -134,6 +135,7 @@ func run(root, outDir string) error {
 				"InboundTagChangeCheck",
 				"InboundMovePreview",
 				"InboundMoveStatus",
+				"HeldInbound",
 				"InboundInfoPage",
 				"MixedProxyLinks",
 				"MixedProxyAccount",
@@ -189,6 +191,11 @@ func run(root, outDir string) error {
 				"NodeOverview",
 				"NodeMasterView",
 				"NodeFleetCounts",
+				"NodePendingDeletesRequest",
+				"NodePendingDeleteReasonCounts",
+				"NodePendingDeletesSummary",
+				"NodePendingDeleteItem",
+				"NodePendingDeletesPage",
 				"SharedRouting",
 				"MasterRoutingAck",
 				"ProbeResultUI",
@@ -213,7 +220,7 @@ func run(root, outDir string) error {
 		},
 		{
 			Path:        resolveRel(root, "internal/web/controller"),
-			StructAllow: setOf("TgBotCapabilities", "AttachJobStatus", "DetachJobStatus"),
+			StructAllow: setOf("TgBotCapabilities", "AttachJobStatus", "DetachJobStatus", "subscriptionPayload"),
 		},
 		{
 			Path:        resolveRel(root, "internal/openvpn"),
