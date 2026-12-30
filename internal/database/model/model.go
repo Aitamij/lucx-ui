@@ -330,6 +330,26 @@ func (i Inbound) MarshalJSON() ([]byte, error) {
 	})
 }
 
+// MarshalMoveJSON marshals i like MarshalJSON, omitting default BalancerOnly=false
+// so live-move digests stay compatible with vanilla 3x-ui (v3.13.0/v3.13.5).
+// LUCX-HOOK: keep live-move digest parity with vanilla 3x-ui nodes.
+func (i Inbound) MarshalMoveJSON() ([]byte, error) {
+	type alias Inbound
+	return json.Marshal(struct {
+		alias
+		BalancerOnly   bool            `json:"balancerOnly,omitempty"`
+		Settings       json.RawMessage `json:"settings"`
+		StreamSettings json.RawMessage `json:"streamSettings"`
+		Sniffing       json.RawMessage `json:"sniffing"`
+	}{
+		alias:          alias(i),
+		BalancerOnly:   i.BalancerOnly,
+		Settings:       jsonStringFieldToRaw(i.Settings),
+		StreamSettings: jsonStringFieldToRaw(i.StreamSettings),
+		Sniffing:       jsonStringFieldToRaw(i.Sniffing),
+	})
+}
+
 // UnmarshalJSON accepts settings, streamSettings, and sniffing as either a raw
 // JSON object/array (the modern shape MarshalJSON emits) or a JSON-encoded
 // string (the legacy shape). Either form is normalised back to the JSON-text

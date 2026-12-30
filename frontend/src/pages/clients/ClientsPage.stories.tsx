@@ -1426,7 +1426,10 @@ async function arrangeObscuredCardFocus(canvasElement: HTMLElement) {
   const target = headControls[headControls.length - 1]!;
   const source = allControls[allControls.indexOf(target) + 1]!;
   const docTop = target.getBoundingClientRect().top + window.scrollY;
-  window.scrollTo(0, Math.max(0, docTop - 20));
+  // LUCX-HOOK: place target near the bottom of the 60px top strip so the
+  // card-bottom ClientDevicesCell (`source`) stays below the sticky filter bar.
+  const offset = Math.max(20, Math.floor(58 - target.getBoundingClientRect().height));
+  window.scrollTo(0, Math.max(0, docTop - offset));
   const filterBar = canvasElement.querySelector<HTMLElement>('.filter-bar.mobile')!;
   expect(filterBar).not.toBeNull();
   await waitFor(() => {

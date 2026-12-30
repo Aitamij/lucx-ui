@@ -11,6 +11,7 @@ import (
 	"encoding/json"
 	"net/http"
 	"net/http/httptest"
+	"strings"
 	"sync"
 	"testing"
 
@@ -169,7 +170,11 @@ func TestReconcileNode_NoAnytlsSeedForUnparseableSettings(t *testing.T) {
 	seedInboundConflictNode(t, "node-anytls", "", 8443, model.Anytls, ``, `{"clients":[`, &node.Id)
 
 	if err := (&InboundService{}).ReconcileNode(context.Background(), runtime.NewRemote(node, nil), node); err != nil {
-		t.Fatalf("ReconcileNode: %v", err)
+		// v3.13.5 refuses to prepare unparseable settings JSON for node joins; that is also safe
+		// as long as the stored settings stay intact and no seed is pushed.
+		if !strings.Contains(err.Error(), "prepare inbound") {
+			t.Fatalf("ReconcileNode unexpected error: %v", err)
+		}
 	}
 	if row := reloadTag(t, "node-anytls"); row.Settings != `{"clients":[` {
 		t.Fatalf("master row changed:\ngot:  %s\nwant: {\"clients\":[", row.Settings)

@@ -24,6 +24,22 @@ type MoveStagePayload struct {
 	Clients []model.Client `json:"clients"`
 }
 
+// LUCX-HOOK: omit default BalancerOnly=false in MoveStagePayload JSON so live-move
+// digests match vanilla 3x-ui (v3.13.0/v3.13.5) while still preserving BalancerOnly=true.
+func (p MoveStagePayload) MarshalJSON() ([]byte, error) {
+	inboundRaw, err := p.Inbound.MarshalMoveJSON()
+	if err != nil {
+		return nil, err
+	}
+	return json.Marshal(struct {
+		Inbound json.RawMessage `json:"inbound"`
+		Clients []model.Client  `json:"clients"`
+	}{
+		Inbound: inboundRaw,
+		Clients: p.Clients,
+	})
+}
+
 var (
 	ErrMoveDestinationConflict = errors.New("inbound move conflicts with existing destination configuration")
 	moveParticipantRuntimeMu   sync.Mutex

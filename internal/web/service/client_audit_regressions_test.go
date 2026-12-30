@@ -463,14 +463,15 @@ func TestFinalAuditRemoteShareOnlyDeliveries(t *testing.T) {
 		t.Fatalf("load base inbound: %v", err)
 	}
 	csqttIb := &model.Inbound{
-		UserId:   1,
-		NodeID:   baseIb.NodeID,
-		Remark:   "remote-csqtt-deliver",
-		Enable:   true,
-		Port:     45461,
-		Protocol: model.Csqtt,
-		Tag:      "inbound-remote-csqtt-deliver",
-		Settings: `{"listenAddr":"0.0.0.0:45461"}`,
+		UserId:         1,
+		NodeID:         baseIb.NodeID,
+		OriginNodeGuid: baseIb.OriginNodeGuid,
+		Remark:         "remote-csqtt-deliver",
+		Enable:         true,
+		Port:           45461,
+		Protocol:       model.Csqtt,
+		Tag:            "inbound-remote-csqtt-deliver",
+		Settings:       `{"listenAddr":"0.0.0.0:45461"}`,
 	}
 	if err := db.Create(csqttIb).Error; err != nil {
 		t.Fatalf("create remote csqtt: %v", err)

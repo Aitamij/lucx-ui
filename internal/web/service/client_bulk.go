@@ -3524,7 +3524,7 @@ func (s *ClientService) bulkSetEnableInboundClients(inboundSvc *InboundService, 
 						updated := *rec.ToClient()
 						updated.Enable = enable
 						updated.UpdatedAt = nowMs
-						if !batch.acknowledge(rt.UpdateUser(ctx, oldInbound, email, updated)) {
+						if !batch.acknowledge(updateUserOn(ctx, rt, oldInbound, email, updated)) {
 							return false
 						}
 					}
