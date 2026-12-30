@@ -1046,16 +1046,34 @@ func (r *Remote) postUpdate(ctx context.Context, id int, tag string, newIb *mode
 		(errors.As(firstErr, &apiErr) && strings.Contains(apiErr.msg, "record not found"))
 	// LUCX-HOOK: v3.12+/v3.13.5 nodes sanitize gorm.ErrRecordNotFound on update
 	// into wirecodec.InboundApplyFailed without "record not found" in msg.
-	// Confirm via the remote catalog whether the cached id went stale before
-	// retrying; if the id still resolves to the same row (or the catalog probe
-	// itself fails with another error), return the original rejection untouched.
+	// Refresh the remote catalog without clearing retry/cooldown state to check
+	// whether the cached id went stale; if the id still resolves to the same row
+	// (or the catalog probe fails), return the original rejection untouched.
 	ambiguousApplyFailed := !explicitNotFound && errors.Is(firstErr, wirecodec.InboundApplyFailed)
 	if !explicitNotFound && !ambiguousApplyFailed {
 		return 0, firstErr
 	}
-	r.ForgetInbound(tag)
 	lookup := &model.Inbound{Tag: tag, OriginNodeGuid: newIb.OriginNodeGuid}
-	next, err := r.resolveRemoteID(ctx, lookup)
+	var (
+		next int
+		err  error
+	)
+	if ambiguousApplyFailed {
+		if _, loadErr := r.loadInboundCatalog(ctx, nil); loadErr != nil {
+			return 0, firstErr
+		}
+		foundID, found := r.InboundID(lookup)
+		next, err = r.confirmRemoteID(ctx, lookup, foundID, found)
+		if err == nil && next == id {
+			return 0, firstErr
+		}
+		if err != nil && !errors.Is(err, errRemoteInboundNotFound) {
+			return 0, firstErr
+		}
+	} else {
+		r.forgetInbound(tag, false)
+		next, err = r.resolveRemoteID(ctx, lookup)
+	}
 	if err != nil {
 		if errors.Is(err, errRemoteInboundNotFound) && r.node.ServerBelow(newIb.OriginNodeGuid) == "" {
 			logger.Infof("remote update: node %s has no inbound %q by id %d — recreating", r.node.Name, tag, id)
@@ -1067,14 +1085,7 @@ func (r *Remote) postUpdate(ctx context.Context, id int, tag string, newIb *mode
 			}
 			return 0, nil
 		}
-		if ambiguousApplyFailed {
-			return 0, firstErr
-		}
 		return 0, err
-	}
-	if ambiguousApplyFailed && next == id {
-		r.noteHeld(tag, id)
-		return 0, firstErr
 	}
 	logger.Infof("remote update: node %s has no inbound %q by id %d — refetching (now id %d)", r.node.Name, tag, id, next)
 	if _, err := r.doWithTimeout(ctx, http.MethodPost, "panel/api/inbounds/update/"+strconv.Itoa(next), payload, inboundPushTimeout(ctx)); err != nil {
