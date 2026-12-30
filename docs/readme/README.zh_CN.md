@@ -143,7 +143,7 @@ docker compose --profile postgres up -d
 
 ## 🌟 关于 LucX-UI
 
-**LucX-UI** 是 [3x-ui](https://github.com/MHSanaei/3x-ui) 的增强分叉（现已同步上游 **v3.12.0**）。在标准 Xray 协议之外提供：两种模式的 **AmneziaWG** —— 内核 sidecar `awg`（思路同 MTProto/`mtg`）与上游原生 `amneziawg` —— 直至 **AWG 3.1**；**导入** awg-multi / toolza3 / Docker / AmneziaVPN；面板监管的**隧道 Sidecar**（NaiveProxy、olcRTC、qWDTT、CSQTT、MRTT、mieru、TrustTunnel、AnyTLS、AIVPN、MasterDNSVPN、OpenFlux、wgobfs/wgosocks）；**伪装站点 Cover + Gateway SNI 多路复用**与 **Scanner Guard**；扩展**订阅**（Clash Meta AWG、Amnezia `/awg/` + `vpn://`、Happ 路由）；**Telegram WEB proxy**（`tproxy`）与 **RoscomVPN / Geo-Aggregator geo 包**（分类浏览器自 v3.7.0 起与上游共用）。严格的 `LUCX-HOOK` 隔离保证与上游 100% 兼容。
+**LucX-UI** 是 [3x-ui](https://github.com/MHSanaei/3x-ui) 的增强分叉（现已同步上游 **v3.13.5**）。在标准 Xray 协议之外提供：两种模式的 **AmneziaWG** —— 内核 sidecar `awg`（思路同 MTProto/`mtg`）与上游原生 `amneziawg` —— 直至 **AWG 3.1**；**导入** awg-multi / toolza3 / Docker / AmneziaVPN；面板监管的**隧道 Sidecar**（NaiveProxy、olcRTC、qWDTT、CSQTT、MRTT、mieru、TrustTunnel、AnyTLS、AIVPN、MasterDNSVPN、OpenFlux、wgobfs/wgosocks）；**伪装站点 Cover + Gateway SNI 多路复用**与 **Scanner Guard**；扩展**订阅**（Clash Meta AWG、Amnezia `/awg/` + `vpn://`、Happ 路由）；**Telegram WEB proxy**（`tproxy`）与 **RoscomVPN / Geo-Aggregator geo 包**（分类浏览器自 v3.7.0 起与上游共用）。严格的 `LUCX-HOOK` 隔离保证与上游 100% 兼容。
 
 <details>
 <summary><b>🛡️ AmneziaWG (AWG) 特性</b></summary>
@@ -418,7 +418,7 @@ go build -o /tmp/x-ui .
 # 推送前检查：bin/check-lucx.sh  (LUCX-HOOK + internal/awg|lucx)
 ```
 
-**上游同步流程**（当前基线 —— 上游 **v3.12.0**；合并上游 tags/main，不要用旧的 v3.5→v3.6）：
+**上游同步流程**（当前基线 —— 上游 **v3.13.5**；合并上游 tags/main，不要用旧的 v3.5→v3.6）：
 
 ```bash
 git fetch origin --tags

@@ -143,7 +143,7 @@ A kernel sidecar (like 3x-ui's MTProto `mtg`) means AWG runs as a real kernel in
 
 ## 🌟 About LucX-UI
 
-**LucX-UI** is an enhanced fork of [3x-ui](https://github.com/MHSanaei/3x-ui) (currently synced to upstream **v3.12.0**). On top of stock Xray protocols it adds **AmneziaWG** in two modes — kernel sidecar `awg` (same idea as MTProto/`mtg`) and upstream's native `amneziawg` — up to **AWG 3.1**; **import** of awg-multi / toolza3 / Docker / AmneziaVPN; panel-supervised **tunnel sidecars** (NaiveProxy, olcRTC, qWDTT, CSQTT, MRTT, mieru, TrustTunnel, AnyTLS, AIVPN, MasterDNSVPN, OpenFlux, wgobfs/wgosocks); **masking site Cover + Gateway SNI-mux** and **Scanner Guard**; extended **subscriptions** (Clash Meta AWG, Amnezia `/awg/` + `vpn://`, Happ routing); **Telegram WEB proxy** (`tproxy`) and **RoscomVPN / Geo-Aggregator geo packs** (category browser shared with upstream since v3.7.0). 100% upstream compatibility via strict `LUCX-HOOK` isolation.
+**LucX-UI** is an enhanced fork of [3x-ui](https://github.com/MHSanaei/3x-ui) (currently synced to upstream **v3.13.5**). On top of stock Xray protocols it adds **AmneziaWG** in two modes — kernel sidecar `awg` (same idea as MTProto/`mtg`) and upstream's native `amneziawg` — up to **AWG 3.1**; **import** of awg-multi / toolza3 / Docker / AmneziaVPN; panel-supervised **tunnel sidecars** (NaiveProxy, olcRTC, qWDTT, CSQTT, MRTT, mieru, TrustTunnel, AnyTLS, AIVPN, MasterDNSVPN, OpenFlux, wgobfs/wgosocks); **masking site Cover + Gateway SNI-mux** and **Scanner Guard**; extended **subscriptions** (Clash Meta AWG, Amnezia `/awg/` + `vpn://`, Happ routing); **Telegram WEB proxy** (`tproxy`) and **RoscomVPN / Geo-Aggregator geo packs** (category browser shared with upstream since v3.7.0). 100% upstream compatibility via strict `LUCX-HOOK` isolation.
 
 <details>
 <summary><b>🛡️ AmneziaWG (AWG) Features</b></summary>
@@ -418,7 +418,7 @@ go build -o /tmp/x-ui .
 # pre-push hygiene: bin/check-lucx.sh  (LUCX-HOOK + internal/awg|lucx)
 ```
 
-**Upstream sync procedure** (current base — upstream **v3.12.0**; merge upstream tags/main, not old v3.5→v3.6):
+**Upstream sync procedure** (current base — upstream **v3.13.5**; merge upstream tags/main, not old v3.5→v3.6):
 
 ```bash
 git fetch origin --tags

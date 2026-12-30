@@ -143,7 +143,7 @@ docker compose --profile postgres up -d
 
 ## 🌟 LucX-UI Hakkında
 
-**LucX-UI**, [3x-ui](https://github.com/MHSanaei/3x-ui)'nun geliştirilmiş bir fork'udur (şu an upstream **v3.12.0** ile senkron). Stok Xray protokollerine ek olarak: iki modda **AmneziaWG** — çekirdek sidecar `awg` (MTProto/`mtg` gibi) ve upstream'in yerel `amneziawg`'si — **AWG 3.1**'e kadar; **içe aktarma**: awg-multi / toolza3 / Docker / AmneziaVPN; panel denetimli **tünel sidecar'ları** (NaiveProxy, olcRTC, qWDTT, CSQTT, MRTT, mieru, TrustTunnel, AnyTLS, AIVPN, MasterDNSVPN, OpenFlux, wgobfs/wgosocks); **maskeleme sitesi Cover + Gateway SNI-mux** ve **Scanner Guard**; gelişmiş **abonelikler** (Clash Meta AWG, Amnezia `/awg/` + `vpn://`, Happ routing); **Telegram WEB proxy** (`tproxy`) ve **RoscomVPN / Geo-Aggregator geo paketleri** (kategori tarayıcısı v3.7.0'dan beri upstream ile ortak). %100 upstream uyumluluğunu katı `LUCX-HOOK` izolasyonu sağlar.
+**LucX-UI**, [3x-ui](https://github.com/MHSanaei/3x-ui)'nun geliştirilmiş bir fork'udur (şu an upstream **v3.13.5** ile senkron). Stok Xray protokollerine ek olarak: iki modda **AmneziaWG** — çekirdek sidecar `awg` (MTProto/`mtg` gibi) ve upstream'in yerel `amneziawg`'si — **AWG 3.1**'e kadar; **içe aktarma**: awg-multi / toolza3 / Docker / AmneziaVPN; panel denetimli **tünel sidecar'ları** (NaiveProxy, olcRTC, qWDTT, CSQTT, MRTT, mieru, TrustTunnel, AnyTLS, AIVPN, MasterDNSVPN, OpenFlux, wgobfs/wgosocks); **maskeleme sitesi Cover + Gateway SNI-mux** ve **Scanner Guard**; gelişmiş **abonelikler** (Clash Meta AWG, Amnezia `/awg/` + `vpn://`, Happ routing); **Telegram WEB proxy** (`tproxy`) ve **RoscomVPN / Geo-Aggregator geo paketleri** (kategori tarayıcısı v3.7.0'dan beri upstream ile ortak). %100 upstream uyumluluğunu katı `LUCX-HOOK` izolasyonu sağlar.
 
 <details>
 <summary><b>🛡️ AmneziaWG (AWG) Özellikleri</b></summary>
@@ -418,7 +418,7 @@ go build -o /tmp/x-ui .
 # проверка перед push: bin/check-lucx.sh  (LUCX-HOOK + internal/awg|lucx)
 ```
 
-**Upstream senkronizasyon prosedürü** (güncel taban — upstream **v3.12.0**; upstream'in tag'lerini/main'ini birleştirin, eski v3.5→v3.6'yı değil):
+**Upstream senkronizasyon prosedürü** (güncel taban — upstream **v3.13.5**; upstream'in tag'lerini/main'ini birleştirin, eski v3.5→v3.6'yı değil):
 
 ```bash
 git fetch origin --tags

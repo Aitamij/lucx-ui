@@ -143,7 +143,7 @@ Kernel sidecar (так же, как MTProto `mtg` в 3x-ui) означает, ч
 
 ## 🌟 О проекте LucX-UI
 
-**LucX-UI** — расширенный форк [3x-ui](https://github.com/MHSanaei/3x-ui) (сейчас синхронизирован с upstream **v3.12.0**). К штатным протоколам Xray добавляются: **AmneziaWG** в двух режимах — kernel sidecar `awg` (как MTProto/`mtg`) и родной `amneziawg` апстрима — вплоть до **AWG 3.1**; **импорт** awg-multi / toolza3 / Docker / AmneziaVPN; **туннельные сайдкары** под надзором панели (NaiveProxy, olcRTC, qWDTT, CSQTT, MRTT, mieru, TrustTunnel, AnyTLS, AIVPN, MasterDNSVPN, OpenFlux, wgobfs/wgosocks); **маскировочный сайт Cover + Gateway SNI-mux** и **Scanner Guard**; расширенные **подписки** (Clash Meta AWG, Amnezia `/awg/` + `vpn://`, Happ routing); **Telegram WEB proxy** (`tproxy`) и **пакеты RoscomVPN / Geo-Aggregator geo** (браузер категорий — общий с апстримом начиная с v3.7.0). 100% совместимость с upstream обеспечивает строгая изоляция `LUCX-HOOK`.
+**LucX-UI** — расширенный форк [3x-ui](https://github.com/MHSanaei/3x-ui) (сейчас синхронизирован с upstream **v3.13.5**). К штатным протоколам Xray добавляются: **AmneziaWG** в двух режимах — kernel sidecar `awg` (как MTProto/`mtg`) и родной `amneziawg` апстрима — вплоть до **AWG 3.1**; **импорт** awg-multi / toolza3 / Docker / AmneziaVPN; **туннельные сайдкары** под надзором панели (NaiveProxy, olcRTC, qWDTT, CSQTT, MRTT, mieru, TrustTunnel, AnyTLS, AIVPN, MasterDNSVPN, OpenFlux, wgobfs/wgosocks); **маскировочный сайт Cover + Gateway SNI-mux** и **Scanner Guard**; расширенные **подписки** (Clash Meta AWG, Amnezia `/awg/` + `vpn://`, Happ routing); **Telegram WEB proxy** (`tproxy`) и **пакеты RoscomVPN / Geo-Aggregator geo** (браузер категорий — общий с апстримом начиная с v3.7.0). 100% совместимость с upstream обеспечивает строгая изоляция `LUCX-HOOK`.
 
 <details>
 <summary><b>🛡️ Возможности AmneziaWG (AWG)</b></summary>
@@ -418,7 +418,7 @@ go build -o /tmp/x-ui .
 # проверка перед push: bin/check-lucx.sh  (LUCX-HOOK + internal/awg|lucx)
 ```
 
-**Процедура upstream sync** (актуальная база — апстрим **v3.12.0**; мержить теги/main апстрима, не старые v3.5→v3.6):
+**Процедура upstream sync** (актуальная база — апстрим **v3.13.5**; мержить теги/main апстрима, не старые v3.5→v3.6):
 
 ```bash
 git fetch origin --tags
@@ -429,7 +429,5 @@ go build ./... && go vet ./... && go test ./internal/awg/... ./internal/lucx/...
 ```
 
 </details>
-
-Каждый релизный архив публикуется вместе с файлом `.sha256`. И `install.sh`, и обновление сверяют архив с этой суммой и останавливаются при несовпадении.
 
 <!-- END LUCX-HOOK -->

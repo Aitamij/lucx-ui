@@ -143,7 +143,7 @@ sidecar النواة (تماماً مثل MTProto `mtg` في 3x-ui) يعني أ�
 
 ## 🌟 حول مشروع LucX-UI
 
-**LucX-UI** — نسخة مطوَّرة من [3x-ui](https://github.com/MHSanaei/3x-ui) (متزامنة الآن مع upstream **v3.12.0**). إلى بروتوكولات Xray الافتراضية تُضاف: **AmneziaWG** بوضعين — sidecar النواة `awg` (مثل MTProto/`mtg`) و`amneziawg` الأصلي من upstream — حتى **AWG 3.1**؛ **استيراد** awg-multi / toolza3 / Docker / AmneziaVPN؛ **sidecar-ات أنفاق** تحت إشراف اللوحة (NaiveProxy، olcRTC، qWDTT، CSQTT، MRTT، mieru، TrustTunnel، AnyTLS، AIVPN، MasterDNSVPN، OpenFlux، wgobfs/wgosocks)؛ **موقع التمويه Cover + Gateway SNI-mux** و**Scanner Guard**؛ **اشتراكات** موسّعة (Clash Meta AWG، Amnezia `/awg/` + `vpn://`، Happ routing)؛ **وكيل ويب تلغرام** (`tproxy`) و**حزم RoscomVPN / Geo-Aggregator geo** (متصفح الفئات مشترك مع upstream منذ v3.7.0). توافق 100% مع upstream يضمنه عزل `LUCX-HOOK` الصارم.
+**LucX-UI** — نسخة مطوَّرة من [3x-ui](https://github.com/MHSanaei/3x-ui) (متزامنة الآن مع upstream **v3.13.5**). إلى بروتوكولات Xray الافتراضية تُضاف: **AmneziaWG** بوضعين — sidecar النواة `awg` (مثل MTProto/`mtg`) و`amneziawg` الأصلي من upstream — حتى **AWG 3.1**؛ **استيراد** awg-multi / toolza3 / Docker / AmneziaVPN؛ **sidecar-ات أنفاق** تحت إشراف اللوحة (NaiveProxy، olcRTC، qWDTT، CSQTT، MRTT، mieru، TrustTunnel، AnyTLS، AIVPN، MasterDNSVPN، OpenFlux، wgobfs/wgosocks)؛ **موقع التمويه Cover + Gateway SNI-mux** و**Scanner Guard**؛ **اشتراكات** موسّعة (Clash Meta AWG، Amnezia `/awg/` + `vpn://`، Happ routing)؛ **وكيل ويب تلغرام** (`tproxy`) و**حزم RoscomVPN / Geo-Aggregator geo** (متصفح الفئات مشترك مع upstream منذ v3.7.0). توافق 100% مع upstream يضمنه عزل `LUCX-HOOK` الصارم.
 
 <details>
 <summary><b>🛡️ ميزات AmneziaWG (AWG)</b></summary>
@@ -418,7 +418,7 @@ go build -o /tmp/x-ui .
 # проверка перед push: bin/check-lucx.sh  (LUCX-HOOK + internal/awg|lucx)
 ```
 
-**إجراء المزامنة مع upstream** (الأساس الحالي — upstream **v3.12.0**؛ ادمج tags/main من upstream، لا الإصدارات القديمة v3.5→v3.6):
+**إجراء المزامنة مع upstream** (الأساس الحالي — upstream **v3.13.5**؛ ادمج tags/main من upstream، لا الإصدارات القديمة v3.5→v3.6):
 
 ```bash
 git fetch origin --tags

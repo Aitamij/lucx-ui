@@ -143,7 +143,7 @@ Un sidecar de kernel (como el `mtg` de MTProto en 3x-ui) significa que AWG corre
 
 ## 🌟 Acerca de LucX-UI
 
-**LucX-UI** es un fork avanzado de [3x-ui](https://github.com/MHSanaei/3x-ui) (actualmente sincronizado con upstream **v3.12.0**). A los protocolos Xray de stock se añaden: **AmneziaWG** en dos modos — sidecar de kernel `awg` (como MTProto/`mtg`) y el `amneziawg` nativo de upstream — hasta **AWG 3.1**; **importación** awg-multi / toolza3 / Docker / AmneziaVPN; **sidecars de túnel** supervisados por el panel (NaiveProxy, olcRTC, qWDTT, CSQTT, MRTT, mieru, TrustTunnel, AnyTLS, AIVPN, MasterDNSVPN, OpenFlux, wgobfs/wgosocks); **sitio de camuflaje Cover + Gateway SNI-mux** y **Scanner Guard**; **suscripciones ampliadas** (Clash Meta AWG, Amnezia `/awg/` + `vpn://`, Happ routing); **proxy WEB de Telegram** (`tproxy`) y **packs RoscomVPN / Geo-Aggregator geo** (el browser de categorías es compartido con upstream desde v3.7.0). La compatibilidad 100% con upstream la garantiza el aislamiento estricto de `LUCX-HOOK`.
+**LucX-UI** es un fork avanzado de [3x-ui](https://github.com/MHSanaei/3x-ui) (actualmente sincronizado con upstream **v3.13.5**). A los protocolos Xray de stock se añaden: **AmneziaWG** en dos modos — sidecar de kernel `awg` (como MTProto/`mtg`) y el `amneziawg` nativo de upstream — hasta **AWG 3.1**; **importación** awg-multi / toolza3 / Docker / AmneziaVPN; **sidecars de túnel** supervisados por el panel (NaiveProxy, olcRTC, qWDTT, CSQTT, MRTT, mieru, TrustTunnel, AnyTLS, AIVPN, MasterDNSVPN, OpenFlux, wgobfs/wgosocks); **sitio de camuflaje Cover + Gateway SNI-mux** y **Scanner Guard**; **suscripciones ampliadas** (Clash Meta AWG, Amnezia `/awg/` + `vpn://`, Happ routing); **proxy WEB de Telegram** (`tproxy`) y **packs RoscomVPN / Geo-Aggregator geo** (el browser de categorías es compartido con upstream desde v3.7.0). La compatibilidad 100% con upstream la garantiza el aislamiento estricto de `LUCX-HOOK`.
 
 <details>
 <summary><b>🛡️ Características de AmneziaWG (AWG)</b></summary>
@@ -418,7 +418,7 @@ go build -o /tmp/x-ui .
 # comprobación pre-push: bin/check-lucx.sh  (LUCX-HOOK + internal/awg|lucx)
 ```
 
-**Procedimiento de sync con upstream** (base actual — upstream **v3.12.0**; mergear tags/main de upstream, no los viejos v3.5→v3.6):
+**Procedimiento de sync con upstream** (base actual — upstream **v3.13.5**; mergear tags/main de upstream, no los viejos v3.5→v3.6):
 
 ```bash
 git fetch origin --tags

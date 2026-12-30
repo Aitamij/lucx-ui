@@ -143,7 +143,7 @@ docker compose --profile postgres up -d
 
 ## 🌟 درباره LucX-UI
 
-**LucX-UI** فورک ارتقایافتهٔ [3x-ui](https://github.com/MHSanaei/3x-ui) است (الان با upstream **v3.12.0** همگام است). فراتر از پروتکل‌های استوک Xray: **AmneziaWG** در دو حالت — سایدی‌کار کرنل `awg` (همان ایدهٔ MTProto/`mtg`) و `amneziawg` بومیِ upstream — تا **AWG 3.1**؛ **وارد کردن** awg-multi / toolza3 / Docker / AmneziaVPN؛ **سایدی‌کارهای تونل تحت نظارت پنل** (NaiveProxy، olcRTC، qWDTT، CSQTT، MRTT، mieru، TrustTunnel، AnyTLS، AIVPN، MasterDNSVPN، OpenFlux، wgobfs/wgosocks)؛ **سایت استتار Cover + Gateway SNI-mux** و **Scanner Guard**؛ **اشتراک‌های گسترش‌یافته** (Clash Meta AWG، Amnezia `/awg/` + `vpn://`، مسیریابی Happ)؛ **پروکسی وب تلگرام** (`tproxy`) و **بسته‌های RoscomVPN / Geo-Aggregator geo** (مرورگر دسته‌ها از v3.7.0 مشترک با upstream است). سازگاری ۱۰۰٪ با upstream از طریق ایزوله‌سازی سخت‌گیرانهٔ `LUCX-HOOK` تضمین می‌شود.
+**LucX-UI** فورک ارتقایافتهٔ [3x-ui](https://github.com/MHSanaei/3x-ui) است (الان با upstream **v3.13.5** همگام است). فراتر از پروتکل‌های استوک Xray: **AmneziaWG** در دو حالت — سایدی‌کار کرنل `awg` (همان ایدهٔ MTProto/`mtg`) و `amneziawg` بومیِ upstream — تا **AWG 3.1**؛ **وارد کردن** awg-multi / toolza3 / Docker / AmneziaVPN؛ **سایدی‌کارهای تونل تحت نظارت پنل** (NaiveProxy، olcRTC، qWDTT، CSQTT، MRTT، mieru، TrustTunnel، AnyTLS، AIVPN، MasterDNSVPN، OpenFlux، wgobfs/wgosocks)؛ **سایت استتار Cover + Gateway SNI-mux** و **Scanner Guard**؛ **اشتراک‌های گسترش‌یافته** (Clash Meta AWG، Amnezia `/awg/` + `vpn://`، مسیریابی Happ)؛ **پروکسی وب تلگرام** (`tproxy`) و **بسته‌های RoscomVPN / Geo-Aggregator geo** (مرورگر دسته‌ها از v3.7.0 مشترک با upstream است). سازگاری ۱۰۰٪ با upstream از طریق ایزوله‌سازی سخت‌گیرانهٔ `LUCX-HOOK` تضمین می‌شود.
 
 <details>
 <summary><b>🛡️ ویژگی‌های AmneziaWG (AWG)</b></summary>
@@ -418,7 +418,7 @@ go build -o /tmp/x-ui .
 # pre-push hygiene: bin/check-lucx.sh  (LUCX-HOOK + internal/awg|lucx)
 ```
 
-**روال همگام‌سازی upstream** (پایهٔ فعلی — آپ‌استریم **v3.12.0**؛ تگ‌ها/main آپ‌استریم را merge کنید، نه v3.5→v3.6 قدیمی):
+**روال همگام‌سازی upstream** (پایهٔ فعلی — آپ‌استریم **v3.13.5**؛ تگ‌ها/main آپ‌استریم را merge کنید، نه v3.5→v3.6 قدیمی):
 
 ```bash
 git fetch origin --tags
