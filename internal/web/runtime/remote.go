@@ -2283,7 +2283,7 @@ func (r *Remote) HostCheck(ctx context.Context, ib *model.Inbound) (HostCheckSta
 	}
 	tag := ib.Tag
 	if r.node != nil {
-		tag = stripNodeInboundTagPrefix(r.node.Id, tag)
+		tag = r.node.TagThere(tag)
 	}
 	env, err := r.do(ctx, http.MethodPost, "panel/api/tunnel/hostCheck", map[string]any{
 		"protocol": string(ib.Protocol),

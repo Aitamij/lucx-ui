@@ -20,7 +20,6 @@ import (
 
 	"github.com/mhsanaei/3x-ui/v3/internal/logger"
 	"github.com/mhsanaei/3x-ui/v3/internal/subleak"
-	"github.com/mhsanaei/3x-ui/v3/internal/util/common"
 	"github.com/mhsanaei/3x-ui/v3/internal/util/crypto"
 	"github.com/mhsanaei/3x-ui/v3/internal/web/locale"
 	"github.com/mhsanaei/3x-ui/v3/internal/web/middleware"
@@ -148,7 +147,7 @@ func (s *Server) buildRouter() (*gin.Engine, *SUBController, error) {
 	// LUCX-HOOK
 	AwgPath, err := s.settingService.GetSubAwgPath()
 	if err != nil {
-		return nil, err
+		return nil, nil, err
 	}
 	// END LUCX-HOOK
 

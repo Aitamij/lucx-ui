@@ -540,7 +540,14 @@ export const DesktopSpareWidthGoesToNamesFirst: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     await canvas.findByText(WORST_CASE_CLIENTS[0]!.email);
-    const others = { actionsEnable: 148, inboundIds: 196, expiryTime: 116, statusSpeed: 210 };
+    // LUCX-HOOK: LucX adds the `devices` (96px) column, raising default table width from 1288 to 1384.
+    const others = {
+      actionsEnable: 148,
+      inboundIds: 196,
+      expiryTime: 116,
+      statusSpeed: 210,
+      devices: 96,
+    };
     const wide = { ...others, email: 320, group: 160, traffic: 300, remaining: 90 };
     await waitFor(() => expect(columnWidths(canvasElement)).toEqual(wide));
 
@@ -548,7 +555,7 @@ export const DesktopSpareWidthGoesToNamesFirst: Story = {
     const tableContent = canvasElement.querySelector<HTMLElement>('.ant-table-content')!;
     // 100px more than the default widths need, whatever the page takes around the table.
     const around = 2100 - tableContent.clientWidth;
-    shell.style.width = `${around + 1288 + 100}px`;
+    shell.style.width = `${around + 1384 + 100}px`;
     await waitFor(() =>
       expect(columnWidths(canvasElement)).toEqual({ ...wide, email: 256, group: 96 }),
     );
@@ -571,9 +578,9 @@ export const DesktopHiddenColumnLeavesItsRoomToNames: Story = {
     const canvas = within(canvasElement);
     await canvas.findByText(WORST_CASE_CLIENTS[0]!.email);
     const tableContent = canvasElement.querySelector<HTMLElement>('.ant-table-content')!;
-    // Exactly what the default widths need with every column shown.
+    // Exactly what the default widths need with every column shown (1288 + LucX `devices` 96 = 1384).
     const around = 2100 - tableContent.clientWidth;
-    canvas.getByTestId('clients-layout-shell').style.width = `${around + 1288}px`;
+    canvas.getByTestId('clients-layout-shell').style.width = `${around + 1384}px`;
     const width = (key: string) =>
       Math.round(headerOf(canvasElement, key).getBoundingClientRect().width);
     await waitFor(() => expect([width('email'), width('group')]).toEqual([320, 128]));
@@ -615,6 +622,7 @@ export const DesktopStoredClientWidthLeavesOtherColumnsAlone: Story = {
         expiryTime: 116,
         statusSpeed: 210,
         traffic: 244,
+        devices: 96, // LUCX-HOOK: LucX HWID devices column
         remaining: 90,
       }),
     );
@@ -1307,12 +1315,20 @@ function centerOf(element: Element) {
 function expectStripCover(contentArea: HTMLElement, theme: StripTheme) {
   const page = contentArea.closest<HTMLElement>('.clients-page');
   expect(page).not.toBeNull();
+  // LUCX-HOOK: LucX defaults to data-palette="warm" (page-shell.css: #f6f2ea / #17181a / #0e0e10).
+  const warm = document.documentElement.dataset.palette === 'warm';
   const expected =
     theme === 'light'
-      ? 'rgb(230, 232, 236)'
+      ? warm
+        ? 'rgb(246, 242, 234)'
+        : 'rgb(230, 232, 236)'
       : theme === 'dark'
-        ? 'rgb(26, 27, 31)'
-        : 'rgb(0, 0, 0)';
+        ? warm
+          ? 'rgb(23, 24, 26)'
+          : 'rgb(26, 27, 31)'
+        : warm
+          ? 'rgb(14, 14, 16)'
+          : 'rgb(0, 0, 0)';
   expect(getComputedStyle(page!).backgroundColor).toBe(expected);
   const cover = getComputedStyle(contentArea, '::before');
   expect(cover.content).not.toBe('none');

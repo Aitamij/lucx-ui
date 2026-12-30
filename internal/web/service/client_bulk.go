@@ -1261,7 +1261,8 @@ func (s *ClientService) bulkAdjustInboundClients(
 			return res
 		}
 		nowMs := time.Now().Unix() * 1000
-		var limited, previouslyDepleted []string
+		var limited []string
+		var previouslyDepleted map[string]struct{}
 		txErr := mutation.commitThen(oldInbound, nodeClientDelta, func(tx *gorm.DB) error {
 			if err := validateGroupAdjustScopeTx(tx, scope, inboundId, emails, plan); err != nil {
 				return err
@@ -1292,9 +1293,8 @@ func (s *ClientService) bulkAdjustInboundClients(
 			if scope == nil || len(limited) == 0 {
 				return nil
 			}
-			cond, args := depletedCond(tx)
 			var err error
-			previouslyDepleted, err = bulkAdjustDisabledDepleted(tx, limited, cond, args)
+			previouslyDepleted, err = depletedClientEmails(tx, limited, true)
 			if err != nil {
 				return err
 			}
